@@ -31,13 +31,16 @@ The product feeling: **calm, peaceful, confident, futuristic, a bit of space-tra
   That first turn shows what every turn shows above the input: the captain's message, and under it the first mate's line working, then replying (`components/voice/VoiceInput.prompt.md`, "The last turn"); nothing is written above the character.
   Nothing in the first launch surfaces personalize.
 - **First mate** — the character.
-  The desktop character uses an explicit state machine. The wireframe tesseract and its two soft-light eyes remain the rig for effects.
+  The desktop character uses an explicit state machine.
+  The wireframe tesseract and its two soft-light eyes remain the rig for effects.
   The phone apps and the historical `components/mate/Firstmate.jsx` mock keep their earlier drawings.
-  Listening holds still after the tilt. Only light rises and falls on a six-second cycle; neither voice nor a keystroke moves the bird.
+  Listening holds still after the tilt.
+  Only light rises and falls on a six-second cycle; neither voice nor a keystroke moves the bird.
   **Glasswing** (`src/renderer/src/character/glasswing.ts`) is the body in idle, listening, working and greet: a rounded dotted outline with a raised point and pointed tail, a sparse mesh of stars and threads, a hollow crescent, and scattered wisps that trail behind it, with no eyes, feet or fill.
   It is the measured art mapped so its centre (512,233) and radius 146 become 50 of the 300 stage units; white on dark, a contrasting ink on light, the ember rim tinting independently of pose.
   It breathes on a 4.8 s cycle, tilts 350 ms into listening and then holds, lifts its crescent and sends lights around the rim while working, and jumps then bows through the 2.1 s hello.
-  Crystal, cinch, fidgets, warp, meteors, reply reactions and celebrations use the effects rig at their existing timings. The desktop card stage uses the same bird painters as Home.
+  Crystal, cinch, fidgets, warp, meteors, reply reactions and celebrations use the effects rig at their existing timings.
+  The desktop card stage uses the same bird painters as Home.
   The ember (`--wire-hot`) rides a separate busy parameter, not the state — hot means the agent's own turn is running, even mid-listening or mid-emote, and it cools in place when the turn ends.
   A turn that starts, or a message the captain sends, while an emote plays leaves the emote alone: it plays to its end in ember and then returns to working.
   Consulting is the second parameter over working, never a state: while the agent's turn asks a stronger model the tesseract folds into the crystal - the listening hexagons stood up as a slowly turning hexagonal bipyramid in cool-white light, a band of light climbing its edges every 3s, the ember banked to half in the eyes and cores - and one band comes back down as it unfolds on the answer; attention and emotes still win, and the word "consult" reaches no user surface (the canvas keeps the state name).
