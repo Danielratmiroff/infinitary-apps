@@ -5,13 +5,13 @@ import {
   birdPose,
   GLASSWING,
   GLASSWING_UNIT,
-  HELLO_S,
   HOLE,
   LISTEN_SETTLE_S,
   SHELL,
   STARS,
   THREADS,
 } from "./glasswing";
+import { EMOTE_DURATION_MS } from "./machine";
 
 const rest = { time: 0, listen: 0, work: 0, hello: null, lit: 0, gaze: { x: 0, y: 0 }, clock: 0 };
 
@@ -69,7 +69,7 @@ describe("birdPose", () => {
   });
 
   it("jumps then bows through a 2.1 s hello", () => {
-    expect(HELLO_S).toBe(2.1);
+    expect(EMOTE_DURATION_MS.greet / 1000).toBe(2.1);
     const top = birdPose({ ...rest, hello: 0.61 });
     const bow = birdPose({ ...rest, hello: 1.42 });
     expect(top.ty).toBeLessThan(-40);

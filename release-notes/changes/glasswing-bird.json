@@ -4,12 +4,12 @@
       "id": "glasswing-bird",
       "kind": "improvement",
       "area": "firstmate",
-      "title": "The first mate and your crew are drawn as little birds on your computer",
-      "body": "The first mate keeps its rounded dotted outline and raised point, and now rests, listens, works and says hello as a bird made of fine threads and stars. Each crewmate in orbit is a tiny solid bird with its tier shown inside the open wing. A busy one lifts its wing on every beat, an idle one glides, and checks and local jobs wait in dashed rings, cyan and ember.",
+      "title": "The first mate and crew are now birds on desktop",
+      "body": "The first mate hops and bows to say hello, then holds still while listening. Little birds glide around it, lifting a wing as they work. Point at a bird or focus it with the keyboard to see its model tier inside the wing. A dashed ring means the bird is waiting: cyan for checks, orange for local work.",
       "picture": {
         "dark": "glasswing-bird-dark.webp",
         "light": "glasswing-bird-light.webp",
-        "alt": "The first mate on Home as a dotted outline bird with a raised point, a pointed tail, a sparse mesh of threads, a hollow crescent and scattered wisps trailing behind it"
+        "alt": "Four small birds surround the dotted first mate on Home. The top bird glows orange as it works."
       },
       "noDocsSite": "The docs site does not describe how the first mate or the crew are drawn.",
       "provenance": { "origin": "change" }

@@ -24,7 +24,7 @@ import { prefersReducedMotion } from "../reducedMotion";
 // A body marks where the stage draws, and the part fills each mark with
 // canvases sized to the mark's width:
 // - `data-inf-stage="firstmate"`: the first mate, the mark's width square.
-// - `data-inf-stage="crewmate"`: one working crewmate turning in place.
+// - `data-inf-stage="crewmate"`: one working bird lifting its wing in place.
 // - `data-inf-stage="sendoff"`: the first mate sending one crewmate out to its
 //   orbit, once, as the center does when work starts; the crewmate then orbits.
 // Elements marked `data-inf-stage-still` are the drawings a reader without
@@ -34,7 +34,7 @@ import { prefersReducedMotion } from "../reducedMotion";
 // The captain chose calm motion for these cards: the Glasswing bird's drift and
 // breath only, so the words stay the focus. The first mate here has no state
 // machine - no greeting, fidgets or reply emotes - and nothing follows the pointer
-// or answer a press. Reduced motion draws one settled frame, the crewmate
+// or answers a press. Reduced motion draws one settled frame, the crewmate
 // already on its orbit. Every mark redraws in the new colors when the theme
 // changes, and nothing draws while its mark is out of view or hidden.
 

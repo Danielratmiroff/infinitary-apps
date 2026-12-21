@@ -15,7 +15,7 @@ export type CrewStatus = "working" | "idle";
 /**
  * The background wait its working is, when it is one: the host's checks
  * watch, or local work it left running (posture reason `job`). Either rests
- * banked inside the wait ring; only the wires' color tells them apart.
+ * banked inside the wait ring; the bird and ring colors tell them apart.
  * A batch replaces the dashes with paired arcs, turning only during a run.
  */
 export type CrewWait = "checks" | "job" | "batch" | "batch-running" | null;
@@ -63,7 +63,7 @@ export type CrewmateFrame = {
   wait?: number;
   /**
    * 0..1 eased share of that wait that is local work (posture `job`): its
-   * wires stay ember; a wait on checks turns them ice cyan. Absent at zero.
+   * bird stays ember; a wait on checks turns it ice cyan. Absent at zero.
    */
   job?: number;
   /**

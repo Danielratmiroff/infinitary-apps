@@ -23,9 +23,9 @@ export const GLASSWING = {
   /** The body's radius in the 300-unit character frame, before the stage scales it. */
   stageRadius: 50,
   stageUnits: 300,
-  /** The opening of the open wing where a crew bird's tier solid sits, and that solid's radius, in art units. */
-  wingCenter: [553, 286] as Pt,
-  wingSolid: 44,
+  /** In art units, leaving room inside the wing for perspective and the corner dots. */
+  wingCenter: [558, 288] as Pt,
+  wingSolid: 38,
   /** Seed of the bead and wisp scatter: the home stage and the card stage scatter alike because both read this one run. */
   seed: 7527,
 } as const;
@@ -36,7 +36,7 @@ export const GLASSWING_UNIT = GLASSWING.stageRadius / GLASSWING.radius;
 const dist = (a: Pt, b: Pt): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const clamp = (n: number, a = 0, b = 1): number => Math.max(a, Math.min(b, n));
 const mixN = (a: number, b: number, t: number): number => a + (b - a) * t;
-export const smooth = (a: number, b: number, t: number): number => {
+const smooth = (a: number, b: number, t: number): number => {
   const x = clamp((t - a) / (b - a));
   return x * x * (3 - 2 * x);
 };
@@ -120,17 +120,9 @@ export const THREADS: ReadonlyArray<readonly [number, number]> = pairs(THREAD_DA
 /** A bead of the dotted outline: x, y, radius, brightness band 0..5, and its index along the contour. */
 export type Bead = readonly [x: number, y: number, r: number, band: number, j: number];
 /** A mesh point's fan to a contour: star index, border, contour index and how far along it reaches. */
-export type Facet = readonly [star: number, border: number, j: number, reach: number];
+type Facet = readonly [star: number, border: number, j: number, reach: number];
 /** A wake mote: x, y, phase, radius, run length (1 fleck, more a wisp), brightness group, rank. */
-export type Mote = readonly [
-  x: number,
-  y: number,
-  b: number,
-  r: number,
-  n: number,
-  g: number,
-  u: number,
-];
+type Mote = readonly [x: number, y: number, b: number, r: number, n: number, g: number, u: number];
 
 const rand = rng(GLASSWING.seed);
 const normal = (): number => rand() + rand() + rand() + rand() - 2;
@@ -163,7 +155,7 @@ function nearestIndex(p: Pt, P: Pt[]): number {
   return chosen;
 }
 
-export const FACETS: Facet[] = (() => {
+const FACETS: Facet[] = (() => {
   const out: Facet[] = [];
   for (const [n, P] of BORDERS.entries()) {
     for (const [i, p] of STARS.entries()) {
@@ -176,7 +168,7 @@ export const FACETS: Facet[] = (() => {
   return out;
 })();
 
-export const CLOUD: Mote[] = (() => {
+const CLOUD: Mote[] = (() => {
   const out: Mote[] = [];
   for (const seed of [DUST_STARTS, WISP_STARTS]) {
     for (let i = 0; i < seed.length; i += 2) {
@@ -232,7 +224,6 @@ export type BirdPose = {
 };
 
 export const LISTEN_SETTLE_S = 0.35;
-export const HELLO_S = 2.1;
 
 /**
  * The bird's pose from the machine's facts. `listen` is the 0..1 settle toward the listening tilt
@@ -288,7 +279,7 @@ const mixRgb = (a: readonly number[], b: readonly number[], t: number): number[]
   [0, 1, 2].map((i) => mixN(a[i] as number, b[i] as number, t));
 
 /** The ink under `heat` (0..1): the rest ink warming toward the ember. */
-export function birdInk(c: BirdColors, heat: number): number[] {
+function birdInk(c: BirdColors, heat: number): number[] {
   return mixRgb(c.ink, c.warm, clamp(heat));
 }
 
@@ -337,7 +328,7 @@ function star(
  * The bird's body in art units: the mesh clipped to the outline, the dotted outline and the lights
  * that travel it while working. `z` is pixels per art unit, which thins the scatter at small sizes.
  */
-export function paintBird(
+function paintBird(
   ctx: CanvasRenderingContext2D,
   pose: BirdPose,
   ink: readonly number[],
@@ -452,10 +443,9 @@ export function paintBird(
 
 /**
  * The wake: separate flecks and small curved wisps drifting away to the left. Drawn in art units
- * under the body. `fade` is the share of the wake that shows (the picture's own fade toward the
- * stage's left edge is applied by the caller through `edge`, the art x where the canvas ends).
+ * under the body. `edge` is the left edge of the canvas in art units, where the wake fades out.
  */
-export function paintWake(
+function paintWake(
   ctx: CanvasRenderingContext2D,
   t: number,
   ink: readonly number[],
@@ -494,7 +484,7 @@ export function paintWake(
 }
 
 /** The art's frame for a canvas of `size` px: pixels per art unit. */
-export function birdScale(size: number): number {
+function birdScale(size: number): number {
   return (size / GLASSWING.stageUnits) * GLASSWING_UNIT;
 }
 
@@ -526,15 +516,9 @@ export function paintGlasswing(
   ctx.rotate(pose.theta);
   ctx.scale(1, pose.sy);
   ctx.translate(-GLASSWING.center[0], -GLASSWING.center[1]);
-  const warm = clamp(Math.max(pose.work * 0.6, heat)) * 0.1 + pose.lit * 0.08;
-  haze(
-    ctx,
-    546,
-    211,
-    247,
-    colors.light ? colors.warm : mixRgb(colors.ink, colors.warm, heat),
-    warm,
-  );
+  // Heat can stay on while listening, without replacing the independent breath.
+  const glow = 0.1 * pose.work + 0.08 * pose.lit + 0.05 * heat;
+  haze(ctx, 546, 211, 247, colors.light ? colors.warm : ink, glow);
   paintBird(ctx, pose, ink, z, clock);
   ctx.restore();
 }

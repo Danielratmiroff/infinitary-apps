@@ -319,10 +319,10 @@ Each crewmate's solid is the intelligence slot it is served on (captain's board 
 
 Every solid is inscribed in the same sphere, so the glyph size, the ring, the planes and every motion are unchanged; denser solids draw finer.
 The slot is `TaskView.tier` - the newest routing decision's `served` slot (the asked slot on a row routed before `served` was recorded) - and rides `task_changed` so a re-route moves the solid live.
-A crewmate whose slot is unknown (it never routed) is the tetrahedron, pixel-identical to the pre-tier crewmate.
+A crewmate whose slot is unknown (it never routed) shows the tetrahedron.
 The flicker and reduced motion apply to every solid's own wires, and a working crewmate's wing lifts on the seeded 900 ms tick instead of a filament walking the edges; `crewmate.ts` owns the geometry (`TIER_SOLIDS`).
-A bird's wires and tier solid take one colour from its state: plain, warm while working, cyan for a checks wait and ember for a local job's wait, blended continuously with the wait, never switched at a half.
-The bird the pointer or keyboard inspects, or the summary opens on, draws its tier solid about 1.9 times larger with wires 1.4 times wider (`FOCUS_SOLID`), and a reduced-motion still redraws when the inspected bird changes.
+The bird is white on dark or dark ink on light at rest and warms while working. It blends into cyan for checks and ember for local jobs on the ring’s eased wait and job shares.
+The bird the pointer or keyboard inspects, or the summary opens on, opens its wing to fit its tier solid at 1.9 times the resting size with wires 1.4 times wider (`FOCUS_SOLID`), and a reduced-motion still redraws when the inspected bird changes.
 
 ## Waiting on another crewmate
 
@@ -397,7 +397,7 @@ So is a task only someone outside can move - a contribution once its checks fini
 Paused/unknown postures stay cool; the Tasks dot's tooltip carries the reason.
 
 A background wait is working with a look of its own (captain's INF-676 direction A and INF-1777 plan): waiting on its checks (posture active, reason `checks`: a watched pull request's checks or a hand-started run), or on local work it left running (reason `job`: a host job, a heavy run on a computer, or the Claude client's background list).
-On the stage the crewmate stays counted among the working but banks: idle strength (0.6) and idle pace, no wing lift, no halo, sitting at the idle radius, inside a thin dashed ring (cyan for checks, ember for local work, blending with the job share) at 0.8 of the glyph, twelve dashes, whose brighter arc travels round at 1.6 radians a second, the fact strip's running-checks mark carried onto the stage.
+On the stage the crewmate stays counted among the working but banks: idle pace, no wing lift, no halo, sitting at the idle radius, inside a thin dashed ring (cyan for checks, ember for local work, blending with the job share) at 0.8 of the glyph, twelve dashes, whose brighter arc travels round at 1.6 radians a second, the fact strip's running-checks mark carried onto the stage.
 The dashes keep the ring apart from the beacon's full ring below.
 Its bird and ring say where the wait is: ember for local work, because the crew is still somewhat active here, and ice cyan for checks, because the wait is outside; local work outranks checks, as the posture already ranks it.
 It eases in and out on the working blend's own ease, the wires easing between the two colors while the ring stays, and heats back to full ember the moment a turn runs; reduced motion draws the dashed ring whole and still.
@@ -408,7 +408,7 @@ Interrupted turns retain the danger dot unless continuing work is known.
 
 Waiting on the captain has a look of its own too, the beacon (captain's INF-1543 direction A, with the settings chosen in its preview).
 The one fact is the Tasks panel's: a crewmate whose task sits under Waiting on you (`nowGroupOf`), a ready decision, a required action or a put-aside card, wears it, whatever its posture says; on iPhone and iPad it is the phone's own Waiting on you group.
-The stage keeps it working or idle as its posture says and adds the row's ring: a thin accent circle at 0.9 of the glyph, 1.2 px, under a soft accent halo at 0.12 reaching 1.3 times the glyph, breathing once every 3.2 seconds between 0.25 and 0.85 of the accent with a 6% swell, its wires held at idle strength (0.55).
+The stage keeps it working or idle as its posture says and adds the row's ring: a thin accent circle at 0.9 of the glyph, 1.2 px, under a soft accent halo at 0.12 reaching 1.3 times the glyph, breathing once every 3.2 seconds between 0.25 and 0.85 of the accent with a 6% swell.
 The breath starts at its faintest when the wait begins, so nothing flashes on; the blend eases in and out on the working blend's ease, and reduced motion draws the ring whole and still at mid light.
 `CAPTAIN_LIGHT` in `crewmate.ts` and `CAPTAIN_BREATH_MS` in `orbit.ts` own the numbers, and `scripts/generate-phone-scene.ts` carries them to the phone's painter (`PhoneCrewPainter.swift`) as `captain`.
 `crewSignal.test.ts` and `crewmate.test.ts` check the stage look, `tests/e2e/task-wait-reason.spec.ts` reads the ring's spread off the painted stage, and `PhoneSceneRosterTests` checks the phone's waiting crewmate and photographs its beacon in both themes.

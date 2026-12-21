@@ -5,6 +5,7 @@ import {
   resolvePointerSetup,
 } from "../../src/renderer/src/character/firstmatePainter";
 import type { MachineSnapshot } from "../../src/renderer/src/character/machine";
+import { simulateReducedMotion } from "../../src/renderer/src/character/reducedMotion";
 
 /**
  * The approved Glasswing card: the bird keeps a 350 ms listening settle and stops its working
@@ -39,6 +40,7 @@ function seeded(seed: number): () => number {
 }
 
 afterEach(() => {
+  simulateReducedMotion(null);
   vi.restoreAllMocks();
   document.body.replaceChildren();
 });
@@ -88,6 +90,58 @@ test("the listening settle takes 350 ms from sustained work and the bird stays t
   expect(settled.sim.bird.listen).toBe(1);
   expect(settled.sim.bird.show).toBeGreaterThan(0.99);
   expect(settled.sim.bird.work).toBeGreaterThan(0.2);
+});
+
+// Glasswing's 350 ms limit counts stage time, not how many frames the window could paint.
+test("a missed frame cannot extend listening motion past the deadline", () => {
+  const { sim, canvas } = workThenListen([3]);
+  const draw = (t: number) =>
+    drawFrame(
+      sim,
+      canvas,
+      t,
+      t,
+      { ...snap("listening"), busy: true },
+      0,
+      0,
+      resolvePointerSetup(false),
+    );
+  draw(3370);
+  expect(sim.bird.listen).toBe(1);
+  const still = sim.bird.time;
+  draw(3420);
+  expect(sim.bird.time).toBe(still);
+});
+
+// A reduced-motion still may be the only frame: it needs the current heat even when work is heard in listening.
+test("the reduced-motion still shows and clears work heat without leaving listening", () => {
+  simulateReducedMotion(true);
+  const { sim, canvas } = workThenListen([1]);
+  expect(sim.bird.listen).toBe(1);
+  expect(sim.heat).toBe(1);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("No 2D canvas");
+  const redOverBlue = () => {
+    const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let warmth = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if ((data[i + 3] as number) > 160) warmth += (data[i] as number) - (data[i + 2] as number);
+    }
+    return warmth;
+  };
+  const busy = redOverBlue();
+  drawFrame(
+    sim,
+    canvas,
+    sim.last,
+    sim.lastReal,
+    snap("listening"),
+    0,
+    0,
+    resolvePointerSetup(false),
+  );
+  expect(sim.heat).toBe(0);
+  expect(busy).toBeGreaterThan(redOverBlue());
 });
 
 type Ink = { count: number; far: number; cx: number; cy: number; glow: number };

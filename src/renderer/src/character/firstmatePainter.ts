@@ -115,11 +115,9 @@ import {
 // soft-light eyes in the inner cell - the captain-approved character design
 // (spec and review record: firstmate/data/fm3000-character-animation-
 // prototypes-s1/report.md). An explicit state machine (./machine) drives it:
-// idle = near-still drift with wandering gaze and occasional fidgets;
-// listening = the Glasswing bird (./glasswing) as the whole body, settled in
-// 350 ms, its own light breathing slowly (./calm); the rig's hexagon targets
-// stay internal and are dissolved by the bird's show; working = fast double rotation +
-// shimmer with wires heated to ember. Heat rides the machine's busy
+// idle = near-still drift, subtle gaze tilt and occasional fidgets;
+// listening = the bird settles in 350 ms, then only its light breathes (./calm);
+// working = wing lift and travelling rim lights. Heat rides the machine's busy
 // parameter rather than the state, so listening or an emote mid-turn runs
 // hot and cools in place when the turn ends. One-shot emotes (greet, celebrate, ponder,
 // confused, and a fidget pool: roll, yawn, orbit, the five sky fidgets of
@@ -669,7 +667,10 @@ export function drawFrame(
     sim.bgRgb = fmRgb(sim.bg || "#05070d");
     sim.lastRead = real;
   }
-  const dt = Math.min((now - sim.last) / 1000, 0.05);
+  const elapsed = Math.max(0, (now - sim.last) / 1000);
+  const dt = Math.min(elapsed, 0.05);
+  // A slow frame caps the simulation step, not the listening deadline on the stage clock.
+  const listenStep = elapsed / LISTEN_SETTLE_S;
   sim.last = now;
   const eyeDt = Math.min(Math.max(0, real - sim.lastReal) / 1000, 0.05);
   sim.lastReal = real;
@@ -734,7 +735,7 @@ export function drawFrame(
   }
   // As the cinch, the crystal's moving edges and band finish fading by listening's 350 ms.
   if (!reduced && state === "listening")
-    sim.crystal = Math.max(0, Math.min(sim.crystal, crystalBefore - dt / LISTEN_SETTLE_S));
+    sim.crystal = Math.max(0, Math.min(sim.crystal, crystalBefore - listenStep));
   const ck = sim.crystal;
   const cur = sim.cur;
   for (const k of Object.keys(cur) as (keyof StateTargets)[]) {
@@ -744,7 +745,7 @@ export function drawFrame(
   }
   // The ember rides the machine's busy parameter, easing so a turn ending
   // mid-listening cools the character in place without a state change.
-  sim.heat += ((snap.busy ? 1 : 0) - sim.heat) * Math.min(dt * 3, 1);
+  sim.heat += ((snap.busy ? 1 : 0) - sim.heat) * (reduced ? 1 : Math.min(dt * 3, 1));
   // The cinch (./cinch) is a parameter over working like the crystal:
   // attention and emotes ease it out, and it comes back while the
   // shortening still runs. A reduced-motion still stands in the tight pose.
@@ -754,9 +755,9 @@ export function drawFrame(
   sim.cinchGate = reduced
     ? cinchTarget
     : sim.cinchGate + (cinchTarget - sim.cinchGate) * Math.min(dt * 3, 1);
-  // The card lets only brightness change after listening's 350 ms, so the cinch ring and motes finish fading by then.
+  // Cinch motes and crystal edges must be gone when listening settles.
   if (!reduced && state === "listening")
-    sim.cinchGate = Math.max(0, Math.min(sim.cinchGate, cinchGateBefore - dt / LISTEN_SETTLE_S));
+    sim.cinchGate = Math.max(0, Math.min(sim.cinchGate, cinchGateBefore - listenStep));
   const cinchK = cinchF ? cinchF.k * sim.cinchGate : 0;
   const cinchB = cinchBody(cinchK);
   const cinchKz = clamp01(cinchK);
@@ -775,12 +776,9 @@ export function drawFrame(
       : 0;
   const showBefore = bird.show;
   bird.show = reduced ? birdTarget : bird.show + (birdTarget - bird.show) * Math.min(dt * 4, 1);
-  // The exponential return would leave about a quarter of an interrupted effect's rig after the 350 ms the approved
-  // card gives listening, so listening raises the bird at least linearly over that deadline.
+  // An exponential return alone would leave a quarter of an interrupted effect visible at the deadline.
   if (!reduced && state === "listening" && birdTarget === 1)
-    bird.show = Math.min(1, Math.max(bird.show, showBefore + dt / LISTEN_SETTLE_S));
-  // Listening settles the tilt in 350 ms, linearly bounded so a key never snaps it.
-  const listenStep = dt / LISTEN_SETTLE_S;
+    bird.show = Math.min(1, Math.max(bird.show, showBefore + listenStep));
   bird.listen = reduced
     ? state === "listening"
       ? 1
@@ -989,7 +987,7 @@ export function drawFrame(
   // machine's busy light and tints the rim in any pose; only working lifts the wing.
   if (bird.show > 0.003) {
     const warm = fmMixRgb(hotRgb, lightBg ? [0, 0, 0] : [255, 255, 255], lightBg ? 0.3 : 0.28);
-    const calmLit = Math.min(1, ringLight(sim.calm, 0) / CALM.breathMax);
+    const calmLit = reduced ? 0 : Math.min(1, ringLight(sim.calm, 0) / CALM.breathMax);
     paintGlasswing(
       ctx,
       c,
@@ -999,16 +997,16 @@ export function drawFrame(
         time: bird.time,
         listen: bird.listen,
         work: bird.work,
-        hello: state === "greet" ? et * (EMOTE_DURATION_MS.greet / 1000) : null,
+        hello: !reduced && state === "greet" ? et * (EMOTE_DURATION_MS.greet / 1000) : null,
         lit: calmLit,
-        gaze: sim.eye,
-        clock: tSec,
+        gaze: reduced ? { x: 0, y: 0 } : sim.eye,
+        clock: reduced ? 0 : tSec,
         flick,
       }),
       { ink: lightBg ? [34, 71, 97] : [255, 255, 255], warm, light: lightBg },
       heat,
       bird.show * algDim,
-      tSec,
+      reduced ? 0 : tSec,
     );
   }
 

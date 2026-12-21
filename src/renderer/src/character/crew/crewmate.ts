@@ -6,20 +6,11 @@ import { BATCH_GATE } from "@shared/batchGate";
 // lifts its wing on each beat of the working tick, an idle one goes dim and
 // glides. Colors are the wire tokens the caller read.
 //
-// Working and idle read in motion and posture: working = fast double
-// rotation, pulsing nodes, the wing lift, a halo, sitting ON the ring; idle =
-// slow tumble, a slow bob, sitting a touch farther out. Color says the same
-// thing, the Firstmate's own way (captain's board call): a working crewmate
-// heats from ice cyan to ember (`--wire-hot`) as the rig does on its turn,
-// an idle one stays a dim ice cyan. A crewmate whose working is a
-// background wait is still working, banked (INF-676, the captain's
-// direction A; INF-1777): idle strength and pace, no lift and no halo,
-// inside a thin dashed ring (cyan for checks, ember for local work, the
-// job mix of the frame) whose arc travels as the fact strip's
-// running checks do; reduced motion holds the ring whole and still. The
-// dashes keep it apart from the beacon's full ring. The ring's hue says where the
-// wait is: ember for local work it left running, ice cyan for checks
-// outside. A crewmate waiting on the captain (INF-1543,
+// An idle bird is white on dark and dark ink on light. A worker warms to
+// ember and its tier turns faster. A background wait (INF-676, INF-1777)
+// keeps the working count but banks at idle pace without lift or halo.
+// The dashed ring and bird are cyan for checks and ember for local work.
+// Reduced motion holds the ring whole and still. A crewmate waiting on the captain (INF-1543,
 // the captain's direction A, the beacon) wears the Tasks row's Waiting on
 // you ring: a thin accent circle round its solid, under a soft halo, that
 // breathes slowly - brightening, fading and swelling a touch - with no
@@ -30,8 +21,7 @@ import { BATCH_GATE } from "@shared/batchGate";
 // inscribed in the same sphere and every one still simpler than the 4D
 // Firstmate - tetrahedron (low), octahedron (medium), icosahedron (high),
 // geodesic sphere (premium). A crewmate whose slot is unknown keeps the
-// tetrahedron, claiming no more than the app knows; it paints exactly as a
-// crewmate did before tiers existed.
+// tetrahedron, claiming no more than the app knows.
 //
 // A fixed star (INF-3634, ./fixedStars.ts), a crewmate whose task is listed
 // under Pinned, wears a glint under its solid: a soft glow and four thin
@@ -227,9 +217,8 @@ function rgba(c: Rgb, alpha: number): string {
 }
 
 /**
- * A crewmate's wire color and strength at a working blend (0 idle .. 1
- * working): the rig's heat ramp, ice cyan to ember, and an idle crewmate
- * receding by strength, never by a second hue (components/mate/Crewmate).
+ * The light for glints, streaks and halos follows the rig’s ice-to-ember
+ * ramp independently of the bird’s contrasting body ink.
  * `wait` banks it for a background wait, and `job` is the share of that wait
  * that is local work, which keeps the ember; a wait on checks is ice cyan.
  */
@@ -322,7 +311,7 @@ function drawCaptainRing(
 
 /**
  * The wait ring (INF-676, INF-1777): the fact strip's running-checks mark
- * carried onto the stage, a faint dashed accent circle - never the beacon's
+ * carried onto the stage, a faint dashed circle - never the beacon's
  * full one - with a brighter arc travelling round it, or the dashed circle
  * whole and still on a settled frame.
  */
@@ -598,7 +587,7 @@ const BIRD = {
   /** The lift on a beat, in art units, and the tip in radians (./crewLift owns the timing). */
   rise: 39,
   tip: 0.117,
-  /** The resting body's light, and its light while working or waiting on the captain. */
+  /** Resting opacity leaves headroom for work and completion flickers. */
   rest: 0.92,
   /** Pen widths in pixels, so a bird at orbit size keeps readable wires. */
   wire: 0.8,
@@ -609,19 +598,26 @@ const BIRD_INK: Rgb = [255, 255, 255];
 const BIRD_INK_LIGHT: Rgb = [34, 71, 97];
 const BIRD_HOT_LIGHT: Rgb = [165, 80, 19];
 
-/** The wing's lift as an affine map in art units: a shear and a rise of everything inside the opening. */
-function wingMap(lift: number): (x: number, y: number) => [number, number] {
-  return (x, y) => [x, -0.12 * lift * x + (1 + 0.18 * lift) * y - 28 * lift];
+// On focus open the crescent up from its lower rim (y=340), leaving room for the
+// tier's full projection. The taller opening has half the travel before it would
+// break through the top of the bird. The edge and tier follow the same map.
+function wingMap(lift: number, focused: boolean): (x: number, y: number) => [number, number] {
+  const beat = focused ? lift / 2 : lift;
+  return (x, y) => [
+    focused ? x + (x - GLASSWING.wingCenter[0]) * 0.1 : x,
+    y + (focused ? (y - 340) * 0.8 : 0) + beat * (0.18 * y - 0.12 * x - 28),
+  ];
 }
 
 /** One closed contour into the current path, every few points so a fleet stays cheap. */
 function traceContour(
   ctx: CanvasRenderingContext2D,
   P: ReadonlyArray<readonly [number, number]>,
-  map: (x: number, y: number) => [number, number],
+  map?: (x: number, y: number) => [number, number],
 ): void {
   for (let i = 0; i < P.length; i += 3) {
-    const [x, y] = map(...(P[i] as readonly [number, number]));
+    const point = P[i] as readonly [number, number];
+    const [x, y] = map ? map(...point) : point;
     if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
@@ -630,8 +626,6 @@ function traceContour(
 
 /** How much larger the tier solid draws on the crewmate the pointer or keyboard is on. */
 const FOCUS_SOLID = 1.9;
-
-const still = (x: number, y: number): [number, number] => [x, y];
 
 function drawCrewBird(
   ctx: CanvasRenderingContext2D,
@@ -651,16 +645,12 @@ function drawCrewBird(
   const cool = colors.accent;
   const work = f.work;
   const lift = f.lift ?? 0;
-  // The bird takes its hue as the rig does: warming with work, ember for a local job's wait,
-  // ice cyan for checks, on the same eased wait and job shares as the dashed ring so a check that
-  // becomes a local job blends rather than switches; waiting on the captain keeps the plain ink
-  // under its beacon ring.
-  const wait = Math.min(1, f.wait ?? 0);
-  const base = mix(
-    mix(plain, hot, work),
-    mix(plain, mix(cool, hot, Math.min(1, f.job ?? 0)), wait),
-    wait,
-  );
+  // Work and wait are separate, already eased shares of the same frame. Blending
+  // one over the other would briefly whiten a worker as it banks for a local job.
+  const wait = f.wait ?? 0;
+  const active = work + wait;
+  const checks = wait * (1 - (f.job ?? 0));
+  const base = active ? mix(plain, mix(hot, cool, checks / active), active) : plain;
   const flick = f.flicker;
   const spill = flick * FLICKER_TUNING.glowSpill;
   const col = mix(base, WHITE_HOT, Math.min(1, f.flash * 0.5 + spill * 0.4));
@@ -680,15 +670,15 @@ function drawCrewBird(
     ctx.rotate(BIRD.tip * lift);
   }
   ctx.translate(-cx, -cy);
-  const m = lift > 0 ? wingMap(lift) : still;
+  const m = lift || focused ? wingMap(lift, focused) : undefined;
   ctx.globalAlpha = alpha;
   ctx.fillStyle = rgba(col, 1);
   ctx.beginPath();
-  traceContour(ctx, SHELL, still);
+  traceContour(ctx, SHELL);
   traceContour(ctx, HOLE, m);
   ctx.fill("evenodd");
   // The edge the wing lifts is lit, brighter as it rises.
-  if (lift > 0.02) {
+  if (m && lift > 0.02) {
     const [x0, y0] = m(479, 237);
     const [x1, y1] = m(552, 249);
     const [x2, y2] = m(610, 234);
@@ -706,9 +696,7 @@ function drawCrewBird(
   // width at any size, so a fleet's small birds still show the shape.
   const solid = solidFor(f.tier);
   const [inkAlpha, inkLine, inkNode] = solid.ink;
-  const [wx, wy] = GLASSWING.wingCenter;
-  const [atX, atY] = m(wx, wy);
-  // Focus shows the whole solid: it grows past the opening so a 30- and a 120-wire tier read apart.
+  const [atX, atY] = m ? m(...GLASSWING.wingCenter) : GLASSWING.wingCenter;
   const r = GLASSWING.wingSolid * (0.4 + 0.6 * u) * (focused ? FOCUS_SOLID : 1);
   const ca = Math.cos(f.spin);
   const sa = Math.sin(f.spin);
@@ -723,7 +711,7 @@ function drawCrewBird(
     return [atX + x1 * d * r, atY + y1 * d * r, d] as const;
   });
   // Inside the opening the wires are the stage's ink, so they read against the empty wing.
-  const wire = onLight ? plain : mix(base, WHITE_HOT, 0.2);
+  const wire = onLight ? base : mix(base, WHITE_HOT, 0.2);
   ctx.lineWidth = (BIRD.wire * inkLine * (focused ? 1.4 : 1)) / k;
   ctx.lineCap = "round";
   ctx.strokeStyle = rgba(wire, 1);
@@ -755,7 +743,7 @@ function drawCrewBird(
     if (!P) continue;
     ctx.globalAlpha = Math.min(1, f.alpha * (0.4 + 0.6 * u));
     ctx.beginPath();
-    ctx.arc(P[0], P[1], Math.max(0.85 / k, 4.2 * inkNode), 0, TAU);
+    ctx.arc(P[0], P[1], Math.max(0.55 / k, 4.2 * inkNode), 0, TAU);
     ctx.fill();
   }
   ctx.restore();

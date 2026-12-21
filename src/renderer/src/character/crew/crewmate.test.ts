@@ -373,6 +373,13 @@ describe("a crewmate's solid follows the slot it is served on", () => {
     }
   });
 
+  // Glasswing: the wait blend comes from the orbit already eased. Halfway to checks
+  // the white body must be halfway to cyan, not just a quarter of the way there.
+  it("uses the wait share once when a bird banks for checks", () => {
+    const bird = paint({ ...settled, status: "working", wait: 0.5 });
+    expect(channels(bird.fills[0]?.style ?? "")).toEqual([191, 238, 255]);
+  });
+
   it("blends the bird between a checks wait and a local job instead of switching at the half", () => {
     const body = (job: number) =>
       channels(
@@ -393,6 +400,31 @@ describe("a crewmate's solid follows the slot it is served on", () => {
       const base = blue(rest)[0] as number;
       expect(blue(lit).every((b) => b >= base)).toBe(true);
       expect(Math.max(...blue(lit))).toBeGreaterThan(base + 40);
+    }
+  });
+
+  // Glasswing keeps the full tier mark inside the open wing, including on focus.
+  it("opens the focused wing far enough for the highest and lowest tier wires", () => {
+    for (const lift of [0, 1]) {
+      const rec = recordingContext();
+      drawCrewmate(
+        rec.ctx,
+        { ...settled, tier: "premium", lift, work: 1 },
+        0,
+        0,
+        colors,
+        5000,
+        true,
+      );
+      const body = rec.log.findIndex((entry) => entry.startsWith("Frgba"));
+      const wing = rec.log.slice(0, body);
+      const ys = (entries: string[]) =>
+        entries.filter((entry) => /^[ML]/.test(entry)).map((entry) => Number(entry.split(",")[1]));
+      const opening = ys(wing.slice(wing.findLastIndex((entry) => entry.startsWith("M"))));
+      const wires = ys(rec.log.slice(body + 1)).slice(-2 * TIER_SOLIDS.premium.e.length);
+      expect(wires).toHaveLength(240);
+      expect(Math.min(...wires)).toBeGreaterThan(Math.min(...opening));
+      expect(Math.max(...wires)).toBeLessThan(Math.max(...opening));
     }
   });
 
