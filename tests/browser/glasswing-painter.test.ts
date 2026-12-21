@@ -171,8 +171,11 @@ test("a developed fidget interrupted by listening leaves the bird whole at the 3
 });
 
 // INA-4: after listening's 350 ms only brightness changes. A fold and a crystal developed in working must leave
-// no stroke of their own on the canvas by then; the control never worked, so its listening frame is the bird alone.
-function workThenListenWith(effects: boolean, listenFrames: number) {
+// no stroke of their own, inside the bird or outside it, by the 21st 60 Hz step (350 ms) and after. Every run works
+// for 240 frames; the control raises neither effect, so its listening frames are the bird alone.
+type Effects = { cinch: boolean; crystal: boolean };
+
+function workThenListenWith(effects: Effects, listenFrames: readonly number[]) {
   vi.spyOn(Math, "random").mockImplementation(seeded(8768));
   const canvas = document.createElement("canvas");
   canvas.style.setProperty("--accent", "#7fdcff");
@@ -191,36 +194,64 @@ function workThenListenWith(effects: boolean, listenFrames: number) {
     frame++;
     const t = frame * FRAME_MS;
     // The first mate's own loop feeds the cinch clock before each frame (Firstmate.tsx).
-    if (effects) sim.cinch.update(t, true, 1);
+    if (effects.cinch) sim.cinch.update(t, true, 1);
     drawFrame(
       sim,
       canvas,
       t,
       t,
-      { ...snap(state), busy: true, folding: effects, crystalActive: effects },
+      { ...snap(state), busy: true, folding: effects.cinch, crystalActive: effects.crystal },
       0,
       0,
       pointer,
     );
   };
   for (let i = 0; i < 240; i++) draw("working");
-  const worked = inkOf(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
-  for (let i = 0; i < listenFrames; i++) draw("listening");
-  const listened = inkOf(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+  const read = () => ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  const worked = read();
+  const listened: Uint8ClampedArray[] = [];
+  for (let i = 1; i <= Math.max(...listenFrames); i++) {
+    draw("listening");
+    if (listenFrames.includes(i)) listened.push(read());
+  }
   return { sim, worked, listened };
 }
 
-test("a fold and a crystal developed in work leave no stroke by the 350 ms listening deadline", () => {
-  const plain = workThenListenWith(false, 22);
-  const held = workThenListenWith(true, 22);
-  // Both effects are drawn in work: the folded, crystal rig covers the stage differently from the plain bird.
-  expect(Math.abs(held.worked.far - plain.worked.far)).toBeGreaterThan(100);
-  expect(held.sim.cinchGate).toBeLessThan(0.001);
-  expect(held.sim.crystal).toBeLessThan(0.001);
-  expect(held.sim.bird.show).toBeGreaterThan(0.99);
-  // The deadline's frame is the bird alone again, with the crystal flag and the fold both still raised.
-  expect(Math.abs(held.listened.far - plain.listened.far)).toBeLessThanOrEqual(15);
-  const later = workThenListenWith(true, 60);
-  const laterPlain = workThenListenWith(false, 60);
-  expect(Math.abs(later.listened.far - laterPlain.listened.far)).toBeLessThanOrEqual(15);
-});
+/** Pixels that differ clearly between two canvases of the same size, anywhere on the stage. */
+function differing(a: Uint8ClampedArray, b: Uint8ClampedArray): number {
+  let n = 0;
+  for (let k = 0; k < a.length; k += 4) {
+    const d =
+      Math.abs((a[k] as number) - (b[k] as number)) +
+      Math.abs((a[k + 1] as number) - (b[k + 1] as number)) +
+      Math.abs((a[k + 2] as number) - (b[k + 2] as number)) +
+      Math.abs((a[k + 3] as number) - (b[k + 3] as number));
+    if (d > 96) n++;
+  }
+  return n;
+}
+
+const FROM_WORK: [string, Effects][] = [
+  ["a fold", { cinch: true, crystal: false }],
+  ["a crystal", { cinch: false, crystal: true }],
+];
+
+for (const [name, effects] of FROM_WORK) {
+  test(`${name} developed in work leaves no stroke by the 350 ms listening deadline`, () => {
+    const control = workThenListenWith({ cinch: false, crystal: false }, [21, 40]);
+    const held = workThenListenWith(effects, [21, 40]);
+    // The effect is drawn in work: its rig covers the stage differently from the plain bird.
+    expect(differing(held.worked, control.worked), `${name} drawn in work`).toBeGreaterThan(400);
+    // At the 21st step and after, the stage is the bird alone again with the flag and the fold still raised.
+    for (const [i, step] of [21, 40].entries()) {
+      const left = differing(
+        held.listened[i] as Uint8ClampedArray,
+        control.listened[i] as Uint8ClampedArray,
+      );
+      expect(left, `${name} left at step ${step}`).toBeLessThan(40);
+    }
+    expect(held.sim.cinchGate).toBeLessThan(0.001);
+    expect(held.sim.crystal).toBeLessThan(0.001);
+    expect(held.sim.bird.show).toBeGreaterThan(0.99);
+  });
+}
