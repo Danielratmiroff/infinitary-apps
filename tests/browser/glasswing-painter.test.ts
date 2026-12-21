@@ -170,34 +170,57 @@ test("a developed fidget interrupted by listening leaves the bird whole at the 3
   expect(sim.bird.show).toBeGreaterThan(0.99);
 });
 
-// INA-4: after listening's 350 ms only brightness changes, so the working-only cinch ring and motes are gone by then,
-// and a crystal flag raised outside working never keeps the bird away.
-test("work with a cinch and a crystal flag ends by the 350 ms listening deadline", () => {
+// INA-4: after listening's 350 ms only brightness changes. A fold and a crystal developed in working must leave
+// no stroke of their own on the canvas by then; the control never worked, so its listening frame is the bird alone.
+function workThenListenWith(effects: boolean, listenFrames: number) {
   vi.spyOn(Math, "random").mockImplementation(seeded(8768));
   const canvas = document.createElement("canvas");
+  canvas.style.setProperty("--accent", "#7fdcff");
+  canvas.style.setProperty("--fg-3", "#5d6884");
+  canvas.style.setProperty("--wire-hot", "#ffa257");
+  canvas.style.setProperty("--bg-0", "#05070d");
   document.body.append(canvas);
   const sim = createSim(SIZE, canvas, 0, 0);
   sim.last = 0;
   sim.lastReal = 0;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("No 2D canvas");
   const pointer = resolvePointerSetup(false);
   let frame = 0;
-  const draw = (state: MachineSnapshot["state"], crystalActive: boolean) => {
+  const draw = (state: MachineSnapshot["state"]) => {
     frame++;
     const t = frame * FRAME_MS;
+    // The first mate's own loop feeds the cinch clock before each frame (Firstmate.tsx).
+    if (effects) sim.cinch.update(t, true, 1);
     drawFrame(
       sim,
       canvas,
       t,
       t,
-      { ...snap(state), busy: true, folding: true, crystalActive },
+      { ...snap(state), busy: true, folding: effects, crystalActive: effects },
       0,
       0,
       pointer,
     );
   };
-  for (let i = 0; i < 240; i++) draw("working", false);
-  expect(sim.cinchGate).toBeGreaterThan(0.9);
-  for (let i = 0; i < 21; i++) draw("listening", true);
-  expect(sim.cinchGate).toBeLessThan(0.001);
-  expect(sim.bird.show).toBeGreaterThan(0.99);
+  for (let i = 0; i < 240; i++) draw("working");
+  const worked = inkOf(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+  for (let i = 0; i < listenFrames; i++) draw("listening");
+  const listened = inkOf(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+  return { sim, worked, listened };
+}
+
+test("a fold and a crystal developed in work leave no stroke by the 350 ms listening deadline", () => {
+  const plain = workThenListenWith(false, 22);
+  const held = workThenListenWith(true, 22);
+  // Both effects are drawn in work: the folded, crystal rig covers the stage differently from the plain bird.
+  expect(Math.abs(held.worked.far - plain.worked.far)).toBeGreaterThan(100);
+  expect(held.sim.cinchGate).toBeLessThan(0.001);
+  expect(held.sim.crystal).toBeLessThan(0.001);
+  expect(held.sim.bird.show).toBeGreaterThan(0.99);
+  // The deadline's frame is the bird alone again, with the crystal flag and the fold both still raised.
+  expect(Math.abs(held.listened.far - plain.listened.far)).toBeLessThanOrEqual(15);
+  const later = workThenListenWith(true, 60);
+  const laterPlain = workThenListenWith(false, 60);
+  expect(Math.abs(later.listened.far - laterPlain.listened.far)).toBeLessThanOrEqual(15);
 });

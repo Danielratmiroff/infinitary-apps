@@ -41,13 +41,14 @@ function mountStage(kind: string): HTMLElement {
 }
 
 // The approved card: active workers lift the wing for 270 ms on each 900 ms seeded tick and ease back. The stage
-// runs here on a clock the test owns, so every frame is read at a chosen time: one beat finds when the silhouette
-// is most lifted, and the next beats must be lifted at that offset, whole again half a beat later, and whole at
-// the return, whatever the host's frame rate.
-test("the stage crewmate lifts its wing on each 900 ms beat and the mark returns each time", async () => {
+// runs here on a clock the test owns, and its crewmate is seeded from a fixed Math.random of 0.5, which puts
+// the stage's beats at every 900 ms from time zero with the lift peaking 135 ms in. Each beat is read at its
+// start, its peak and its return, and the mark must be whole at the first and last and lifted at the middle.
+test("the stage crewmate lifts its wing for 270 ms of each seeded 900 ms beat", async () => {
   await commands.emulateReducedMotion("no-preference");
   vi.spyOn(Math, "random").mockReturnValue(0.5);
-  let fake = 1000;
+  const START = 9000;
+  let fake = START;
   vi.spyOn(performance, "now").mockImplementation(() => fake);
   let queue: FrameRequestCallback[] = [];
   vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
@@ -65,23 +66,19 @@ test("the stage crewmate lifts its wing on each 900 ms beat and the mark returns
   for (let i = 0; i < 5 && mark.querySelectorAll("canvas").length === 0; i++) tick();
   const canvas = mark.querySelector("canvas") as HTMLCanvasElement;
   expect(canvas).not.toBeNull();
-  const BEAT = 900 / STEP;
-  const ink: number[] = [];
-  for (let i = 0; i < BEAT * 4; i++) {
+  const inkAt = new Map<number, number>();
+  while (fake < START + 900 * 4 + 600) {
     tick();
-    ink.push(opaque(canvas));
+    inkAt.set(fake - START, opaque(canvas));
   }
-  const first = ink.slice(0, BEAT);
-  const rest = Math.max(...first);
-  const peak = first.indexOf(Math.min(...first));
-  // The lifted wing takes about 1.8 % off the silhouette at the beat's peak.
-  expect(first[peak] as number).toBeLessThan(rest * 0.99);
-  for (let beat = 1; beat < 4; beat++) {
-    const at = (offset: number) => ink[beat * BEAT + ((peak + offset) % BEAT)] as number;
-    expect(at(0), `beat ${beat} peak`).toBeLessThan(rest * 0.99);
-    // Half a beat on the wing is down again: the mark is whole, and so is the return after the 270 ms lift.
-    expect(at(BEAT / 2), `beat ${beat} rest`).toBeGreaterThan(rest * 0.995);
-    expect(at(BEAT / 2 + 10), `beat ${beat} return`).toBeGreaterThan(rest * 0.995);
+  const at = (ms: number) => inkAt.get(ms) as number;
+  const rest = at(900);
+  for (let beat = 1; beat <= 3; beat++) {
+    const t = beat * 900;
+    expect(at(t), `beat ${beat} start`).toBeGreaterThan(rest * 0.995);
+    expect(at(t + 135), `beat ${beat} peak`).toBeLessThan(rest * 0.99);
+    expect(at(t + 270), `beat ${beat} return`).toBeGreaterThan(rest * 0.995);
+    expect(at(t + 450), `beat ${beat} rest`).toBeGreaterThan(rest * 0.995);
   }
 });
 

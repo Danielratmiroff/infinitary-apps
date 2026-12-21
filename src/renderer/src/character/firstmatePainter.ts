@@ -723,6 +723,7 @@ export function drawFrame(
   // snaps to the pose rather than catching the first frame of the ease.
   const reduced = prefersReducedMotion();
   const crystalTarget = snap.crystalActive && state === "working" ? 1 : 0;
+  const crystalBefore = sim.crystal;
   sim.crystal = reduced
     ? crystalTarget
     : sim.crystal + (crystalTarget - sim.crystal) * Math.min(dt * 3, 1);
@@ -731,6 +732,9 @@ export function drawFrame(
     if (snap.crystalActive) sim.crystalAt = now;
     else sim.answerAt = now;
   }
+  // As the cinch, the crystal's moving edges and band finish fading by listening's 350 ms.
+  if (!reduced && state === "listening")
+    sim.crystal = Math.max(0, Math.min(sim.crystal, crystalBefore - dt / LISTEN_SETTLE_S));
   const ck = sim.crystal;
   const cur = sim.cur;
   for (const k of Object.keys(cur) as (keyof StateTargets)[]) {
