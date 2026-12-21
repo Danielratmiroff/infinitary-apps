@@ -1,6 +1,5 @@
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { commands } from "vitest/browser";
-import { wingLift } from "../../src/renderer/src/character/crew/crewLift";
 import sources from "../../src/shared/appParts.generated.json" with { type: "json" };
 
 /**
@@ -8,6 +7,10 @@ import sources from "../../src/shared/appParts.generated.json" with { type: "jso
  * seeded tick, and the send-off keeps the first mate and the crew on separate painted layers. Each test
  * mounts the bundled stage part on a page of its own, as a card carries it.
  */
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 /** Opaque pixels on a canvas: the wing's lift tips the mark and takes pixels off its silhouette. */
 function opaque(canvas: HTMLCanvasElement): number {
@@ -37,35 +40,49 @@ function mountStage(kind: string): HTMLElement {
   return mark;
 }
 
-// The approved card: active workers lift the wing on the seeded 900 ms tick and ease back. The stage seeds its
-// crewmate from Math.random, so a fixed source makes the beat known and the lone mark's silhouette is read
-// against it across three beats.
-test("the stage crewmate lifts its wing on the seeded beat and the mark returns each time", async () => {
+// The approved card: active workers lift the wing for 270 ms on each 900 ms seeded tick and ease back. The stage
+// runs here on a clock the test owns, so every frame is read at a chosen time: one beat finds when the silhouette
+// is most lifted, and the next beats must be lifted at that offset, whole again half a beat later, and whole at
+// the return, whatever the host's frame rate.
+test("the stage crewmate lifts its wing on each 900 ms beat and the mark returns each time", async () => {
   await commands.emulateReducedMotion("no-preference");
   vi.spyOn(Math, "random").mockReturnValue(0.5);
-  const mark = mountStage("crewmate");
-  await expect.poll(() => mark.querySelectorAll("canvas").length).toBe(1);
-  const canvas = mark.querySelector("canvas") as HTMLCanvasElement;
-  const lifted: number[] = [];
-  const rest: number[] = [];
-  await new Promise<void>((done) => {
-    const t0 = performance.now();
-    const step = () => {
-      const now = performance.now();
-      const lift = wingLift(1, 500, now);
-      if (lift > 0.7) lifted.push(opaque(canvas));
-      else if (lift === 0) rest.push(opaque(canvas));
-      if (now - t0 < 2800) requestAnimationFrame(step);
-      else done();
-    };
-    requestAnimationFrame(step);
+  let fake = 1000;
+  vi.spyOn(performance, "now").mockImplementation(() => fake);
+  let queue: FrameRequestCallback[] = [];
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
+    queue.push(cb);
+    return queue.length;
   });
-  const mean = (a: number[]) => a.reduce((x, y) => x + y, 0) / a.length;
-  expect(lifted.length).toBeGreaterThan(4);
-  expect(rest.length).toBeGreaterThan(30);
-  // The lifted wing takes about 1.8 % off the silhouette; the resting mark is whole again after each beat.
-  expect(mean(lifted)).toBeLessThan(mean(rest) * 0.99);
-  expect(Math.max(...rest) - Math.min(...rest)).toBeLessThan(mean(rest) * 0.01);
+  const mark = mountStage("crewmate");
+  const STEP = 15;
+  const tick = () => {
+    fake += STEP;
+    const due = queue;
+    queue = [];
+    for (const cb of due) cb(fake);
+  };
+  for (let i = 0; i < 5 && mark.querySelectorAll("canvas").length === 0; i++) tick();
+  const canvas = mark.querySelector("canvas") as HTMLCanvasElement;
+  expect(canvas).not.toBeNull();
+  const BEAT = 900 / STEP;
+  const ink: number[] = [];
+  for (let i = 0; i < BEAT * 4; i++) {
+    tick();
+    ink.push(opaque(canvas));
+  }
+  const first = ink.slice(0, BEAT);
+  const rest = Math.max(...first);
+  const peak = first.indexOf(Math.min(...first));
+  // The lifted wing takes about 1.8 % off the silhouette at the beat's peak.
+  expect(first[peak] as number).toBeLessThan(rest * 0.99);
+  for (let beat = 1; beat < 4; beat++) {
+    const at = (offset: number) => ink[beat * BEAT + ((peak + offset) % BEAT)] as number;
+    expect(at(0), `beat ${beat} peak`).toBeLessThan(rest * 0.99);
+    // Half a beat on the wing is down again: the mark is whole, and so is the return after the 270 ms lift.
+    expect(at(BEAT / 2), `beat ${beat} rest`).toBeGreaterThan(rest * 0.995);
+    expect(at(BEAT / 2 + 10), `beat ${beat} return`).toBeGreaterThan(rest * 0.995);
+  }
 });
 
 test("the send-off stage keeps the first mate and the crew on separate painted layers", async () => {

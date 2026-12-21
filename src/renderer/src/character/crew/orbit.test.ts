@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { catchUp } from "./catchUp";
 import {
   CrewOrbit,
   DEFAULT_ORBIT,
@@ -204,21 +205,28 @@ describe("CrewOrbit", () => {
     expect(idle.crew[0]?.lift).toBeUndefined();
   });
 
-  it("settles a bird to its wait ring after the stage was hidden mid-lift, with no stale flutter", () => {
+  it("settles a bird to its wait ring from the first frame shown after the stage was hidden mid-lift", () => {
     const m = orbit();
     m.spawn("a", "working", 0);
     run(m, 0, 3000);
-    // Stop drawing in the middle of a lift, as a card scrolled out of view does.
-    let t = 3016;
-    while ((m.update(t).crew[0]?.lift ?? 0) < 0.6) t += 16;
-    // The worker turned into a wait while hidden; drawing resumes a minute later.
+    // Stop drawing in the middle of a lift, as a card scrolled out of view does: one 900 ms beat holds a lift.
+    let stood = 0;
+    let peak = 0;
+    for (let t = 3016; t < 3016 + 900 && peak < 0.6; t += 16) {
+      peak = m.update(t).crew[0]?.lift ?? 0;
+      stood = t;
+    }
+    expect(peak, "a lifted frame to hide the stage in").toBeGreaterThanOrEqual(0.6);
+    // The worker turned into a wait while hidden; the loop resumes a minute later and catches the model up first.
     m.setWait("a", "checks");
+    const now = stood + 60_000;
+    expect(catchUp(m, stood, now, () => 0)).toBe(true);
     const resumed: OrbitFrame[] = [];
-    for (let u = t + 60_000; u < t + 60_000 + 4000; u += 16) resumed.push(m.update(u));
-    const end = resumed.slice(-30).map((f) => f.crew[0]);
-    expect(Math.min(...end.map((c) => c?.wait ?? 0))).toBeGreaterThan(0.95);
-    expect(end.every((c) => (c?.lift ?? 0) === 0)).toBe(true);
-    expect(end.every((c) => (c?.job ?? 0) === 0)).toBe(true);
+    for (let u = now; u < now + 1000; u += 16) resumed.push(m.update(u));
+    const shown = resumed.map((f) => f.crew[0]);
+    expect(shown[0]?.wait ?? 0).toBeGreaterThan(0.95);
+    expect(shown.every((c) => (c?.lift ?? 0) === 0)).toBe(true);
+    expect(shown.every((c) => (c?.job ?? 0) === 0)).toBe(true);
   });
 
   it("carries a report packet inward and a steer outward", () => {

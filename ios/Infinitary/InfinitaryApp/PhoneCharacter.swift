@@ -307,7 +307,10 @@ final class CharacterMotion: @unchecked Sendable {
         pose.heat += ((state.busy ? 1 : 0) - pose.heat) * min(dt * 3, 1)
         pose.still = false
         pose.cinch = cinch?.frame(time)
+        let cinchGateBefore = pose.cinchGate
         pose.cinchGate += ((mode == .working ? 1 : 0) - pose.cinchGate) * min(dt * 3, 1)
+        // Only brightness changes after listening's 350 ms, so the cinch ring and motes finish fading by then.
+        if mode == .listening { pose.cinchGate = max(0, min(pose.cinchGate, cinchGateBefore - dt / CharacterBird.art.listenSettleS)) }
         let body = CharacterCinch.body(pose.cinchK)
         // Glasswing is the body in idle, listening, working and hello; every other pose is the tesseract's, and the
         // bird dissolves into it. Listening settles the tilt over its own 350 ms, and the bird's clock stops meanwhile.

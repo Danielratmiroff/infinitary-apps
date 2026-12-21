@@ -746,9 +746,13 @@ export function drawFrame(
   // shortening still runs. A reduced-motion still stands in the tight pose.
   const cinchF = reduced ? cinchStill(snap.folding) : sim.cinch.frame(now);
   const cinchTarget = state === "working" ? 1 : 0;
+  const cinchGateBefore = sim.cinchGate;
   sim.cinchGate = reduced
     ? cinchTarget
     : sim.cinchGate + (cinchTarget - sim.cinchGate) * Math.min(dt * 3, 1);
+  // The card lets only brightness change after listening's 350 ms, so the cinch ring and motes finish fading by then.
+  if (!reduced && state === "listening")
+    sim.cinchGate = Math.max(0, Math.min(sim.cinchGate, cinchGateBefore - dt / LISTEN_SETTLE_S));
   const cinchK = cinchF ? cinchF.k * sim.cinchGate : 0;
   const cinchB = cinchBody(cinchK);
   const cinchKz = clamp01(cinchK);
@@ -759,7 +763,8 @@ export function drawFrame(
   const bird = sim.bird;
   const birdTarget =
     (state === "idle" || state === "listening" || state === "working" || state === "greet") &&
-    !snap.crystalActive &&
+    // Only working unfolds the crystal (crystalTarget), so a raw flag outside working never hides the bird.
+    crystalTarget === 0 &&
     // A cinch still easing out must not hold the bird back once listening begins: the cinch is working-only.
     (state === "listening" || cinchK < 0.02)
       ? 1

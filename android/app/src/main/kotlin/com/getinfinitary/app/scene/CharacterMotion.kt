@@ -237,7 +237,10 @@ class CharacterMotion(private val random: () -> Double = { Math.random() }) {
         pose.heat += ((if (state.busy) 1.0 else 0.0) - pose.heat) * min(dt * 3, 1.0)
         pose.still = false
         pose.cinch = clock.frame(time)
+        val cinchGateBefore = pose.cinchGate
         pose.cinchGate += ((if (mode == Mode.WORKING) 1.0 else 0.0) - pose.cinchGate) * min(dt * 3, 1.0)
+        // Only brightness changes after listening's 350 ms, so the cinch ring and motes finish fading by then.
+        if (mode == Mode.LISTENING) pose.cinchGate = max(0.0, min(pose.cinchGate, cinchGateBefore - dt / Glasswing.listenSettleS))
         // Glasswing is the body in idle, listening, working and hello; every other pose is the tesseract's, which the bird
         // dissolves into. Listening settles the tilt in 350 ms, and the bird's clock stops while it listens.
         val bird = pose.bird

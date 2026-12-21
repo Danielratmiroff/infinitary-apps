@@ -169,3 +169,35 @@ test("a developed fidget interrupted by listening leaves the bird whole at the 3
   for (let i = 0; i < 11; i++) draw("listening");
   expect(sim.bird.show).toBeGreaterThan(0.99);
 });
+
+// INA-4: after listening's 350 ms only brightness changes, so the working-only cinch ring and motes are gone by then,
+// and a crystal flag raised outside working never keeps the bird away.
+test("work with a cinch and a crystal flag ends by the 350 ms listening deadline", () => {
+  vi.spyOn(Math, "random").mockImplementation(seeded(8768));
+  const canvas = document.createElement("canvas");
+  document.body.append(canvas);
+  const sim = createSim(SIZE, canvas, 0, 0);
+  sim.last = 0;
+  sim.lastReal = 0;
+  const pointer = resolvePointerSetup(false);
+  let frame = 0;
+  const draw = (state: MachineSnapshot["state"], crystalActive: boolean) => {
+    frame++;
+    const t = frame * FRAME_MS;
+    drawFrame(
+      sim,
+      canvas,
+      t,
+      t,
+      { ...snap(state), busy: true, folding: true, crystalActive },
+      0,
+      0,
+      pointer,
+    );
+  };
+  for (let i = 0; i < 240; i++) draw("working", false);
+  expect(sim.cinchGate).toBeGreaterThan(0.9);
+  for (let i = 0; i < 21; i++) draw("listening", true);
+  expect(sim.cinchGate).toBeLessThan(0.001);
+  expect(sim.bird.show).toBeGreaterThan(0.99);
+});
