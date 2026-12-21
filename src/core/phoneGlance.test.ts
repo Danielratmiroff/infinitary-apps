@@ -81,7 +81,10 @@ describe("glanceOf", () => {
   it("counts checks outside and local jobs once as rings, a job staying inside the working count", () => {
     const home = focus();
     const job = home.board.tasks.find((task) => task.id === "t-15");
-    expect(job && workingLightOf(job), "the job is working now, so it is in the working count").toBe("now");
+    expect(
+      job && workingLightOf(job),
+      "the job is working now, so it is in the working count",
+    ).toBe("now");
     const glance = glanceOf(home.board, home.cards, AT);
     expect(glance.working).toBe(home.pills.working);
     expect(glance.jobs).toBe(1);
