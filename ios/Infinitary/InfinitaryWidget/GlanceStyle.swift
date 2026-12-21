@@ -73,8 +73,9 @@ struct GlanceFirstMate: View {
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
             if let art = Self.art { drawBird(art, in: &context, center: center, side: side) } else { drawTesseract(in: &context, center: center, side: side) }
             // A job is also in `working`, so its ember dot is the ring: dots are working less jobs, rings follow, six in all.
-            let marks = Array(repeating: Mark.work, count: max(0, working - jobs)) + Array(repeating: Mark.checks, count: checks) + Array(repeating: Mark.job, count: jobs)
-            for (n, mark) in marks.prefix(6).enumerated() {
+            let counts = PhoneGlance.marks(working: working, checks: checks, jobs: jobs)
+            let marks = Array(repeating: Mark.work, count: counts.dots) + Array(repeating: Mark.checks, count: counts.checks) + Array(repeating: Mark.job, count: counts.jobs)
+            for (n, mark) in marks.enumerated() {
                 let angle = -Double.pi / 2 + Double(n) * 2 * .pi / 6 + .pi / 6
                 let dot = CGPoint(x: center.x + cos(angle) * side * 0.46, y: center.y + sin(angle) * side * 0.42)
                 switch mark {

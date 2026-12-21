@@ -215,6 +215,25 @@ struct PhoneGlanceTests {
         #expect(bare.checks == nil && bare.jobs == nil)
     }
 
+    // Review of the Glasswing widget: the six marks are partitioned once, whatever the counts a record holds.
+    @Test func theWidgetsSixMarksAreBoundedAndNeverCountAJobTwice() {
+        #expect(PhoneGlance.marks(working: 3, checks: 1, jobs: 1) == (2, 1, 1))
+        #expect(PhoneGlance.marks(working: 1, checks: 0, jobs: 1) == (0, 0, 1))
+        #expect(PhoneGlance.marks(working: 9, checks: 4, jobs: 2) == (6, 0, 0))
+        #expect(PhoneGlance.marks(working: 2, checks: 9, jobs: 5) == (0, 6, 0))
+        #expect(PhoneGlance.marks(working: Int.max, checks: Int.max, jobs: Int.max) == (6, 0, 0))
+        #expect(PhoneGlance.marks(working: 4, checks: -3, jobs: -2) == (4, 0, 0))
+    }
+
+    @Test func aNewerPushedRecordKeepsItsRingCountsInTheSlot() throws {
+        var slot: PhoneGlance? = glance(mac, at: 100)
+        let shown: PhoneGlance? = glance(mac, at: 50)
+        var counted = glance(mac, at: 300, waiting: 1)
+        counted.checks = 2; counted.jobs = 1
+        #expect(try PhoneGlanceStore.keepPushed(counted, shown: { shown }, kept: { slot }, save: { slot = $0 }))
+        #expect(slot?.checks == 2 && slot?.jobs == 1)
+    }
+
     @Test func thePushSlotKeepsOnlyNewerFactsOfTheComputerShown() throws {
         let other = PhoneGlance.Computer(pin: "4b7e02a9", name: "Office")
         var shown: PhoneGlance? = glance(mac, at: 100)

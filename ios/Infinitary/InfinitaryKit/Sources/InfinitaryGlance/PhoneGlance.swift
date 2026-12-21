@@ -137,6 +137,18 @@ extension PhoneGlance {
         public let tasks: [Task]
     }
 
+    /// The most marks the widget draws beside the bird.
+    public static let markLimit = 6
+
+    /// How many of the six marks each kind takes: ember dots for working tasks that are not local jobs (a job is already
+    /// in `working` and takes its ring), then checks rings, then job rings. Each count is bounded by the slots left and
+    /// floored at zero, so a huge or negative decoded count draws and allocates nothing beyond six.
+    public static func marks(working: Int, checks: Int, jobs: Int) -> (dots: Int, checks: Int, jobs: Int) {
+        let dots = min(markLimit, max(0, working - max(0, jobs)))
+        let rings = min(markLimit - dots, max(0, checks))
+        return (dots, rings, min(markLimit - dots - rings, max(0, jobs)))
+    }
+
     /// The push slot's record for the computer whose key opened the push. The theme stays the app's (`shown`).
     public init(pushed: Pushed, computer: Computer) {
         self.init(computer: computer, at: pushed.at / 1000, waiting: pushed.waiting, working: pushed.working,

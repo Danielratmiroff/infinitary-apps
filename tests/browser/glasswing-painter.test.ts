@@ -90,11 +90,11 @@ test("the listening settle takes 350 ms from sustained work and the bird stays t
   expect(settled.sim.bird.work).toBeGreaterThan(0.2);
 });
 
+type Ink = { count: number; far: number; cx: number; cy: number };
+
 /** What the full canvas shows once composited over the stage's own ground. */
-function inkOf(canvas: HTMLCanvasElement): { count: number; far: number; cx: number; cy: number } {
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("No 2D canvas");
-  const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+function inkOf(data: Uint8ClampedArray): { count: number; far: number; cx: number; cy: number } {
+  const width = Math.sqrt(data.length / 4);
   const [gr, gg, gb] = [5, 7, 13];
   let count = 0;
   let far = 0;
@@ -108,30 +108,33 @@ function inkOf(canvas: HTMLCanvasElement): { count: number; far: number; cx: num
       ((data[k + 1] as number) * a + gg * (1 - a)) +
       ((data[k + 2] as number) * a + gb * (1 - a));
     if (lit < 150) continue;
-    const x = (k / 4) % canvas.width;
-    const y = Math.floor(k / 4 / canvas.width);
+    const x = (k / 4) % width;
+    const y = Math.floor(k / 4 / width);
     count++;
     sx += x;
     sy += y;
-    if (Math.hypot(x - canvas.width / 2, y - canvas.height / 2) > canvas.width * 0.2) far++;
+    if (Math.hypot(x - width / 2, y - width / 2) > width * 0.2) far++;
   }
   return { count, far, cx: sx / count, cy: sy / count };
 }
 
 // The approved card: the Glasswing bird is the whole body while listening, steady apart from the calm
-// breath, and the old rings carry no light over it. Read from the rendered canvas at a trough and at the
-// peak of one 4.8 s breath, while the turn stays busy.
-test("the listening bird is visible and steady through a breath with no ring light over it", () => {
-  const trough = workThenListen([30]);
-  const peak = workThenListen([180]);
-  expect(trough.sim.bird.show).toBeGreaterThan(0.99);
-  const a = inkOf(trough.canvas);
-  const b = inkOf(peak.canvas);
+// breath, and the old rings carry no light over it. The ring light the bird must not wear rises and falls
+// over CALM.breathS (6 s) from when listening began, so the canvas is read at 0.5 s, at the 3 s peak and
+// back at the trough after the full 6 s, while the turn stays busy.
+test("the listening bird is visible and steady through a six-second breath with no ring light over it", () => {
+  const { sim, frames } = workThenListen([30, 180, 360]);
+  expect(sim.bird.show).toBeGreaterThan(0.99);
+  const [trough, peak, back] = frames.map(inkOf) as [Ink, Ink, Ink];
   // A visible bird: well over a thousand lit pixels, centred in the stage.
-  expect(a.count).toBeGreaterThan(1200);
-  expect(Math.abs(a.cx - SIZE / 2)).toBeLessThan(5);
-  // Stationary geometry: the breath moves the bird by under three pixels.
-  expect(Math.hypot(b.cx - a.cx, b.cy - a.cy)).toBeLessThan(3);
-  // Old ring light brightened the stage around the bird at peak breath; the bird's own breath adds at most 31 pixels outside its core.
-  expect(b.far - a.far).toBeLessThanOrEqual(50);
+  expect(trough.count).toBeGreaterThan(1200);
+  expect(Math.abs(trough.cx - SIZE / 2)).toBeLessThan(5);
+  // Stationary geometry: the calm breath moves the bird by under three pixels at its peak, and it comes home.
+  expect(Math.hypot(peak.cx - trough.cx, peak.cy - trough.cy)).toBeLessThan(3);
+  expect(Math.hypot(back.cx - trough.cx, back.cy - trough.cy)).toBeLessThan(1.5);
+  // Old ring light brightened the stage around the bird at the peak; the bird's own breath adds at most 31 pixels outside its core.
+  expect(peak.far - trough.far).toBeLessThanOrEqual(50);
+  // Bounded light: after the full cycle the lit area is back within a few percent of the trough's.
+  expect(Math.abs(back.count - trough.count)).toBeLessThan(trough.count * 0.05);
+  expect(back.far - trough.far).toBeLessThanOrEqual(15);
 });

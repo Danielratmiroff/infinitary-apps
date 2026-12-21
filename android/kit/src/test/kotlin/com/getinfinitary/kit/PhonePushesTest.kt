@@ -84,15 +84,18 @@ class PhonePushesTest {
         return PhoneGlance.of(PhoneGlance.Computer(studio.pin, studio.name), PhoneBoard.read(focus["board"]!!), PhoneCard.list(focus["cards"]!!), at, null)
     }
 
+    /** What a computer from before the ring counts sealed: the app's own record with just those two facts absent. */
+    private fun legacyWritten(at: Double) = written(at).copy(checks = null, jobs = null)
+
     // INF-7419 (docs/phone-push.md, "What the widget is told"): a card push and a withdrawal carry the widget's facts of
     // their computer, which read as the app's own record of the same board, named for the computer whose key opened them;
     // an older computer's push carries none.
     @Test fun opensTheWidgetsFactsOfTheComputerThatSealedIt() {
         val card = PhonePushSeal.arrival(sealed("glanced"), listOf(office, studio)) as PhonePushArrival.Card
         assertEquals("card-5", card.notice.cardId)
-        assertEquals(written(1_793_984_400_000.0), card.notice.glance)
+        assertEquals(legacyWritten(1_793_984_400_000.0), card.notice.glance)
         val withdrawal = PhonePushSeal.arrival(sealed("glancedWithdrawal"), listOf(office, studio)) as PhonePushArrival.Withdraw
-        assertEquals(written(1_793_984_460_000.0), withdrawal.glance)
+        assertEquals(legacyWritten(1_793_984_460_000.0), withdrawal.glance)
         assertNull((PhonePushSeal.arrival(sealed("card"), listOf(studio)) as PhonePushArrival.Card).notice.glance)
         assertNull((PhonePushSeal.arrival(sealed("withdrawal"), listOf(studio)) as PhonePushArrival.Withdraw).glance)
     }

@@ -210,6 +210,24 @@ class PhoneGlanceTest {
         assertNull(older.checks); assertNull(older.jobs)
     }
 
+    // Review of the Glasswing widget: the six marks are partitioned once, whatever the counts a record holds.
+    @Test fun theWidgetsSixMarksAreBoundedAndNeverCountAJobTwice() {
+        assertEquals(Triple(2, 1, 1), PhoneGlance.marks(3, 1, 1))
+        assertEquals(Triple(0, 0, 1), PhoneGlance.marks(1, 0, 1))
+        assertEquals(Triple(6, 0, 0), PhoneGlance.marks(9, 4, 2))
+        assertEquals(Triple(0, 6, 0), PhoneGlance.marks(2, 9, 5))
+        assertEquals(Triple(6, 0, 0), PhoneGlance.marks(Int.MAX_VALUE, Int.MAX_VALUE, Int.MAX_VALUE))
+        assertEquals(Triple(4, 0, 0), PhoneGlance.marks(4, -3, -2))
+    }
+
+    // A newer push with counts replaces the app's record whole, rings included.
+    @Test fun aNewerPushedRecordKeepsItsRingCounts() {
+        val app = glance(mac, at = 100.0)
+        val newer = glance(mac, at = 200.0, waiting = 3).copy(checks = 2, jobs = 1)
+        val drawn = PhoneGlance.shown(app, newer)!!
+        assertEquals(2, drawn.checks); assertEquals(1, drawn.jobs)
+    }
+
     // The plan's two slots: the app's names the computer shown; a push record counts only for that computer and only when
     // newer, and it never changes the theme.
     @Test fun theWidgetDrawsTheNewerSlotForTheComputerShown() {

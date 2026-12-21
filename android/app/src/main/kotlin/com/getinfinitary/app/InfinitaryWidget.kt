@@ -503,10 +503,7 @@ internal object GlanceBird {
             pathEffect = DashPathEffect(floatArrayOf(2.2f * unit, 1.5f * unit), 0f)
         }
         val dotCanvas = Canvas(dots); val checkCanvas = Canvas(checkRings); val jobCanvas = Canvas(jobRings)
-        // A local job is already in `working`; it takes its ring, not a dot too.
-        val dotCount = min(maxOf(0, working - jobs), MARKS)
-        val checkCount = min(checks, MARKS - dotCount)
-        val jobCount = min(jobs, MARKS - dotCount - checkCount)
+        val (dotCount, checkCount, jobCount) = PhoneGlance.marks(working, checks, jobs)
         for (n in 0 until dotCount) { val (x, y) = mark(side, n); dotCanvas.drawCircle(x, y, 2.5f * unit, fill) }
         for (n in 0 until checkCount) { val (x, y) = mark(side, dotCount + n); checkCanvas.drawCircle(x, y, 3.4f * unit, dashed) }
         for (n in 0 until jobCount) { val (x, y) = mark(side, dotCount + checkCount + n); jobCanvas.drawCircle(x, y, 3.4f * unit, dashed) }
