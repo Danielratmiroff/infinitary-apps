@@ -3,8 +3,6 @@
 // (./glasswingData); this module owns its geometry, its poses and its painter. There is no raster
 // art, no eyes, no feet and no fill on the main bird: a dotted outline, a sparse mesh, an open
 // crescent wing and a wake of separate flecks and small curved wisps.
-//
-// Every number a painter needs is exported from here.
 
 import { filamentWaver } from "./flicker";
 import {
@@ -28,7 +26,7 @@ export const GLASSWING = {
   /** The opening of the open wing where a crew bird's tier solid sits, and that solid's radius, in art units. */
   wingCenter: [553, 286] as Pt,
   wingSolid: 44,
-  /** Seed of the bead and wisp scatter: every platform's generated data comes from this one run. */
+  /** Seed of the bead and wisp scatter: the home stage and the card stage scatter alike because both read this one run. */
   seed: 7527,
 } as const;
 
@@ -94,7 +92,7 @@ function spline(knots: Pt[]): Pt[] {
   return arr;
 }
 
-/** The generator the art was measured with: a linear congruential stream, so every platform scatters alike. */
+/** The generator the art was measured with: a linear congruential stream, so the home stage and the card stage scatter alike. */
 function rng(seed: number): () => number {
   let s = seed | 0;
   return () => {
