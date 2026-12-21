@@ -65,11 +65,34 @@ describe("glanceOf", () => {
     // The push sealed for the phone's own tests, which read it against the record the app writes.
     const pushes = JSON.parse(readFileSync(join(FIXTURES, "PhonePush.json"), "utf8"));
     const sealed = phonePushCardSchema.parse(openText(pushes.key, pushes.glanced.sealed));
-    expect(sealed.glance).toEqual(glance);
+    // The sealed fixture predates the ring counts, which it therefore holds none of.
+    const { checks, jobs, ...counted } = glance;
+    expect(sealed.glance).toEqual(counted);
     const withdrawal = phonePushWithdrawalSchema.parse(
       openText(pushes.key, pushes.glancedWithdrawal.sealed),
     );
-    expect(withdrawal.glance).toEqual({ ...glance, at: AT + 60_000 });
+    expect(withdrawal.glance).toEqual({ ...counted, at: AT + 60_000 });
+  });
+
+  // Review of the Glasswing widget: a local job is already in `working`, so the widget draws `working - jobs` ember
+  // dots beside the rings and one job is never both a dot and a ring.
+  it("counts checks outside and local jobs once as rings, a job staying inside the working count", () => {
+    const home = focus();
+    const posture = (reason: string, batch?: "waiting") =>
+      ({ state: "active", reason, ...(batch ? { batch } : {}) }) as never;
+    const base = home.board.tasks.map((task) => ({ ...task, workPosture: undefined }));
+    const tasks = base.map((task, index) =>
+      index === 0
+        ? { ...task, status: "active" as const, workPosture: posture("job") }
+        : index === 1
+          ? { ...task, status: "active" as const, workPosture: posture("checks") }
+          : index === 2
+            ? { ...task, status: "active" as const, workPosture: posture("checks", "waiting") }
+            : task,
+    );
+    const glance = glanceOf({ ...home.board, tasks }, home.cards, AT);
+    expect(glance.jobs).toBe(1);
+    expect(glance.checks).toBe(1);
   });
 
   it("leaves out cards put aside, ended or waiting on their author's answer, and counts only the rest as open", () => {

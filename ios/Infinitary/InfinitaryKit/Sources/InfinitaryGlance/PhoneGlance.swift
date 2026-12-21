@@ -129,6 +129,9 @@ extension PhoneGlance {
         public let at: Double
         public let waiting: Int
         public let working: Int
+        /// Tasks resting on checks outside and on a local job; nil from a computer older than the rings.
+        public let checks: Int?
+        public let jobs: Int?
         public let open: Int
         public let cards: [Card]
         public let tasks: [Task]
@@ -137,7 +140,8 @@ extension PhoneGlance {
     /// The push slot's record for the computer whose key opened the push. The theme stays the app's (`shown`).
     public init(pushed: Pushed, computer: Computer) {
         self.init(computer: computer, at: pushed.at / 1000, waiting: pushed.waiting, working: pushed.working,
-                  open: pushed.open, cards: pushed.cards, tasks: pushed.tasks, colors: nil)
+                  open: pushed.open, cards: pushed.cards, tasks: pushed.tasks, colors: nil,
+                  checks: pushed.checks, jobs: pushed.jobs)
     }
 }
 

@@ -31,9 +31,9 @@ import { prefersReducedMotion } from "../reducedMotion";
 // the part shows instead, and the part hides them; a mark that is `hidden`
 // until then is shown.
 //
-// The captain chose calm motion for these cards: drift and blinks only, so
-// the words stay the focus. The first mate here has no state machine - no
-// greeting, fidgets or reply emotes - and its eyes do not follow the pointer
+// The captain chose calm motion for these cards: the Glasswing bird's drift and
+// breath only, so the words stay the focus. The first mate here has no state
+// machine - no greeting, fidgets or reply emotes - and nothing follows the pointer
 // or answer a press. Reduced motion draws one settled frame, the crewmate
 // already on its orbit. Every mark redraws in the new colors when the theme
 // changes, and nothing draws while its mark is out of view or hidden.
@@ -54,10 +54,10 @@ export const CARD_STAGE = {
   workingSpin: 1.5,
 } as const;
 
-/** The calm first mate's eyes look where its own gaze wanders, never at the pointer. */
+/** The calm first mate takes no pointer: its gaze, where it shows, wanders on its own. */
 const CALM_POINTER = resolvePointerSetup(false);
 
-/** The first mate at rest: idle, no emote, no turn. Its own drift and blinks run on. */
+/** The first mate at rest: idle, no emote, no turn. Its own drift and breath run on. */
 function calmSnapshot(phase: number): MachineSnapshot {
   return {
     state: "idle",

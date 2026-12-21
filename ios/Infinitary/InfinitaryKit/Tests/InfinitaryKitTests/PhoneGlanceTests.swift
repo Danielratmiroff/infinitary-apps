@@ -95,6 +95,14 @@ struct PhoneGlanceTests {
         #expect(record.tasks.map(\.id) == ["t-7", "t-4", "t-2"])
     }
 
+    // Review of the Glasswing widget: a job is already counted as working, a batch's gate is no ring, so the
+    // widget draws `working - jobs` ember dots beside one checks ring and one job ring.
+    @Test func theRingsCountChecksOutsideAndJobsButNotABatchGate() throws {
+        let home = try fixture()
+        let record = PhoneGlance.of(computer: mac, board: home.board, stack: home.cards, at: Date(timeIntervalSince1970: 1), colors: nil)
+        #expect(record.checks == 1 && record.jobs == 1)
+    }
+
     // INF-9261, the captain's "Split by color: ember counts crew working now, cyan the rest": a crewmate waiting for its
     // checks (t-13) or with nothing continuing (t-3) is idle, so it never takes a working row or counts as working,
     // however recently it was written.
@@ -195,6 +203,18 @@ struct PhoneGlanceTests {
     /// INF-7419: a push writes the push slot only for the computer the app shows, since the widget follows it, and only
     /// with facts newer than the slot holds of that computer, since Apple may deliver an older push after a newer one;
     /// times are compared only within one computer's clock, and a slot the Keychain cannot read now is left unwritten.
+    // Review of the Glasswing widget: a pushed glance that replaces the app's keeps the ring counts the computer sent, and
+    // one from a computer older than the rings carries none, so the widget then draws no rings.
+    @Test func aPushedGlanceCarriesItsRingCountsIntoTheRecord() throws {
+        let json = #"{"at":5000,"waiting":0,"working":3,"checks":2,"jobs":1,"open":0,"cards":[],"tasks":[]}"#
+        let pushed = try JSONDecoder().decode(PhoneGlance.Pushed.self, from: Data(json.utf8))
+        let record = PhoneGlance(pushed: pushed, computer: mac)
+        #expect(record.checks == 2 && record.jobs == 1 && record.working == 3)
+        let older = try JSONDecoder().decode(PhoneGlance.Pushed.self, from: Data(#"{"at":5000,"waiting":0,"working":3,"open":0,"cards":[],"tasks":[]}"#.utf8))
+        let bare = PhoneGlance(pushed: older, computer: mac)
+        #expect(bare.checks == nil && bare.jobs == nil)
+    }
+
     @Test func thePushSlotKeepsOnlyNewerFactsOfTheComputerShown() throws {
         let other = PhoneGlance.Computer(pin: "4b7e02a9", name: "Office")
         var shown: PhoneGlance? = glance(mac, at: 100)

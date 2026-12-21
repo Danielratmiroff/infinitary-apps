@@ -5,8 +5,8 @@ enum PhoneCrewPainter {
     static func circle(_ at: CGPoint, _ r: Double) -> Path {
         Path(ellipseIn: CGRect(x: at.x - r, y: at.y - r, width: r * 2, height: r * 2))
     }
-    /// `focus` is the task the person's touch or keyboard is on: its bird shows its tier's whole solid.
-    static func draw(_ frame: PhoneSceneMotion.Frame, roster: PhoneSceneRoster, now: Double, still: Bool, focus: String? = nil,
+    /// `focus` is the task the person's touch or keyboard is on, `bracketed` the one an opened summary names (as `drawMarks` matches it): its bird shows its tier's whole solid.
+    static func draw(_ frame: PhoneSceneMotion.Frame, roster: PhoneSceneRoster, now: Double, still: Bool, focus: String? = nil, bracketed: (task: String, computer: String)? = nil,
                      in context: inout ScenePen, palette: CharacterPainter.Palette) {
         // The large fleet's star dust lies under everything else, each grain its own mix of the accent and the quiet foreground.
         for grain in frame.dust where grain.alpha > 0.005 {
@@ -30,7 +30,7 @@ enum PhoneCrewPainter {
         }
         for glyph in frame.glyphs {
             streak(glyph, in: &context, palette: palette)
-            draw(glyph, now: now, still: still, focused: focus == glyph.task.id, in: &context, palette: palette)
+            draw(glyph, now: now, still: still, focused: focus == glyph.task.id || (bracketed?.task == glyph.task.id && bracketed?.computer == glyph.group), in: &context, palette: palette)
         }
         for (point, strength) in frame.packets {
             context.fill(circle(point, 5), with: .radialGradient(PenGradient(colors: [palette.acc.color(0.6 * strength), palette.acc.color(0)]), center: point, startRadius: 0, endRadius: 5))

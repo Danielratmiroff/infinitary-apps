@@ -98,11 +98,19 @@ data class PhoneGlance(
      * The facts a card push or withdrawal carries (`phonePushGlanceSchema`, docs/phone-push.md, "What the widget is
      * told"), read from the same board and cards the app reads, as they were when the push went.
      */
-    data class Pushed(val at: Double, val waiting: Int, val working: Int, val open: Int, val cards: List<Card>, val tasks: List<Task>) {
+    data class Pushed(val at: Double, val waiting: Int, val working: Int, val open: Int, val cards: List<Card>, val tasks: List<Task>,
+        /** The ring counts a computer with rings sends; null from one that predates them, so the widget draws no ring. */
+        val checks: Int? = null, val jobs: Int? = null,
+    ) {
         /** The push slot's record for the computer whose key opened the push. The theme stays the app's (`shown`). */
-        fun record(computer: Computer): PhoneGlance = PhoneGlance.make(computer, at, waiting, working, open, cards, tasks, null)
+        fun record(computer: Computer): PhoneGlance = PhoneGlance.make(computer, at, waiting, working, open, cards, tasks, null, checks, jobs)
 
         companion object {
+            /** A count the computer may leave out, null when absent or not a number. */
+            private fun optionalInt(value: kotlinx.serialization.json.JsonElement, key: String): Int? =
+                (value as? kotlinx.serialization.json.JsonObject)?.get(key)
+                    ?.let { it as? kotlinx.serialization.json.JsonPrimitive }?.takeIf { !it.isString }?.content?.toIntOrNull()
+
             /** The push's `glance`, or null when it carries none or one this build cannot read. */
             fun read(value: kotlinx.serialization.json.JsonElement?): Pushed? {
                 if (value == null || value.isNull) return null
@@ -110,7 +118,7 @@ data class PhoneGlance(
                     val f = PhoneFields.of(value)
                     val cards = value["cards"].list.map { coding.decodeFromJsonElement(Card.serializer(), it) }
                     val tasks = value["tasks"].list.map { coding.decodeFromJsonElement(Task.serializer(), it) }
-                    Pushed(f.double("at"), f.int("waiting"), f.int("working"), f.int("open"), cards, tasks)
+                    Pushed(f.double("at"), f.int("waiting"), f.int("working"), f.int("open"), cards, tasks, optionalInt(value, "checks"), optionalInt(value, "jobs"))
                 }.getOrNull()
             }
         }
@@ -152,9 +160,12 @@ data class PhoneGlance(
             val working = board.tasks.withIndex().filter { PhoneProjectFocus.light(it.value) == PhoneProjectFocus.Light.now }
                 .sortedWith(compareByDescending<IndexedValue<PhoneTask>> { it.value.updatedAt ?: it.value.createdAt }.thenBy { it.index })
                 .take(TASK_LIMIT).map { Task(it.value.id, it.value.key, it.value.title) }
-            // The crew's banked waits, as the scene rests them: checks outside, and local work left running.
-            fun waits(reason: String) = board.tasks.count { it.workPosture?.state == "active" && it.workPosture?.reason == reason }
-            return make(computer, at, pills.waiting, pills.working, waiting.size, rows, working, colors, waits("checks"), waits("job"))
+            // The crew's banked waits, as the scene rests them, each task once: a local job also counts in `working`
+            // (its mark is ember), so the widget draws `working - jobs` dots beside the rings; a batch's gate is no ring.
+            val active = board.tasks.mapNotNull { it.workPosture }.filter { it.state == "active" }
+            val jobs = active.count { it.reason == "job" }
+            val checks = active.count { it.reason == "checks" && it.batch == null }
+            return make(computer, at, pills.waiting, pills.working, waiting.size, rows, working, colors, checks, jobs)
         }
 
         /** What a card asks: a merge, a choice among its buttons, or nothing but to be read. */

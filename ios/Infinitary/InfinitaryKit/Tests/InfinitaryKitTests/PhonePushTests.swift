@@ -444,7 +444,10 @@ struct PhonePushTests {
         let held = PhonePushHeld(key: fixture.key, computers: [PhonePushComputer(pin: studio.pin, name: studio.name, key: fixture.key)])
         let notice = try #require(PhonePushSeal.notice(relayed(fixture.glanced.sealed), held: held))
         #expect(notice.cardID == "card-5")
-        #expect(notice.glance == (try written(at: 1_793_984_400)))
+        // The sealed fixture predates the ring counts, which it therefore holds none of.
+        var expected = try written(at: 1_793_984_400)
+        expected.checks = nil; expected.jobs = nil
+        #expect(notice.glance == expected)
         // An older computer's push carries none.
         #expect(try #require(PhonePushSeal.notice(relayed(fixture.card.sealed), held: held)).glance == nil)
         // A record from before a key per computer names no computer, and the widget shows no facts of none.

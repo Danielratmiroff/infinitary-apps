@@ -1413,7 +1413,7 @@ export function CrewOrbit({
         meteors,
       );
     },
-    `${extent}:${version}:${viewportWidth}:${viewportHeight}:${roomKey}:${nameKey}:${shownColors}:${lit.project ?? ""}`,
+    `${extent}:${version}:${viewportWidth}:${viewportHeight}:${roomKey}:${nameKey}:${shownColors}:${lit.project ?? ""}:${inspecting ?? ""}`,
     { followsCards: true },
   );
   // While the loop is stopped, each change to the crew steps it once, so the

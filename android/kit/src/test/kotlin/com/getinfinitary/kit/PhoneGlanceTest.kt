@@ -192,9 +192,22 @@ class PhoneGlanceTest {
         assertNull(read.checks); assertNull(read.jobs)
         val record = PhoneGlance.make(mac, 1.0, 0, 2, 0, emptyList(), emptyList(), null, checks = 3, jobs = 1)
         assertEquals(record, PhoneGlance.decode(PhoneGlance.encode(record)))
-        // The fixture's board banks two tasks on checks and one on a local job.
+        // The fixture's board banks one task on checks, one on its batch's gate (no ring) and one on a local job.
         val counted = PhoneGlance.of(mac, board, cards, at = 1.0, colors = null)
-        assertEquals(2, counted.checks); assertEquals(1, counted.jobs)
+        assertEquals(1, counted.checks); assertEquals(1, counted.jobs)
+    }
+
+    // A push from a computer with rings carries its counts into the push slot's record, so a withdrawal never replaces the
+    // app's rings with none; one from an older computer carries none.
+    @Test fun aPushedGlanceCarriesTheRingCountsOnlyWhenTheComputerSendsThem() {
+        val json = kotlinx.serialization.json.Json
+        fun pushed(extra: String) = PhoneGlance.Pushed.read(
+            json.parseToJsonElement("""{"at":5,"waiting":0,"working":3,"open":0,"cards":[],"tasks":[]$extra}"""),
+        )!!
+        val withRings = pushed(""","checks":2,"jobs":1""").record(mac)
+        assertEquals(2, withRings.checks); assertEquals(1, withRings.jobs)
+        val older = pushed("").record(mac)
+        assertNull(older.checks); assertNull(older.jobs)
     }
 
     // The plan's two slots: the app's names the computer shown; a push record counts only for that computer and only when

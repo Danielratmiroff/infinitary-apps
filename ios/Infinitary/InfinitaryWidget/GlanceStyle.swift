@@ -56,7 +56,7 @@ struct GlanceURL: ViewModifier {
 
 /// The first mate as Home draws it at rest, Glasswing in its settled pose, still: a widget plays no motion. Where the
 /// app's scene data is missing from the widget it draws the settled tesseract instead. The crew stands around it as
-/// still birds' marks: a working task is one ember dot, at most six; a task banked on checks rests in a dashed cyan ring
+/// still birds' marks: a working task is one ember dot, a local job counted among them being its ring instead; six marks at most; a task banked on checks rests in a dashed cyan ring
 /// and one on local work in a dashed ember ring, steady, as Home draws the same waits. A record that holds no wait
 /// counts (`checks` and `jobs` nil) draws none.
 struct GlanceFirstMate: View {
@@ -72,7 +72,8 @@ struct GlanceFirstMate: View {
             let side = min(size.width, size.height)
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
             if let art = Self.art { drawBird(art, in: &context, center: center, side: side) } else { drawTesseract(in: &context, center: center, side: side) }
-            let marks = Array(repeating: Mark.work, count: min(working, 6)) + Array(repeating: Mark.checks, count: min(checks, 3)) + Array(repeating: Mark.job, count: min(jobs, 3))
+            // A job is also in `working`, so its ember dot is the ring: dots are working less jobs, rings follow, six in all.
+            let marks = Array(repeating: Mark.work, count: max(0, working - jobs)) + Array(repeating: Mark.checks, count: checks) + Array(repeating: Mark.job, count: jobs)
             for (n, mark) in marks.prefix(6).enumerated() {
                 let angle = -Double.pi / 2 + Double(n) * 2 * .pi / 6 + .pi / 6
                 let dot = CGPoint(x: center.x + cos(angle) * side * 0.46, y: center.y + sin(angle) * side * 0.42)

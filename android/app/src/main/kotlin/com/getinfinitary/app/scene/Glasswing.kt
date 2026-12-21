@@ -102,13 +102,17 @@ object Glasswing {
 
     private fun spark(pen: ScenePen, at: Pt, r: Double, c: RGB, a: Double) {
         haze(pen, at, r * 2.6, c, 0.63 * a)
-        val path = PenPath()
-        for (i in 0 until 8) {
-            val b = PI * i / 4; val l = if (i % 2 == 1) r * 0.23 else r
-            val p = Pt(at.x + cos(b) * l, at.y + sin(b) * l)
-            if (i == 0) path.moveTo(p) else path.lineTo(p)
+        // The eight-point star is concave, which the pen's half-plane shader cannot fill as one path: each of its four
+        // points is a convex kite from the centre, filled on its own.
+        fun corner(i: Int): Pt {
+            val b = PI * (i % 8) / 4; val l = if (i % 2 == 1) r * 0.23 else r
+            return Pt(at.x + cos(b) * l, at.y + sin(b) * l)
         }
-        pen.fill(path.close(), solid(c, a))
+        for (tip in 0 until 8 step 2) {
+            val kite = PenPath()
+            kite.moveTo(at); kite.lineTo(corner(tip + 7)); kite.lineTo(corner(tip)); kite.lineTo(corner(tip + 1))
+            pen.fill(kite.close(), solid(c, a))
+        }
     }
 
     /** `ring` holds x, y pairs in art units; whether (x, y) lies inside the outline and outside the wing's opening. */

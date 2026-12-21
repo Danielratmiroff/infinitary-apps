@@ -532,7 +532,6 @@ export function drawCrewmate(
   const px = cx + f.x + (jitter ? noise1((now / 1000) * 14 + f.seed) * jitter : 0);
   const py = cy + f.y + (jitter ? noise1((now / 1000) * 13 + f.seed * 1.7) * jitter : 0);
   const s = f.size;
-  const R = s * 0.4;
   const bright = sparkColor(colors);
 
   if (f.streak && f.unfold > 0.01) drawStreak(ctx, f.streak, f, cx, cy, colors);

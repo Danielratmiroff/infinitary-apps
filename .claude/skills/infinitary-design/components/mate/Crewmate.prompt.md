@@ -61,7 +61,7 @@ While the pointer is over the formation - on or inside an occupied orbit as pain
 The zone follows each orbit's own tilted ellipse, and each other computer's cluster's, so empty air above and below the crew never slows the stage (captain, INF-56: "right now it seems my mouse is nowhere near the animation but it would already trigger the slow motion").
 Every change eases (about a third of a second down, 0.7s back up), never a cut.
 A pointer resting inside the formation for 3s, on no crewmate, lets the stage go and its next move slows it again; one resting on a crewmate holds the pause for as long as it stays.
-During the pause every structure stops - crew and character alike - but the first mate's eyes keep blinking and following the pointer: that is what tells a paused stage from a stopped app.
+During the pause every structure stops - crew and character alike - but the first mate keeps breathing (in this mock, its eyes keep blinking and following the pointer): that is what tells a paused stage from a stopped app.
 A crewmate drifting under a still pointer triggers nothing; only pointer movement acquires one (within half its glyph plus 8px, never less than 18px; it lets go at 1.6x that).
 
 The summary is one small instrument panel beside the crewmate, on the side away from the first mate (under or over it where that side has no room, then the first mate's side), a beat (130ms) after the pointer lands: `--bg-2`, a `--line-2` hairline border, `--radius-s` corners, no glow; corner brackets (`--fg-3`) round the crewmate and a `--line-2` hairline joining them to the panel.

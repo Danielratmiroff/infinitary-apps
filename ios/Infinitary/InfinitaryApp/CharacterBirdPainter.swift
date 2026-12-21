@@ -113,13 +113,15 @@ enum CharacterBirdPainter {
         if z > 0.27 {
             var fan = Path()
             let step = compact ? 5 : 2
-            for facet in art.facets where inside[facet.star] {
+            for facet in art.facets {
                 let ring = facet.border == 0 ? art.shell : art.hole, count = ring.count
-                let p = lifted[facet.star], from = body.point(p)
+                let p = lifted[facet.star]
                 for m in stride(from: -facet.reach, through: facet.reach, by: step) {
                     var q = ring[(facet.j + m + count) % count]
                     if facet.border == 1, sw != 0 { q = CharacterBird.wingPoint(q.x, q.y, sw) }
-                    if hypot(p.x - q.x, p.y - q.y) < 24 { fan.move(to: from); fan.addLine(to: body.point(q)) }
+                    guard hypot(p.x - q.x, p.y - q.y) < 24 else { continue }
+                    // Each spoke is cut to the outline as a thread is, whichever side its anchor star lies on.
+                    for piece in mask.clip(p, q, aInside: inside[facet.star]) { fan.move(to: body.point(piece.0)); fan.addLine(to: body.point(piece.1)) }
                 }
             }
             pen.stroke(fan, with: .color(ink.color(0.116)), style: StrokeStyle(lineWidth: width * 0.87, lineCap: .round, lineJoin: .round))

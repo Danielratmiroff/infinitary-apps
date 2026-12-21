@@ -321,6 +321,8 @@ Every solid is inscribed in the same sphere, so the glyph size, the ring, the pl
 The slot is `TaskView.tier` - the newest routing decision's `served` slot (the asked slot on a row routed before `served` was recorded) - and rides `task_changed` so a re-route moves the solid live.
 A crewmate whose slot is unknown (it never routed) is the tetrahedron, pixel-identical to the pre-tier crewmate.
 The flicker and reduced motion apply to every solid's own wires, and a working crewmate's wing lifts on the seeded 900 ms tick instead of a filament walking the edges; `crewmate.ts` owns the geometry (`TIER_SOLIDS`).
+A bird's wires and tier solid take one colour from its state: plain, warm while working, cyan for a checks wait and ember for a local job's wait, blended continuously with the wait, never switched at a half.
+The bird the pointer or keyboard inspects, or the summary opens on, draws its tier solid about 1.9 times larger with wires 1.4 times wider (`FOCUS_SOLID`), and a reduced-motion still redraws when the inspected bird changes.
 
 ## Waiting on another crewmate
 

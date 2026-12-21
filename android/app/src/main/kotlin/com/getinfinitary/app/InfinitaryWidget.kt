@@ -490,7 +490,7 @@ internal object GlanceBird {
     }
 
     /**
-     * Working tasks take the first marks as dots, then background checks and local jobs take the next as dashed rings, six
+     * Working tasks other than local jobs take the first marks as dots, then background checks and local jobs take the next as dashed rings, six
      * marks in all; each kind is its own picture so it keeps its own color.
      */
     fun layers(side: Int, working: Int, checks: Int, jobs: Int): Layers {
@@ -503,7 +503,8 @@ internal object GlanceBird {
             pathEffect = DashPathEffect(floatArrayOf(2.2f * unit, 1.5f * unit), 0f)
         }
         val dotCanvas = Canvas(dots); val checkCanvas = Canvas(checkRings); val jobCanvas = Canvas(jobRings)
-        val dotCount = min(working, MARKS)
+        // A local job is already in `working`; it takes its ring, not a dot too.
+        val dotCount = min(maxOf(0, working - jobs), MARKS)
         val checkCount = min(checks, MARKS - dotCount)
         val jobCount = min(jobs, MARKS - dotCount - checkCount)
         for (n in 0 until dotCount) { val (x, y) = mark(side, n); dotCanvas.drawCircle(x, y, 2.5f * unit, fill) }

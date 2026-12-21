@@ -27,13 +27,16 @@ extension PhoneGlance {
                 return at.0 != at.1 ? at.0 > at.1 : a.offset < b.offset
             }
             .prefix(taskLimit).map { Task(id: $0.element.id, key: $0.element.key, title: $0.element.title) }
-        // The crew's banked waits, as the scene rests them: checks outside, and local work left running.
-        func waits(_ reason: String) -> Int {
-            board.tasks.filter { $0.workPosture?.state == "active" && $0.workPosture?.reason == reason }.count
+        // The crew's banked waits, partitioned once as the scene rests them: checks outside (a batch's gate is another
+        // mark) and local work left running, which `working` also counts.
+        var checks = 0, jobs = 0
+        for task in board.tasks where task.workPosture?.state == "active" {
+            if task.workPosture?.reason == "job" { jobs += 1 }
+            else if task.workPosture?.reason == "checks" && task.workPosture?.batch == nil { checks += 1 }
         }
         return PhoneGlance(computer: computer, at: at.timeIntervalSince1970, waiting: pills.waiting, working: pills.working,
                            open: waiting.count, cards: Array(cards), tasks: Array(working), colors: colors,
-                           checks: waits("checks"), jobs: waits("job"))
+                           checks: checks, jobs: jobs)
     }
 
     /// What a card asks: a merge, a choice among its buttons, or nothing but to be read.
