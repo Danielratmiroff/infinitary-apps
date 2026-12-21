@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { commands } from "vitest/browser";
+import { stageClock } from "../../src/renderer/src/character/stageClock";
 import { openCrewWindow, ringSize } from "./crewOrbit";
 
 /**
@@ -101,7 +102,9 @@ test("a worker that turns into a checks wait while hidden returns already in its
 
   await pause(500);
   posture({ state: "active", reason: "checks" });
-  await pause(1000);
+  // The change steps the hidden model once, so the catch-up replays only the time since then; it stays hidden
+  // for longer than the catch-up's 2.5 s span, so the wait has fully eased in whatever the host's pace.
+  await pause(3000);
   const hiddenAt = readings.length;
   pageHidden(false);
   // Drawings are counted, and a whole 900 ms beat is covered by the frames' own timestamps: no throughput deadline.
@@ -128,6 +131,6 @@ test("a worker that turns into a checks wait while hidden returns already in its
   ).toBe(true);
   expect(
     resumed.every((r) => r.rotates === 0),
-    "no wing lift",
+    `no wing lift (first at ${resumed.findIndex((r) => r.rotates > 0)} of ${resumed.length}; stage rate ${stageClock.rate}/${stageClock.target})`,
   ).toBe(true);
 });
