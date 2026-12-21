@@ -242,7 +242,7 @@ for (const [name, effects] of FROM_WORK) {
     const held = workThenListenWith(effects, [21, 40]);
     // The effect is drawn in work: its rig covers the stage differently from the plain bird.
     expect(differing(held.worked, control.worked), `${name} drawn in work`).toBeGreaterThan(400);
-    // At the 21st step and after, the stage is the bird alone again with the flag and the fold still raised.
+    // At the 21st step and after, the stage is the bird alone again, with the selected effect still requested.
     for (const [i, step] of [21, 40].entries()) {
       const left = differing(
         held.listened[i] as Uint8ClampedArray,

@@ -14,8 +14,8 @@ import { openCrewWindow, ringSize } from "./crewOrbit";
  */
 
 /** What the crew layers' contexts were asked to do inside one animation frame. */
-type Strokes = { draws: number; rotates: number; dashed: number };
-const now: Strokes = { draws: 0, rotates: 0, dashed: 0 };
+type Strokes = { draws: number; rotates: number; dashed: number; time: number };
+const now: Strokes = { draws: 0, rotates: 0, dashed: 0, time: 0 };
 const proto = CanvasRenderingContext2D.prototype;
 const rotate = proto.rotate;
 const setLineDash = proto.setLineDash;
@@ -37,6 +37,7 @@ proto.setLineDash = function (this: CanvasRenderingContext2D, segments: Iterable
 };
 /** One reading per animation frame the page runs, taken after the frame's callbacks. */
 const readings: Strokes[] = [];
+let hideOnLift = false;
 const requestFrame = window.requestAnimationFrame.bind(window);
 window.requestAnimationFrame = (callback) =>
   requestFrame((time) => {
@@ -44,10 +45,14 @@ window.requestAnimationFrame = (callback) =>
     now.rotates = 0;
     now.dashed = 0;
     callback(time);
+    now.time = time;
     readings.push({ ...now });
+    // Hidden in the very frame that drew a lift, so the stage stops with the wing up.
+    if (hideOnLift && now.draws > 0 && now.rotates > 0) {
+      hideOnLift = false;
+      pageHidden(true);
+    }
   });
-const nextReading = () =>
-  new Promise<void>((done) => requestFrame(() => requestFrame(() => done())));
 const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** Chromium's report of a window nobody can see, as a minimized or covered window's page reads it. */
@@ -81,33 +86,41 @@ test("a worker that turns into a checks wait while hidden returns already in its
   posture({ state: "active", reason: "guidance" });
   await pause(2000);
   // Working: the crew layers are drawn every frame, never with a dashed ring, and the wing lifts on a beat.
-  // The stage is hidden on the first frame that drew a lift.
+  // The stage is hidden inside the first frame that drew a lift.
   const from = readings.length;
-  for (let i = 0; i < 400 && !readings.slice(from).some((r) => r.draws > 0 && r.rotates > 0); i++)
-    await nextReading();
+  hideOnLift = true;
+  await expect
+    .poll(() => document.hidden, { timeout: 15_000, message: "a lifted frame to hide in" })
+    .toBe(true);
   const worked = readings.slice(from).filter((r) => r.draws > 0);
-  expect(
-    worked.some((r) => r.rotates > 0),
-    "a lifted frame to hide the stage in",
-  ).toBe(true);
+  expect((worked.at(-1) as Strokes).rotates, "hidden on a lifted frame").toBeGreaterThan(0);
   expect(
     worked.every((r) => r.dashed === 0),
     "no dashed ring while working",
   ).toBe(true);
 
-  pageHidden(true);
   await pause(500);
   posture({ state: "active", reason: "checks" });
   await pause(1000);
   const hiddenAt = readings.length;
   pageHidden(false);
-  const until = performance.now() + 1100;
-  while (performance.now() < until) await nextReading();
+  // Drawings are counted, and a whole 900 ms beat is covered by the frames' own timestamps: no throughput deadline.
+  const shown = () => readings.slice(hiddenAt).filter((r) => r.draws > 0);
+  await expect
+    .poll(
+      () => {
+        const frames = shown();
+        const first = frames[0];
+        const last = frames.at(-1);
+        return frames.length >= 30 && !!first && !!last && last.time - first.time >= 900;
+      },
+      { timeout: 30_000, interval: 50, message: "a beat of frames after the stage returned" },
+    )
+    .toBe(true);
 
   // From the first drawing shown through a whole 900 ms beat: the ring is dashed on every crew frame and
   // the wing never lifts.
-  const resumed = readings.slice(hiddenAt).filter((r) => r.draws > 0);
-  expect(resumed.length, "frames drawn after the stage returned").toBeGreaterThan(30);
+  const resumed = shown();
   expect((resumed[0] as Strokes).dashed, "the first frame shown").toBeGreaterThan(0);
   expect(
     resumed.every((r) => r.dashed > 0),
