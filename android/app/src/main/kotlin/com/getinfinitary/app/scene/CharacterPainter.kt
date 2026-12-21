@@ -159,7 +159,7 @@ object CharacterPainter {
         val glowA = haloBoost * cur.glow * (1 - 0.85 * bird.show) * (warp?.glow ?: 1.0) * (nova?.glow ?: 1.0) *
             // The hush sinks the glow; a meteor's light on the frame lifts it.
             (1 - 0.7 * meteorHush) * (1 + 3 * meteorLit) * (0.1 + heat * 0.16 + cur.breath * 0.6 * (0.5 + 0.5 * sin(now / 650))) + replyGlow * 0.18 +
-            (p.calm?.let { it.light(0) * 0.25 * cur.flat } ?: 0.0) +
+            (p.calm?.let { it.light(0) * 0.25 * cur.flat * (1 - bird.show) } ?: 0.0) +
             cinchKz * 0.08 * (0.4 + 0.6 * cinchFlight.second) + cinchLift * 0.3
         pen.fill(
             PenPath.rect(Rect(0.0, 0.0, s, s)),
@@ -172,7 +172,7 @@ object CharacterPainter {
             val hello = if (p.mode == Mode.GREET) et * CharacterCatalog.shared.durations["greet"]!! / 1000 else null
             val clock = now / 1000
             Glasswing.paint(
-                pen, c, c, s, Glasswing.pose(bird.time, bird.listen, bird.work, hello, lit, p.eyeX, p.eyeY, clock),
+                pen, c, c, s, Glasswing.pose(bird.time, bird.listen, bird.work, hello, lit, p.eyeX, p.eyeY, clock, p.flicker),
                 if (lightBg) RGB(34.0, 71.0, 97.0) else RGB(255.0, 255.0, 255.0), warm, lightBg, heat, bird.show, clock,
             )
         }
@@ -325,7 +325,8 @@ object CharacterPainter {
             val lightBg = (bg.r + bg.g + bg.b) / 3 > 128
             val wide = if (lightBg) acc else bright; val core = if (lightBg) acc else bright.mix(RGB(255.0, 248.0, 235.0), 0.8)
             for ((index, ring) in rings.take(2).withIndex()) {
-                val light = min(1.0, calm.light(index)) * f
+                // The rings' breath belongs to the tesseract: at a peak breath it must not show over the bird.
+            val light = min(1.0, calm.light(index)) * f * (1 - bird.show)
                 if (light < 0.02) continue
                 val path = PenPath()
                 for ((k, v) in ring.withIndex()) {

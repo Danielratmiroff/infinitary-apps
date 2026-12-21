@@ -189,11 +189,11 @@ try {
     const gaze = { x: 0.4, y: -0.3 };
     const poses = [
       { name: "idle", listen: 0, work: 0, hello: null, lit: 0 }, { name: "listening", listen: 1, work: 0, hello: null, lit: 0.6 },
-      { name: "settling", listen: 0.5, work: 0, hello: null, lit: 0.2 }, { name: "working", listen: 0, work: 1, hello: null, lit: 0 },
-    ].flatMap((p) => [0, 0.7, 1.9, 3.3].map((clock) => ({ ...p, clock, gaze, pose: glasswing.birdPose({ ...p, time: clock, gaze, clock }) })));
+      { name: "settling", listen: 0.5, work: 0, hello: null, lit: 0.2 }, { name: "working", listen: 0, work: 1, hello: null, lit: 0 }, { name: "work-settling", listen: 0.4, work: 1, hello: null, lit: 0.3 },
+    ].flatMap((p) => [0, 0.7, 1.9, 3.3].map((clock) => ({ ...p, clock, gaze, pose: glasswing.birdPose({ ...p, time: clock, gaze, clock, flick: clock > 1 ? 0.7 : 0 }) })));
     const hello = [0, 0.17, 0.5, 0.9, 1.05, 1.4, 1.89, 2.1].map((at) => ({
       at, pose: glasswing.birdPose({ time: 1, listen: 0, work: 0, hello: at, lit: 0, gaze: { x: 0, y: 0 }, clock: 1 }) }));
-    const lifts = [0.05, 0.3, 1].flatMap((work) => [0.11, 0.62].flatMap((seed) => [0, 100, 135, 200, 270, 300, 450, 899, 900, 1170].map((ms) => ({
+    const lifts = [0.05, 0.3, 1].flatMap((work) => [0, 0.11, 0.62].flatMap((seed) => [0, 100, 135, 200, 270, 300, 450, 899, 900, 1170].map((ms) => ({
       work, seed, ms, lift: wingLift(work, seed, ms) }))));
     return { poses, hello, lifts };
   }

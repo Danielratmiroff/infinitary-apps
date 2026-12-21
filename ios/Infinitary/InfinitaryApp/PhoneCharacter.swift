@@ -549,7 +549,7 @@ enum CharacterPainter {
             let pose = CharacterBird.pose(time: bird.time, listen: bird.listen, work: bird.work,
                                           hello: p.mode == .greet ? et * CharacterBird.art.helloS : nil,
                                           lit: min(1, (p.calm?.light(ring: 0) ?? 0) / CharacterCalm.breathMax),
-                                          gaze: (p.eyeX, p.eyeY), clock: now / 1000)
+                                          gaze: (p.eyeX, p.eyeY), clock: now / 1000, flick: p.flicker)
             CharacterBirdPainter.paint(context, cx: c, cy: c, size: s, pose: pose, ink: lightBg ? RGB(34, 71, 97) : RGB(255, 255, 255),
                                        warm: warm, light: lightBg, heat: heat, alpha: bird.show, clock: now / 1000)
         }

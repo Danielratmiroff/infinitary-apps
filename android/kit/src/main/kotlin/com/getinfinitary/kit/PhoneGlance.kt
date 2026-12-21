@@ -38,6 +38,13 @@ data class PhoneGlance(
     val tasks: List<Task>,
     /** The app's colors in each base, so the widget wears the app's look; null draws the built-in one. */
     val colors: Colors? = null,
+    /**
+     * How many tasks wait in the background, on checks and on local work they left running, as the crew rests them in
+     * dashed rings. A record written before these were kept holds neither, and the widget then draws no wait mark rather
+     * than inventing one.
+     */
+    val checks: Int? = null,
+    val jobs: Int? = null,
 ) {
     @Serializable
     data class Computer(val pin: String, val name: String)
@@ -115,8 +122,10 @@ data class PhoneGlance(
         const val TASK_LIMIT = 3
 
         /** A record within the limits: the cards and tasks beyond them are left out. */
-        fun make(computer: Computer?, at: Double, waiting: Int, working: Int, open: Int, cards: List<Card>, tasks: List<Task>, colors: Colors?) =
-            PhoneGlance(VERSION, computer, at, waiting, working, open, cards.take(CARD_LIMIT), tasks.take(TASK_LIMIT), colors)
+        fun make(
+            computer: Computer?, at: Double, waiting: Int, working: Int, open: Int, cards: List<Card>, tasks: List<Task>, colors: Colors?,
+            checks: Int? = null, jobs: Int? = null,
+        ) = PhoneGlance(VERSION, computer, at, waiting, working, open, cards.take(CARD_LIMIT), tasks.take(TASK_LIMIT), colors, checks, jobs)
 
         /** A record for a phone that shows no computer: nothing waits, nothing works, nothing is named. */
         fun none(at: Double, colors: Colors?) = make(null, at, 0, 0, 0, emptyList(), emptyList(), colors)
@@ -143,7 +152,9 @@ data class PhoneGlance(
             val working = board.tasks.withIndex().filter { PhoneProjectFocus.light(it.value) == PhoneProjectFocus.Light.now }
                 .sortedWith(compareByDescending<IndexedValue<PhoneTask>> { it.value.updatedAt ?: it.value.createdAt }.thenBy { it.index })
                 .take(TASK_LIMIT).map { Task(it.value.id, it.value.key, it.value.title) }
-            return make(computer, at, pills.waiting, pills.working, waiting.size, rows, working, colors)
+            // The crew's banked waits, as the scene rests them: checks outside, and local work left running.
+            fun waits(reason: String) = board.tasks.count { it.workPosture?.state == "active" && it.workPosture?.reason == reason }
+            return make(computer, at, pills.waiting, pills.working, waiting.size, rows, working, colors, waits("checks"), waits("job"))
         }
 
         /** What a card asks: a merge, a choice among its buttons, or nothing but to be read. */

@@ -184,6 +184,19 @@ class PhoneGlanceTest {
         assertNull(PhoneGlance.decode("not a record".encodeToByteArray()))
     }
 
+    // The crew's banked waits ride optional fields: a record written before them reads as none, so the widget draws no wait
+    // mark rather than inventing one, and the task's waits are counted by their posture's reason.
+    @Test fun theRecordCountsBankedWaitsAndAnOlderRecordHasNone() {
+        val old = """{"v":1,"at":1,"waiting":0,"working":2,"open":0,"cards":[],"tasks":[]}"""
+        val read = PhoneGlance.decode(old.encodeToByteArray())!!
+        assertNull(read.checks); assertNull(read.jobs)
+        val record = PhoneGlance.make(mac, 1.0, 0, 2, 0, emptyList(), emptyList(), null, checks = 3, jobs = 1)
+        assertEquals(record, PhoneGlance.decode(PhoneGlance.encode(record)))
+        // The fixture's board banks two tasks on checks and one on a local job.
+        val counted = PhoneGlance.of(mac, board, cards, at = 1.0, colors = null)
+        assertEquals(2, counted.checks); assertEquals(1, counted.jobs)
+    }
+
     // The plan's two slots: the app's names the computer shown; a push record counts only for that computer and only when
     // newer, and it never changes the theme.
     @Test fun theWidgetDrawsTheNewerSlotForTheComputerShown() {

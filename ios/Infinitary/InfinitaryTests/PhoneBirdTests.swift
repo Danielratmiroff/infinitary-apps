@@ -5,8 +5,9 @@ import XCTest
 /// poses, hello and lift readings are recorded by scripts/generate-phone-scene.ts from glasswing.ts and crewLift.ts.
 final class PhoneBirdTests: XCTestCase {
     private struct Gaze: Decodable { let x: Double; let y: Double }
-    private struct Pose: Decodable { let time, wing, ty, theta, sy, lit, work: Double }
+    private struct Pose: Decodable { let time, wing, ty, theta, sy, lit, work, flick: Double }
     private struct Reading: Decodable {
+        let name: String
         let listen: Double, work: Double, hello: Double?, lit: Double, clock: Double
         let gaze: Gaze
         let pose: Pose
@@ -22,7 +23,7 @@ final class PhoneBirdTests: XCTestCase {
 
     private func assertPose(_ got: BirdPose, _ want: Pose, _ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let pairs: [(String, Double, Double)] = [("time", got.time, want.time), ("wing", got.wing, want.wing), ("ty", got.ty, want.ty),
-            ("theta", got.theta, want.theta), ("sy", got.sy, want.sy), ("lit", got.lit, want.lit), ("work", got.work, want.work)]
+            ("theta", got.theta, want.theta), ("sy", got.sy, want.sy), ("lit", got.lit, want.lit), ("work", got.work, want.work), ("flick", got.flick, want.flick)]
         for (name, a, b) in pairs { XCTAssertEqual(a, b, accuracy: 1e-9, "\(label) \(name)", file: file, line: line) }
     }
 
@@ -31,9 +32,13 @@ final class PhoneBirdTests: XCTestCase {
         XCTAssertFalse(t.poses.isEmpty)
         for (i, r) in t.poses.enumerated() {
             let got = CharacterBird.pose(time: r.pose.time, listen: r.listen, work: r.work, hello: r.hello, lit: r.lit,
-                                         gaze: (r.gaze.x, r.gaze.y), clock: r.clock)
+                                         gaze: (r.gaze.x, r.gaze.y), clock: r.clock, flick: r.pose.flick)
             assertPose(got, r.pose, "pose \(i)")
         }
+        // The readings the review asked for: work still running at a half-settled listen is cut by the settle, and the
+        // flicker rides in the pose.
+        XCTAssertTrue(t.poses.contains { $0.name == "work-settling" && $0.pose.work == $0.work * (1 - $0.listen) })
+        XCTAssertTrue(t.poses.contains { $0.pose.flick > 0 })
     }
 
     func testHelloMatchesTheDesktop() throws {
@@ -51,6 +56,8 @@ final class PhoneBirdTests: XCTestCase {
         for (i, l) in t.lifts.enumerated() {
             XCTAssertEqual(CharacterBird.lift(work: l.work, seed: l.seed, nowMs: l.ms), l.lift, accuracy: 1e-9, "lift \(i)")
         }
+        // A full-strength worker's lift peaks mid-lift, 135 ms into a beat on seed 0.
+        XCTAssertEqual(t.lifts.first { $0.work == 1 && $0.seed == 0 && $0.ms == 135 }?.lift ?? 0, 1, accuracy: 1e-9)
     }
 
     /// A triangulation that left a gap or overlapped would show as a notch or a bright patch in a few-pixel bird.

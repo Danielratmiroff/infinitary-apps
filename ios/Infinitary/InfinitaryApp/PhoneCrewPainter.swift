@@ -5,7 +5,8 @@ enum PhoneCrewPainter {
     static func circle(_ at: CGPoint, _ r: Double) -> Path {
         Path(ellipseIn: CGRect(x: at.x - r, y: at.y - r, width: r * 2, height: r * 2))
     }
-    static func draw(_ frame: PhoneSceneMotion.Frame, roster: PhoneSceneRoster, now: Double, still: Bool,
+    /// `focus` is the task the person's touch or keyboard is on: its bird shows its tier's whole solid.
+    static func draw(_ frame: PhoneSceneMotion.Frame, roster: PhoneSceneRoster, now: Double, still: Bool, focus: String? = nil,
                      in context: inout ScenePen, palette: CharacterPainter.Palette) {
         // The large fleet's star dust lies under everything else, each grain its own mix of the accent and the quiet foreground.
         for grain in frame.dust where grain.alpha > 0.005 {
@@ -29,7 +30,7 @@ enum PhoneCrewPainter {
         }
         for glyph in frame.glyphs {
             streak(glyph, in: &context, palette: palette)
-            draw(glyph, now: now, still: still, in: &context, palette: palette)
+            draw(glyph, now: now, still: still, focused: focus == glyph.task.id, in: &context, palette: palette)
         }
         for (point, strength) in frame.packets {
             context.fill(circle(point, 5), with: .radialGradient(PenGradient(colors: [palette.acc.color(0.6 * strength), palette.acc.color(0)]), center: point, startRadius: 0, endRadius: 5))
@@ -134,7 +135,7 @@ enum PhoneCrewPainter {
                            style: StrokeStyle(lineWidth: max(0.6, glyph.size * 0.2 * fade), lineCap: .round))
         }
     }
-    private static func draw(_ glyph: PhoneSceneMotion.Glyph, now: Double, still: Bool, in context: inout ScenePen, palette: CharacterPainter.Palette) {
+    private static func draw(_ glyph: PhoneSceneMotion.Glyph, now: Double, still: Bool, focused: Bool, in context: inout ScenePen, palette: CharacterPainter.Palette) {
         let work = glyph.unknown ? 0 : glyph.work
         // A background wait banks to idle strength; its wires stay ember only for local work, ice cyan for checks (INF-1777).
         let waits = CharacterCatalog.shared.wait, wait = glyph.unknown ? 0 : glyph.wait
@@ -187,14 +188,14 @@ enum PhoneCrewPainter {
                 context.stroke(arc, with: .color(hue.mix(CharacterPainter.RGB(255, 244, 224), 0.2).color(min(1, 0.9 * ringK))), style: StrokeStyle(lineWidth: 1.4, lineCap: .round))
             }
         }
-        bird(glyph, at: at, now: now, still: still, in: &context, palette: palette)
+        bird(glyph, at: at, now: now, still: still, focused: focused, in: &context, palette: palette)
     }
 
     /// The bird a crewmate is drawn as (crewmate.ts drawCrewBird): the first mate's own silhouette as a tiny solid, white on
     /// a dark stage and a contrasting ink on a light one, with its tier's solid turning in the open wing. Working warms it and
     /// lifts the wing, tips it and raises it a little on each beat of the 900 ms tick (CharacterBird.lift), each crewmate on
     /// its own phase; a banked wait takes its hue from the wait it is in. A still frame holds the bird at rest.
-    private static func bird(_ glyph: PhoneSceneMotion.Glyph, at: CGPoint, now: Double, still: Bool, in context: inout ScenePen, palette: CharacterPainter.Palette) {
+    private static func bird(_ glyph: PhoneSceneMotion.Glyph, at: CGPoint, now: Double, still: Bool, focused: Bool, in context: inout ScenePen, palette: CharacterPainter.Palette) {
         typealias RGB = CharacterPainter.RGB
         let catalog = CharacterCatalog.shared, art = CharacterBird.art
         let solid = catalog.solids[glyph.task.tier ?? "low"] ?? catalog.solids["low"]!
@@ -208,7 +209,9 @@ enum PhoneCrewPainter {
         let lift = still ? 0 : CharacterBird.lift(work: work, seed: seed, nowMs: now * 1000)
         // The bird warms with work, is ember for a local job's wait and ice cyan for checks; waiting on the captain keeps
         // the plain ink under its beacon ring.
-        let base = wait > 0.5 ? plain.mix(glyph.job > 0.5 ? hot : palette.acc, min(1, wait)) : plain.mix(hot, work)
+        // Both shares are the dashed ring's own eased blends, so a check that becomes a local job blends rather than switches.
+        let share = min(1, wait)
+        let base = plain.mix(hot, work).mix(plain.mix(palette.acc.mix(hot, clamp01(glyph.unknown ? 0 : glyph.job)), share), share)
         let flicker = glyph.flicker, spill = flicker * catalog.flicker["glowSpill"]!
         let color = base.mix(whiteHot, min(1, glyph.flash * 0.5 + spill * 0.4))
         let seedOffset = Int(floor(seed * 8))
@@ -245,7 +248,7 @@ enum PhoneCrewPainter {
                            style: StrokeStyle(lineWidth: 14 * k, lineCap: .round))
         }
         // The tier's solid, turning in the opening and carried with the wing. Its wires keep a pixel width at any size.
-        let opening = CharacterBird.crewWing(art.wingCenter.x, art.wingCenter.y, lift), r = art.wingSolid * (0.4 + 0.6 * u)
+        let opening = CharacterBird.crewWing(art.wingCenter.x, art.wingCenter.y, lift), r = art.wingSolid * (0.4 + 0.6 * u) * (focused ? 1.9 : 1)
         let (ca, sa, cb, sb) = (cos(glyph.spin), sin(glyph.spin), cos(glyph.spin * 0.6), sin(glyph.spin * 0.6))
         let turned: [(CGPoint, Double)] = solid.v.map { v in
             let x1 = v[0] * ca - v[2] * sa, z1 = v[0] * sa + v[2] * ca
@@ -255,11 +258,11 @@ enum PhoneCrewPainter {
         }
         // Inside the opening the wires are the stage's ink, so they read against the empty wing.
         let wire = onLight ? plain : base.mix(whiteHot, 0.2)
-        let width = 0.8 * solid.ink[1]
+        let width = 0.8 * solid.ink[1] * (focused ? 1.4 : 1)
         for (index, edge) in solid.e.enumerated() {
             let a = turned[edge[0]], b = turned[edge[1]]
             // Resting wires keep headroom below full light so a flicker has somewhere to rise to.
-            var alpha = max(0.35, min(0.62, 0.35 + ((a.1 + b.1) / 2 - 0.85) * 0.9)) * solid.ink[0]
+            var alpha = max(0.35, min(focused ? 0.9 : 0.62, 0.35 + ((a.1 + b.1) / 2 - 0.85) * 0.9)) * solid.ink[0]
             var ink = wire
             if flicker > 0 {
                 let w = flicker * CharacterFlicker.wire(index + seedOffset, now * 1000)

@@ -1,3 +1,4 @@
+import { wingLift } from "../crew/crewLift";
 import { type CrewColors, drawCrewmate, type Rgb } from "../crew/crewmate";
 import { type CrewmateFrame, CrewOrbit, DEFAULT_ORBIT, PLANES_GLYPH_PX } from "../crew/orbit";
 import { GROWING_RING } from "../crew/orbitalPlanes";
@@ -95,6 +96,8 @@ function crewColors(element: Element, was?: CrewColors): CrewColors {
     ),
     quiet: parseRgb(cs.getPropertyValue("--fg-3"), was?.quiet ?? [148, 156, 168]),
     boost: Number.parseFloat(cs.getPropertyValue("--wire-boost")) || 1,
+    // The bird's ink follows the stage's background: white on dark, a contrasting ink on light.
+    bg: parseRgb(cs.getPropertyValue("--bg-0"), was?.bg ?? [5, 7, 13]),
   };
 }
 
@@ -183,7 +186,7 @@ function firstmateMark(host: HTMLElement): Mark {
   };
 }
 
-/** A lone working crewmate, the solid the center draws, turning in place. */
+/** A lone working crewmate, the bird the center draws with its solid turning in the wing and the wing lifting on the beat. */
 function crewmateMark(host: HTMLElement): Mark {
   const canvas = layer(host, 0);
   const seed = Math.random() * 1000;
@@ -205,7 +208,14 @@ function crewmateMark(host: HTMLElement): Mark {
         spin += CARD_STAGE.workingSpin * Math.min((now - last) / 1000, 0.05);
       }
       last = now;
-      drawCrewmate(ctx, crewmateAt(0, 0, glyph, spin, seed), side / 2, side / 2, colors, now);
+      drawCrewmate(
+        ctx,
+        crewmateAt(0, 0, glyph, spin, seed, settled ? undefined : now),
+        side / 2,
+        side / 2,
+        colors,
+        now,
+      );
     },
     restyle() {
       colors = crewColors(host, colors ?? undefined);
@@ -214,7 +224,14 @@ function crewmateMark(host: HTMLElement): Mark {
 }
 
 /** A whole, working crewmate frame at a place, for the lone crewmate. */
-function crewmateAt(x: number, y: number, size: number, spin: number, seed: number): CrewmateFrame {
+function crewmateAt(
+  x: number,
+  y: number,
+  size: number,
+  spin: number,
+  seed: number,
+  liftAt?: number,
+): CrewmateFrame {
   return {
     id: "crewmate",
     status: "working",
@@ -234,6 +251,7 @@ function crewmateAt(x: number, y: number, size: number, spin: number, seed: numb
     flash: 0,
     flicker: 0,
     seed,
+    ...(liftAt === undefined ? {} : { lift: wingLift(1, seed, liftAt) }),
   };
 }
 

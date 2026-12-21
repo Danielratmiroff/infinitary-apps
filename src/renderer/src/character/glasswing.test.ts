@@ -54,6 +54,20 @@ describe("birdPose", () => {
     expect(p.work).toBe(1);
   });
 
+  it("ends working motion with the listening settle, whatever working posture is left", () => {
+    const clock = Math.PI / 8.8;
+    const settled = birdPose({ ...rest, listen: 1, work: 0.35, clock });
+    expect(settled).toEqual(birdPose({ ...rest, listen: 1, work: 0, clock }));
+    const halfway = birdPose({ ...rest, listen: 0.5, work: 1, clock });
+    expect(halfway.work).toBeCloseTo(0.5, 9);
+    expect(halfway.ty).toBeCloseTo(0.5 * (4 - 9), 9);
+  });
+
+  it("carries the flicker through without moving the bird", () => {
+    expect(birdPose({ ...rest, flick: 0.8 }).flick).toBe(0.8);
+    expect({ ...birdPose({ ...rest, flick: 0.8 }), flick: 0 }).toEqual(birdPose(rest));
+  });
+
   it("jumps then bows through a 2.1 s hello", () => {
     expect(HELLO_S).toBe(2.1);
     const top = birdPose({ ...rest, hello: 0.61 });

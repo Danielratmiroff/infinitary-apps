@@ -55,10 +55,14 @@ struct GlanceURL: ViewModifier {
 }
 
 /// The first mate as Home draws it at rest, Glasswing in its settled pose, still: a widget plays no motion. Where the
-/// app's scene data is missing from the widget it draws the settled tesseract instead. Each
-/// working task stands beside it as one ember dot, at most six, as the crew stands around the first mate on Home.
+/// app's scene data is missing from the widget it draws the settled tesseract instead. The crew stands around it as
+/// still birds' marks: a working task is one ember dot, at most six; a task banked on checks rests in a dashed cyan ring
+/// and one on local work in a dashed ember ring, steady, as Home draws the same waits. A record that holds no wait
+/// counts (`checks` and `jobs` nil) draws none.
 struct GlanceFirstMate: View {
     let working: Int
+    var checks = 0
+    var jobs = 0
     @Environment(\.glanceColors) private var colors
     @Environment(\.colorScheme) private var scheme
     private static let art = GlasswingArt.fromBundle()
@@ -68,43 +72,74 @@ struct GlanceFirstMate: View {
             let side = min(size.width, size.height)
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
             if let art = Self.art { drawBird(art, in: &context, center: center, side: side) } else { drawTesseract(in: &context, center: center, side: side) }
-            let crew = min(working, 6)
-            for n in 0..<crew {
+            let marks = Array(repeating: Mark.work, count: min(working, 6)) + Array(repeating: Mark.checks, count: min(checks, 3)) + Array(repeating: Mark.job, count: min(jobs, 3))
+            for (n, mark) in marks.prefix(6).enumerated() {
                 let angle = -Double.pi / 2 + Double(n) * 2 * .pi / 6 + .pi / 6
                 let dot = CGPoint(x: center.x + cos(angle) * side * 0.46, y: center.y + sin(angle) * side * 0.42)
-                context.fill(Path(ellipseIn: CGRect(x: dot.x - 2.5, y: dot.y - 2.5, width: 5, height: 5)), with: .color(colors.hot))
+                switch mark {
+                case .work:
+                    context.fill(Path(ellipseIn: CGRect(x: dot.x - 2.5, y: dot.y - 2.5, width: 5, height: 5)), with: .color(colors.hot))
+                case .checks, .job:
+                    let hue = mark == .checks ? colors.accent : colors.hot
+                    context.fill(Path(ellipseIn: CGRect(x: dot.x - 1.8, y: dot.y - 1.8, width: 3.6, height: 3.6)), with: .color(hue))
+                    context.stroke(Path(ellipseIn: CGRect(x: dot.x - 4.5, y: dot.y - 4.5, width: 9, height: 9)), with: .color(hue.opacity(0.7)),
+                                   style: StrokeStyle(lineWidth: 1, dash: [2.4, 2]))
+                }
             }
         }
         .accessibilityLabel(PhoneMessages.phoneCharacterFirstMate())
     }
 
-    /// The bird at rest: white on a dark base and the app's ink on a light one, its glass body a faint fill with the
-    /// open wing cut out, the mesh's threads and stars over it, all in one steady tone.
+    private enum Mark { case work, checks, job }
+
+    /// The bird at rest as Home draws it: white on a dark base and the app's ink on a light one, no fill. The outline is
+    /// its dotted beads, the mesh's threads run only inside the outline and outside the open wing, and the wake trails to
+    /// the left, all in one steady tone.
     private func drawBird(_ art: GlasswingArt, in context: inout GraphicsContext, center: CGPoint, side: Double) {
         let k = side * 0.8 / art.stageUnits * art.unit
         let ink = scheme == .dark ? Color.white : Color(.sRGB, red: 34 / 255, green: 71 / 255, blue: 97 / 255)
         func at(_ p: CGPoint) -> CGPoint { CGPoint(x: center.x + (p.x - art.center.x) * k, y: center.y + (p.y - art.center.y) * k) }
-        func ring(_ points: [CGPoint]) -> Path {
-            var path = Path()
-            for (i, p) in points.enumerated() { if i == 0 { path.move(to: at(p)) } else { path.addLine(to: at(p)) } }
-            path.closeSubpath()
-            return path
+        func inside(_ p: CGPoint) -> Bool {
+            var odd = false
+            for ring in [art.shell, art.hole] {
+                var j = ring.count - 1
+                for i in 0..<ring.count {
+                    let a = ring[i], b = ring[j]
+                    if (a.y > p.y) != (b.y > p.y), p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x { odd.toggle() }
+                    j = i
+                }
+            }
+            return odd
         }
-        let outline = ring(art.shell), wing = ring(art.hole)
-        var body = outline
-        body.addPath(wing)
-        context.fill(body, with: .color(ink.opacity(0.16)), style: FillStyle(eoFill: true))
+        let within = art.stars.map(inside)
+        // The wake, at rest: separate flecks and small curved wisps behind the bird, fading toward the widget's left edge.
+        let edge = art.center.x - center.x / k
+        let tones = [0.53, 0.61, 0.72, 0.82]
+        for mote in art.cloud {
+            var f = mote.x > 500 ? 1 : min(1, max(0, (480 - mote.x) / 58)) * min(1, max(0, (mote.x + 69) / 50))
+            let x = min(1, max(0, (mote.x - edge) / 96)); f *= x * x * (3 - 2 * x)
+            if f <= 0 { continue }
+            let r = max(0.5, mote.r * f * max(1, 0.38 / k) * k)
+            let p = at(CGPoint(x: mote.x, y: mote.y))
+            context.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)), with: .color(ink.opacity(tones[mote.g])))
+        }
         var threads = Path()
-        for (a, b) in art.threads { threads.move(to: at(art.stars[a])); threads.addLine(to: at(art.stars[b])) }
-        context.stroke(threads, with: .color(ink.opacity(0.45)), lineWidth: 0.7)
-        context.stroke(outline, with: .color(ink.opacity(0.8)), lineWidth: 1)
-        context.stroke(wing, with: .color(ink.opacity(0.8)), lineWidth: 1)
+        for (a, b) in art.threads where within[a] && within[b] { threads.move(to: at(art.stars[a])); threads.addLine(to: at(art.stars[b])) }
+        context.stroke(threads, with: .color(ink.opacity(0.235 + 0.2)), lineWidth: 0.6)
+        var beads = Path()
+        for group in art.beads {
+            for (i, bead) in group.enumerated() where i % 2 == 0 {
+                let r = max(0.6, bead.r * k), p = at(CGPoint(x: bead.x, y: bead.y))
+                beads.addEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2))
+            }
+        }
+        context.fill(beads, with: .color(ink.opacity(0.75)))
         var dots = Path()
-        for (i, star) in art.stars.enumerated() {
-            let r = max(0.9, art.starRadius[i] * k), p = at(star)
+        for (i, star) in art.stars.enumerated() where within[i] {
+            let r = max(0.8, art.starRadius[i] * k), p = at(star)
             dots.addEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2))
         }
-        context.fill(dots, with: .color(ink.opacity(0.85)))
+        context.fill(dots, with: .color(ink.opacity(0.8)))
     }
 
     private func drawTesseract(in context: inout GraphicsContext, center: CGPoint, side: Double) {

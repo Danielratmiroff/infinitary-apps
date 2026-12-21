@@ -15,6 +15,8 @@ struct BirdMotion: Sendable, Equatable {
 /// What a frame draws of the bird's pose (glasswing.ts `BirdPose`).
 struct BirdPose: Sendable, Equatable {
     var time = 0.0, wing = 0.0, ty = 0.0, theta = 0.0, sy = 1.0, lit = 0.0, work = 0.0
+    /// The token flicker's strength: the mesh threads and beads waver white-hot on their own phases.
+    var flick = 0.0
 }
 
 /// Native port of glasswing.ts's poses and the crew's wing lift. The Mac owns the numbers; the generated traces
@@ -31,7 +33,9 @@ enum CharacterBird {
 
     /// The bird's pose from the machine's facts: `listen` is the 0..1 settle toward the listening tilt, `work` the
     /// working posture, `hello` the seconds into a hello or nil. Heat is not a pose: it tints the rim and never moves the bird.
-    static func pose(time: Double, listen: Double, work: Double, hello: Double?, lit: Double, gaze: (x: Double, y: Double), clock: Double) -> BirdPose {
+    static func pose(time: Double, listen: Double, work: Double, hello: Double?, lit: Double, gaze: (x: Double, y: Double), clock: Double, flick: Double = 0) -> BirdPose {
+        // Work motion ends by the listening deadline: what is left of the posture fades with the 350 ms settle.
+        let work = work * (1 - listen)
         let breath = sin(time * Double.pi * 2 / 4.8), rest = 1 - listen
         var wing = breath * 0.11
         var ty = -4 * breath + gaze.y * 2.4 * rest
@@ -49,7 +53,7 @@ enum CharacterBird {
             wing += jump * 1.26 - 0.26 * bow
             sy -= 0.07 * bow
         }
-        return BirdPose(time: time, wing: wing, ty: ty, theta: theta, sy: sy, lit: lit, work: work)
+        return BirdPose(time: time, wing: wing, ty: ty, theta: theta, sy: sy, lit: lit, work: work, flick: flick)
     }
 
     /// The crew bird's wing lift at `nowMs` for a worker at `work` on `seed` (crewLift.ts): eased up and back over the

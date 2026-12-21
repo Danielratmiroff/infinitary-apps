@@ -109,7 +109,9 @@ import {
   warpPose,
 } from "./warp";
 
-// The Firstmate: a 4D tesseract projection of lines and dots with a pair of
+// The Firstmate: Glasswing (./glasswing) in idle, listening, working and greet,
+// dissolving into the effects rig below for every other effect: a 4D tesseract
+// projection of lines and dots with a pair of
 // soft-light eyes in the inner cell - the captain-approved character design
 // (spec and review record: firstmate/data/fm3000-character-animation-
 // prototypes-s1/report.md). An explicit state machine (./machine) drives it:
@@ -986,6 +988,7 @@ export function drawFrame(
         lit: calmLit,
         gaze: sim.eye,
         clock: tSec,
+        flick,
       }),
       { ink: lightBg ? [34, 71, 97] : [255, 255, 255], warm, light: lightBg },
       heat,
@@ -1163,7 +1166,7 @@ export function drawFrame(
     }
     if (FM_RINGEDGE[i] && f > 0.01) {
       // The slow breath lifts the rings' own wires.
-      const L = ringLight(sim.calm, (FM_FLAT[p] as FlatSlot).ri) * f;
+      const L = ringLight(sim.calm, (FM_FLAT[p] as FlatSlot).ri) * f * (1 - bird.show);
       if (L > 0.01) {
         edgeMix[i] = Math.min(1, (edgeMix[i] as number) + L);
         edgeAlpha[i] = Math.min(1, (edgeAlpha[i] as number) * (1 + 0.6 * L));
@@ -1221,7 +1224,7 @@ export function drawFrame(
       dotCoreAlpha[i] = Math.max(dotCoreAlpha[i] as number, white * fade * dim);
     }
     if (slot.ri < 2 && f > 0.01 && !lightBg) {
-      const L = ringLight(sim.calm, slot.ri) * f;
+      const L = ringLight(sim.calm, slot.ri) * f * (1 - bird.show);
       if (L > 0.01) {
         dotCore[i] = 1;
         dotCoreAlpha[i] = Math.max(dotCoreAlpha[i] as number, Math.min(1, 0.85 * L));

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.net.Uri
 import androidx.compose.runtime.Composable
@@ -151,6 +152,9 @@ class GlanceColors(colors: PhoneGlance.Colors?) {
     val wire = pick(dark?.wire, light?.wire, PhoneGlanceColors.dark.wire, PhoneGlanceColors.light.wire)
     val wireDim = pick(dark?.wireDim, light?.wireDim, PhoneGlanceColors.dark.wireDim, PhoneGlanceColors.light.wireDim)
 
+    /** The bird's ink, as the stage draws it: white on the dark base and a contrasting ink on the light, whatever the wire palette. */
+    val ink: ColorProvider = DayAndNight(day = Color(34 / 255f, 71 / 255f, 97 / 255f), night = Color.White)
+
     companion object {
         /** The launcher picks the night color under the phone's dark theme, so the widget follows it without a redraw. */
         private fun pick(dark: String?, light: String?, shippedDark: String, shippedLight: String): ColorProvider =
@@ -237,7 +241,7 @@ private fun GlanceSmall(facts: GlanceFacts, colors: GlanceColors) {
                 Text(it.title, style = TextStyle(color = colors.text, fontSize = GlanceType.body), maxLines = 2)
             }
         } else {
-            GlanceFirstMate(facts.glance.working, colors, GlanceModifier.fillMaxWidth().height(if (facts.roomy) 64.dp else 44.dp))
+            GlanceFirstMate(facts.glance.working, facts.glance.checks ?: 0, facts.glance.jobs ?: 0, colors, GlanceModifier.fillMaxWidth().height(if (facts.roomy) 64.dp else 44.dp))
             Text(
                 PhoneMessages.`cardOverlayNothing`(), GlanceModifier.fillMaxWidth().padding(top = 4.dp),
                 style = TextStyle(color = colors.secondary, fontSize = GlanceType.caption, textAlign = TextAlign.Center),
@@ -261,7 +265,7 @@ private fun GlanceMedium(facts: GlanceFacts, colors: GlanceColors) {
     Row(GlanceModifier.fillMaxSize().clickable(opens(PhoneGlanceLink.Home))) {
         Column(GlanceModifier.width(104.dp).fillMaxHeight()) {
             if (facts.waiting) GlanceCount(facts.count, colors, labelLines = if (facts.roomy) 2 else 1)
-            else GlanceFirstMate(facts.glance.working, colors, GlanceModifier.fillMaxWidth().defaultWeight())
+            else GlanceFirstMate(facts.glance.working, facts.glance.checks ?: 0, facts.glance.jobs ?: 0, colors, GlanceModifier.fillMaxWidth().defaultWeight())
             if (facts.waiting) Spacer(GlanceModifier.defaultWeight())
             if (facts.waiting && facts.roomy) GlanceWorking(facts.glance.working, colors, GlanceModifier.padding(bottom = 4.dp))
             Text(facts.time, style = micro(colors.muted), maxLines = 1)
@@ -322,7 +326,7 @@ private fun GlanceLarge(facts: GlanceFacts, colors: GlanceColors) {
                 shown.forEach { card -> GlanceCardRow(card, lines = 1, colors, GlanceModifier.clickable(opens(facts.link(card)))) }
                 if (more > 0) Text(PhoneMessages.`phoneWidgetMore`(more), style = micro(colors.muted), maxLines = 1)
             } else {
-                GlanceFirstMate(facts.glance.working, colors, GlanceModifier.fillMaxWidth().height(if (facts.roomy) 88.dp else 64.dp))
+                GlanceFirstMate(facts.glance.working, facts.glance.checks ?: 0, facts.glance.jobs ?: 0, colors, GlanceModifier.fillMaxWidth().height(if (facts.roomy) 88.dp else 64.dp))
             }
         }
         Box(GlanceModifier.fillMaxWidth().height(1.dp).background(colors.line)) {}
@@ -346,7 +350,7 @@ private fun GlanceJoin(colors: GlanceColors, large: Boolean, small: Boolean, roo
         verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // At the largest text sizes the small size's join line runs to four lines, which leave no room for the first mate.
-        if (roomy || !small) GlanceFirstMate(0, colors, GlanceModifier.fillMaxWidth().height(if (large) 140.dp else 64.dp))
+        if (roomy || !small) GlanceFirstMate(0, 0, 0, colors, GlanceModifier.fillMaxWidth().height(if (large) 140.dp else 64.dp))
         Text(
             PhoneMessages.`phoneWidgetJoin`(), GlanceModifier.fillMaxWidth().padding(top = 6.dp),
             style = TextStyle(color = colors.secondary, fontSize = GlanceType.caption, textAlign = TextAlign.Center), maxLines = if (roomy) 3 else 4,
@@ -429,34 +433,43 @@ private fun GlanceMessageBox(colors: GlanceColors, modifier: GlanceModifier) {
 }
 
 /**
- * The first mate as Home draws it at rest, the little bird in its settled pose, still: a widget plays no motion. Each working
- * task stands beside it as one ember dot, at most six. Glance draws no canvas, so each color is a white picture the
- * widget tints, which keeps the launcher's own day and night switch.
+ * The first mate as Home draws it at rest, the little bird in its settled pose, still: a widget plays no motion. It is the
+ * approved unfilled, dotted bird, white at night and the stage's ink by day, never tinted by the wire palette. Each working
+ * task stands beside it as one ember dot and each background wait as a small dashed ring, cyan for checks and ember for
+ * local jobs, six marks in all. A record written before waits were kept carries none, and the widget then draws no ring
+ * rather than inventing one. Glance draws no canvas, so each color is a white picture the widget tints, which keeps the
+ * launcher's own day and night switch.
  */
 @Composable
-private fun GlanceFirstMate(working: Int, colors: GlanceColors, modifier: GlanceModifier) {
+private fun GlanceFirstMate(working: Int, checks: Int, jobs: Int, colors: GlanceColors, modifier: GlanceModifier) {
     val density = LocalContext.current.resources.displayMetrics.density
     val side = (88 * density).toInt().coerceAtLeast(1)
     // The widget's process may never have drawn the scene, so the bird's art is read from the same asset the scene reads.
     val assets = LocalContext.current.applicationContext.assets
-    val layers = remember(side, working) {
+    val layers = remember(side, working, checks, jobs) {
         CharacterCatalog.install { assets.open(CrewSceneHost.CATALOG).bufferedReader().use { it.readText() } }
-        GlanceBird.layers(side, minOf(working, 6))
+        GlanceBird.layers(side, working, checks, jobs)
     }
     Box(modifier.semantics { contentDescription = PhoneMessages.`phoneCharacterFirstMate`() }, contentAlignment = Alignment.Center) {
-        Image(ImageProvider(layers.far), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(colors.wireDim))
-        Image(ImageProvider(layers.near), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(colors.wire))
-        if (working > 0) Image(ImageProvider(layers.crew), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(colors.hot))
+        Image(ImageProvider(layers.far), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(colors.ink))
+        Image(ImageProvider(layers.near), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(colors.ink))
+        if (layers.working) Image(ImageProvider(layers.crew), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(colors.hot))
+        if (layers.checks) Image(ImageProvider(layers.checkRings), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(colors.wire))
+        if (layers.jobs) Image(ImageProvider(layers.jobRings), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(colors.hot))
     }
 }
 
-/** The bird's pictures, as the iPhone's `GlanceFirstMate` draws them: the wake in the dim colour, the bird in the bright one. */
+/** The bird's pictures, as the iPhone's `GlanceFirstMate` draws them: the wake and the bird in the stage's ink, then the crew's marks. */
 internal object GlanceBird {
-    class Layers(val far: Bitmap, val near: Bitmap, val crew: Bitmap)
+    class Layers(
+        val far: Bitmap, val near: Bitmap, val crew: Bitmap, val checkRings: Bitmap, val jobRings: Bitmap,
+        val working: Boolean, val checks: Boolean, val jobs: Boolean,
+    )
 
     private const val FIT = 0.8
+    private const val MARKS = 6
 
-    /** One layer: the scene's own pen painting white into a bitmap, which the widget tints with the launcher's day or night colour. */
+    /** One layer: the scene's own pen painting white into a bitmap, which the widget tints with the launcher's day or night ink. */
     private fun layer(side: Int, part: Glasswing.Part): Bitmap {
         val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
         val white = CharacterPainter.RGB(255.0, 255.0, 255.0)
@@ -469,17 +482,37 @@ internal object GlanceBird {
         return bitmap
     }
 
-    fun layers(side: Int, crew: Int): Layers {
+    /** Where mark `n` of six stands beside the bird. */
+    private fun mark(side: Int, n: Int): Pair<Float, Float> {
         val center = side / 2.0
+        val angle = -Math.PI / 2 + n * 2 * Math.PI / MARKS + Math.PI / MARKS
+        return (center + cos(angle) * side * 0.46 * FIT).toFloat() to (center + sin(angle) * side * 0.42 * FIT).toFloat()
+    }
+
+    /**
+     * Working tasks take the first marks as dots, then background checks and local jobs take the next as dashed rings, six
+     * marks in all; each kind is its own picture so it keeps its own color.
+     */
+    fun layers(side: Int, working: Int, checks: Int, jobs: Int): Layers {
         val unit = side / 88f
-        val dots = Bitmap.createBitmap(side, side, Bitmap.Config.ALPHA_8)
+        fun picture() = Bitmap.createBitmap(side, side, Bitmap.Config.ALPHA_8)
+        val dots = picture(); val checkRings = picture(); val jobRings = picture()
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
-        val canvas = Canvas(dots)
-        for (n in 0 until min(crew, 6)) {
-            val angle = -Math.PI / 2 + n * 2 * Math.PI / 6 + Math.PI / 6
-            canvas.drawCircle((center + cos(angle) * side * 0.46 * FIT).toFloat(), (center + sin(angle) * side * 0.42 * FIT).toFloat(), 2.5f * unit, fill)
+        val dashed = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE; style = Paint.Style.STROKE; strokeWidth = 1.1f * unit
+            pathEffect = DashPathEffect(floatArrayOf(2.2f * unit, 1.5f * unit), 0f)
         }
-        return Layers(far = layer(side, Glasswing.Part.WAKE), near = layer(side, Glasswing.Part.BODY), crew = dots)
+        val dotCanvas = Canvas(dots); val checkCanvas = Canvas(checkRings); val jobCanvas = Canvas(jobRings)
+        val dotCount = min(working, MARKS)
+        val checkCount = min(checks, MARKS - dotCount)
+        val jobCount = min(jobs, MARKS - dotCount - checkCount)
+        for (n in 0 until dotCount) { val (x, y) = mark(side, n); dotCanvas.drawCircle(x, y, 2.5f * unit, fill) }
+        for (n in 0 until checkCount) { val (x, y) = mark(side, dotCount + n); checkCanvas.drawCircle(x, y, 3.4f * unit, dashed) }
+        for (n in 0 until jobCount) { val (x, y) = mark(side, dotCount + checkCount + n); jobCanvas.drawCircle(x, y, 3.4f * unit, dashed) }
+        return Layers(
+            far = layer(side, Glasswing.Part.WAKE), near = layer(side, Glasswing.Part.BODY), crew = dots, checkRings = checkRings, jobRings = jobRings,
+            working = dotCount > 0, checks = checkCount > 0, jobs = jobCount > 0,
+        )
     }
 }
 

@@ -7,6 +7,7 @@
 // The phones read the same geometry from the generated scene data (scripts/generate-phone-scene.ts)
 // and draw the same rules natively, so every number a painter needs is exported from here.
 
+import { filamentWaver } from "./flicker";
 import {
   CRESCENT_KNOTS,
   DUST_STARTS,
@@ -229,6 +230,8 @@ export type BirdPose = {
   lit: number;
   /** The working posture, 0..1: lifting crescent and the lights that travel the rim. */
   work: number;
+  /** The token flicker's strength, 0..1+: the mesh threads and beads waver white-hot on their own phases. */
+  flick: number;
 };
 
 export const LISTEN_SETTLE_S = 0.35;
@@ -247,8 +250,12 @@ export function birdPose(i: {
   lit: number;
   gaze: { x: number; y: number };
   clock: number;
+  flick?: number;
 }): BirdPose {
-  const { listen: L, work: W, hello, clock: t } = i;
+  const { listen: L, hello, clock: t } = i;
+  // Work motion ends by the listening deadline: whatever of the working posture is left fades
+  // with the 350 ms settle, so the clock-driven lift and travelling lights never ride into listening.
+  const W = i.work * (1 - L);
   const breath = Math.sin((i.time * Math.PI * 2) / 4.8);
   const rest = 1 - L;
   let wing = breath * 0.11;
@@ -268,7 +275,7 @@ export function birdPose(i: {
     wing += jump * 1.26 - 0.26 * bow;
     sy -= 0.07 * bow;
   }
-  return { time: i.time, wing, ty, theta, sy, lit: i.lit, work: W };
+  return { time: i.time, wing, ty, theta, sy, lit: i.lit, work: W, flick: i.flick ?? 0 };
 }
 
 export type BirdColors = {
@@ -358,16 +365,26 @@ export function paintBird(
   ctx.lineCap = "round";
   const mask = polygon(ring[1] as Pt[], polygon(ring[0] as Pt[]));
   ctx.clip(mask, "evenodd");
-  const mesh = new Path2D();
-  for (const [i, j] of THREADS) {
+  const flick = pose.flick;
+  const hotInk = (g: number): { ink: number[]; boost: number } => {
+    if (flick <= 0) return { ink: [...ink], boost: 1 };
+    const w = flick * filamentWaver(g, clock * 1000);
+    return { ink: mixRgb(ink, [255, 244, 216], Math.min(1, w * 0.7)), boost: 1 + 0.9 * w };
+  };
+  const meshes = [0, 1, 2].map(() => new Path2D());
+  for (const [n, [i, j]] of THREADS.entries()) {
     const a = l[i] as Pt;
     const b = l[j] as Pt;
-    mesh.moveTo(a[0], a[1]);
-    mesh.lineTo(b[0], b[1]);
+    const m = meshes[n % 3] as Path2D;
+    m.moveTo(a[0], a[1]);
+    m.lineTo(b[0], b[1]);
   }
-  ctx.strokeStyle = rgb(ink, 0.235);
   ctx.lineWidth = width;
-  ctx.stroke(mesh);
+  for (const [g, m] of meshes.entries()) {
+    const h = hotInk(g);
+    ctx.strokeStyle = rgb(h.ink, Math.min(1, 0.235 * h.boost));
+    ctx.stroke(m);
+  }
   if (z > 0.27) {
     const fan = new Path2D();
     for (const [i, n, j, b] of FACETS) {
@@ -421,7 +438,8 @@ export function paintBird(
     }
   }
   bands.forEach((d, i) => {
-    ctx.fillStyle = rgb(ink, (0.49 + 0.094 * i) * (1 + 0.12 * pose.lit));
+    const h = hotInk(3 + i);
+    ctx.fillStyle = rgb(h.ink, Math.min(1, (0.49 + 0.094 * i) * (1 + 0.12 * pose.lit) * h.boost));
     ctx.fill(d);
   });
 
@@ -455,7 +473,7 @@ export function paintWake(
     let X = x + dx;
     const Y = y + (Math.sin(t * 1.6 + b) - Math.sin(b)) * (2 + u * 8);
     // Drifting motes re-enter from the right of the run, as the picture's own wake does.
-    if (X < -70) X += 550;
+    if (X < -70) X += 550 * Math.ceil((-70 - X) / 550);
     let f = x > 500 ? 1 : clamp((480 - X) / 58) * clamp((X + 69) / 50);
     f *= smooth(edge, edge + 96, X);
     if (f <= 0) continue;

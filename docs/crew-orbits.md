@@ -320,7 +320,7 @@ Each crewmate's solid is the intelligence slot it is served on (captain's board 
 Every solid is inscribed in the same sphere, so the glyph size, the ring, the planes and every motion are unchanged; denser solids draw finer.
 The slot is `TaskView.tier` - the newest routing decision's `served` slot (the asked slot on a row routed before `served` was recorded) - and rides `task_changed` so a re-route moves the solid live.
 A crewmate whose slot is unknown (it never routed) is the tetrahedron, pixel-identical to the pre-tier crewmate.
-The flicker, the filament tick and reduced motion apply to every solid's own wires; `crewmate.ts` owns the geometry (`TIER_SOLIDS`).
+The flicker and reduced motion apply to every solid's own wires, and a working crewmate's wing lifts on the seeded 900 ms tick instead of a filament walking the edges; `crewmate.ts` owns the geometry (`TIER_SOLIDS`).
 
 ## Waiting on another crewmate
 
@@ -395,9 +395,9 @@ So is a task only someone outside can move - a contribution once its checks fini
 Paused/unknown postures stay cool; the Tasks dot's tooltip carries the reason.
 
 A background wait is working with a look of its own (captain's INF-676 direction A and INF-1777 plan): waiting on its checks (posture active, reason `checks`: a watched pull request's checks or a hand-started run), or on local work it left running (reason `job`: a host job, a heavy run on a computer, or the Claude client's background list).
-On the stage the crewmate stays counted among the working but banks: idle strength (0.6) and idle pace, no filament tick, no halo, sitting at the idle radius, inside a thin dashed cyan ring at 0.8 of the glyph, twelve dashes, whose brighter arc travels round at 1.6 radians a second, the fact strip's running-checks mark carried onto the stage.
+On the stage the crewmate stays counted among the working but banks: idle strength (0.6) and idle pace, no wing lift, no halo, sitting at the idle radius, inside a thin dashed ring (cyan for checks, ember for local work, blending with the job share) at 0.8 of the glyph, twelve dashes, whose brighter arc travels round at 1.6 radians a second, the fact strip's running-checks mark carried onto the stage.
 The dashes keep the ring apart from the beacon's full ring below.
-Its wires say where the wait is: ember for local work, because the crew is still somewhat active here, and ice cyan for checks, because the wait is outside; local work outranks checks, as the posture already ranks it.
+Its bird and ring say where the wait is: ember for local work, because the crew is still somewhat active here, and ice cyan for checks, because the wait is outside; local work outranks checks, as the posture already ranks it.
 It eases in and out on the working blend's own ease, the wires easing between the two colors while the ring stays, and heats back to full ember the moment a turn runs; reduced motion draws the dashed ring whole and still.
 `WAIT_LIGHT` in `crewmate.ts` and `WAIT_ARC_RATE` in `orbit.ts` own the numbers, and `scripts/generate-phone-scene.ts` carries them to the phone's painter as `wait`.
 The shared mark draws it as a dot inside a dashed accent ring, the accent for checks and ember for local work, still reading `Working · Waiting for checks` or `Working · Background work continues`, and a checks row adds the dim word `checks`.
@@ -717,6 +717,6 @@ The near crew canvas publishes the settled stars as `data-crew-stars`, and `data
 A pending batch status on the offered version adds `workPosture.batch` to the checks posture, preserving older views' checks fallback.
 The stage replaces the dashed ring with two accent arcs at 0.8 of the glyph, each 110 degrees, 1.2 px wide and 0.6 alpha.
 Waiting and paused batches hold still; only an active batch turns the gate at 0.5 rad/s, and reduced motion holds it still.
-The crewmate stays banked at idle strength and pace with no tick or halo, in its existing seat.
+The crewmate stays banked at idle strength and pace with no lift or halo, in its existing seat.
 The Tasks row shows a dot between the paired arcs and the dim word `batch`, keeps the Working group, and its shared status reads “Working · Waiting for the batch check”.
 The phone reads the same optional posture and generated gate tuning for its native scene and Tasks marks.

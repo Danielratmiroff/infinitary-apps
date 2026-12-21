@@ -526,6 +526,7 @@ export function drawCrewmate(
   cy: number,
   colors: CrewColors,
   now: number,
+  focused = false,
 ): void {
   const jitter = f.nudge > 0.001 ? f.nudge * 3 : 0;
   const px = cx + f.x + (jitter ? noise1((now / 1000) * 14 + f.seed) * jitter : 0);
@@ -583,7 +584,7 @@ export function drawCrewmate(
     ctx.fill();
   }
 
-  drawCrewBird(ctx, f, px, py, colors, now);
+  drawCrewBird(ctx, f, px, py, colors, now, focused);
 }
 
 /**
@@ -628,6 +629,9 @@ function traceContour(
   ctx.closePath();
 }
 
+/** How much larger the tier solid draws on the crewmate the pointer or keyboard is on. */
+const FOCUS_SOLID = 1.9;
+
 const still = (x: number, y: number): [number, number] => [x, y];
 
 function drawCrewBird(
@@ -637,6 +641,7 @@ function drawCrewBird(
   py: number,
   colors: CrewColors,
   now: number,
+  focused: boolean,
 ): void {
   const u = f.unfold;
   const s = f.size;
@@ -645,14 +650,18 @@ function drawCrewBird(
   const plain = onLight ? BIRD_INK_LIGHT : BIRD_INK;
   const hot = onLight ? BIRD_HOT_LIGHT : colors.hot;
   const cool = colors.accent;
-  const waiting = (f.wait ?? 0) > 0.5;
   const work = f.work;
   const lift = f.lift ?? 0;
   // The bird takes its hue as the rig does: warming with work, ember for a local job's wait,
-  // ice cyan for checks; waiting on the captain keeps the plain ink under its beacon ring.
-  const base = waiting
-    ? mix(plain, f.job && f.job > 0.5 ? hot : cool, Math.min(1, f.wait ?? 0))
-    : mix(plain, hot, work);
+  // ice cyan for checks, on the same eased wait and job shares as the dashed ring so a check that
+  // becomes a local job blends rather than switches; waiting on the captain keeps the plain ink
+  // under its beacon ring.
+  const wait = Math.min(1, f.wait ?? 0);
+  const base = mix(
+    mix(plain, hot, work),
+    mix(plain, mix(cool, hot, Math.min(1, f.job ?? 0)), wait),
+    wait,
+  );
   const flick = f.flicker;
   const spill = flick * FLICKER_TUNING.glowSpill;
   const col = mix(base, WHITE_HOT, Math.min(1, f.flash * 0.5 + spill * 0.4));
@@ -700,7 +709,8 @@ function drawCrewBird(
   const [inkAlpha, inkLine, inkNode] = solid.ink;
   const [wx, wy] = GLASSWING.wingCenter;
   const [atX, atY] = m(wx, wy);
-  const r = GLASSWING.wingSolid * (0.4 + 0.6 * u);
+  // Focus shows the whole solid: it grows past the opening so a 30- and a 120-wire tier read apart.
+  const r = GLASSWING.wingSolid * (0.4 + 0.6 * u) * (focused ? FOCUS_SOLID : 1);
   const ca = Math.cos(f.spin);
   const sa = Math.sin(f.spin);
   const cb = Math.cos(f.spin * 0.6);
@@ -715,7 +725,7 @@ function drawCrewBird(
   });
   // Inside the opening the wires are the stage's ink, so they read against the empty wing.
   const wire = onLight ? plain : mix(base, WHITE_HOT, 0.2);
-  ctx.lineWidth = (BIRD.wire * inkLine) / k;
+  ctx.lineWidth = (BIRD.wire * inkLine * (focused ? 1.4 : 1)) / k;
   ctx.lineCap = "round";
   ctx.strokeStyle = rgba(wire, 1);
   for (const [ei, [p, q]] of solid.e.entries()) {
@@ -724,7 +734,8 @@ function drawCrewBird(
     if (!P || !Q) continue;
     // Resting wires keep headroom below full light so a flicker has somewhere to rise to.
     let wireAlpha =
-      Math.max(0.35, Math.min(0.62, 0.35 + ((P[2] + Q[2]) / 2 - 0.85) * 0.9)) * inkAlpha;
+      Math.max(0.35, Math.min(focused ? 0.9 : 0.62, 0.35 + ((P[2] + Q[2]) / 2 - 0.85) * 0.9)) *
+      inkAlpha;
     if (flick > 0) {
       // The flicker is the filament: each wire wavers on its own phase, and only the wire that is
       // actually hot runs white, never the whole solid.

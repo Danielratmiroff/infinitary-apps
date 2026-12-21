@@ -118,7 +118,7 @@ describe("a crewmate waiting on the captain", () => {
 /** A 2D context that records what each stroke and fill would paint, and nothing else. */
 function recordingContext() {
   const arcs: { x: number; y: number; r: number; start: number; end: number }[] = [];
-  const strokes: { style: string; alpha: number; dash: number[] }[] = [];
+  const strokes: { style: string; alpha: number; dash: number[]; width: number }[] = [];
   const dashes: number[][] = [];
   let dash: number[] = [];
   const fills: { style: string; alpha: number }[] = [];
@@ -155,7 +155,12 @@ function recordingContext() {
       log.push(`D${dash.join(",")}`);
     },
     stroke: () => {
-      strokes.push({ style: String(ctx.strokeStyle), alpha: ctx.globalAlpha, dash });
+      strokes.push({
+        style: String(ctx.strokeStyle),
+        alpha: ctx.globalAlpha,
+        dash,
+        width: ctx.lineWidth,
+      });
       log.push(`S${String(ctx.strokeStyle)}@${ctx.globalAlpha}/${ctx.lineWidth}`);
     },
   };
@@ -331,6 +336,77 @@ describe("a crewmate's solid follows the slot it is served on", () => {
       );
       expect(onLight.fills[0]?.style).toBe("rgba(34,71,97,1)");
     }
+  });
+
+  // Each wire's colour is typed by hand: the bird's ink pulled a fifth of the way to the filament's
+  // white-hot (255, 244, 224) on a dark stage, so a uniformly wrong wire colour cannot pass.
+  it("colours every wire of every solid for idle, working, a checks wait and a local-job wait", () => {
+    const wires = (frame: CrewmateFrame) =>
+      new Set(paint(frame).strokes.map((stroke) => channels(stroke.style).join(",")));
+    for (const tier of TIERS) {
+      expect(wires({ ...settled, tier })).toEqual(new Set(["255,253,249"]));
+      expect(wires({ ...settled, tier, work: 1, status: "working" })).toEqual(
+        new Set(["255,178,114"]),
+      );
+      // A wait's dashes and arc are not wires: the ring strokes come first and carry no tier wire count.
+      const checks = paint({ ...settled, tier, wait: 1 });
+      const wireCount = TIER_SOLIDS[tier].e.length;
+      expect(
+        new Set(checks.strokes.slice(-wireCount).map((s) => channels(s.style).join(","))),
+      ).toEqual(new Set(["153,225,249"]));
+      const local = paint({ ...settled, tier, wait: 1, job: 1 });
+      expect(
+        new Set(local.strokes.slice(-wireCount).map((s) => channels(s.style).join(","))),
+      ).toEqual(new Set(["255,178,114"]));
+      const onLight = recordingContext();
+      drawCrewmate(
+        onLight.ctx,
+        { ...settled, tier },
+        0,
+        0,
+        { ...colors, bg: [238, 241, 247] },
+        5_000,
+      );
+      expect(new Set(onLight.strokes.map((s) => channels(s.style).join(",")))).toEqual(
+        new Set(["34,71,97"]),
+      );
+    }
+  });
+
+  it("blends the bird between a checks wait and a local job instead of switching at the half", () => {
+    const body = (job: number) =>
+      channels(
+        paint({ ...settled, wait: 1, job }).fills.find((f) => f.style.startsWith("rgba"))?.style ??
+          "",
+      );
+    expect(body(0)).toEqual([127, 220, 255]);
+    expect(body(1)).toEqual([255, 162, 87]);
+    expect(body(0.45)[0]).toBeLessThan(body(0.55)[0] as number);
+    expect(Math.abs((body(0.55)[0] as number) - (body(0.45)[0] as number))).toBeLessThan(30);
+  });
+
+  it("moves every flickering wire toward white-hot and never away from it", () => {
+    for (const tier of TIERS) {
+      const rest = paint({ ...settled, tier, work: 1, status: "working" });
+      const lit = paint({ ...settled, tier, work: 1, status: "working", flicker: 2 });
+      const blue = (rec: typeof rest) => rec.strokes.map((s) => channels(s.style)[2] as number);
+      const base = blue(rest)[0] as number;
+      expect(blue(lit).every((b) => b >= base)).toBe(true);
+      expect(Math.max(...blue(lit))).toBeGreaterThan(base + 40);
+    }
+  });
+
+  it("grows the tier solid on the focused crewmate so tiers read apart at a small glyph", () => {
+    const spread = (focused: boolean) => {
+      const rec = recordingContext();
+      drawCrewmate(rec.ctx, { ...settled, tier: "premium" }, 0, 0, colors, 5_000, focused);
+      const xs = rec.log
+        .slice(-240)
+        .filter((line) => line.startsWith("M") || line.startsWith("L"))
+        .map((line) => Number(line.slice(1).split(",")[0]));
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    expect(spread(true)).toBeGreaterThan(spread(false) * 1.5);
   });
 
   it("flickers every solid on its own wires and lifts the bird's light, never changing one at rest", () => {

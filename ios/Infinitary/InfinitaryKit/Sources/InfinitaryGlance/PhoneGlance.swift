@@ -22,6 +22,11 @@ public struct PhoneGlance: Codable, Equatable, Sendable {
     /// `PhoneProjectFocus.pills(board)`'s totals: every project on the computer shown.
     public var waiting: Int
     public var working: Int
+    /// How many tasks wait in the background, on checks and on local work they left running, as the first mate's crew
+    /// rests them in dashed rings. A record written before these were kept holds neither, and the widget then draws
+    /// no wait mark rather than inventing one.
+    public var checks: Int?
+    public var jobs: Int?
     /// How many cards Home holds open, minimized ones left out: the widget's "+N more" counts from it, since a task can
     /// wait with more than one card and the first mate's notes wait with no task.
     public var open: Int
@@ -80,8 +85,9 @@ public struct PhoneGlance: Codable, Equatable, Sendable {
     }
 
     public init(computer: Computer?, at: Double, waiting: Int, working: Int, open: Int, cards: [Card], tasks: [Task],
-                colors: Colors?) {
+                colors: Colors?, checks: Int? = nil, jobs: Int? = nil) {
         v = Self.version
+        self.checks = checks; self.jobs = jobs
         self.computer = computer; self.at = at; self.waiting = waiting; self.working = working; self.open = open
         self.cards = Array(cards.prefix(Self.cardLimit)); self.tasks = Array(tasks.prefix(Self.taskLimit))
         self.colors = colors

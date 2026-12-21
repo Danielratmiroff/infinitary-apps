@@ -74,7 +74,7 @@ struct GlanceSmall: View {
                     GlanceTitle(card: card, lines: 3).padding(.top, 8)
                 }
             } else {
-                GlanceFirstMate(working: facts.glance.working).frame(maxWidth: .infinity).frame(height: 72)
+                GlanceFirstMate(working: facts.glance.working, checks: facts.glance.checks ?? 0, jobs: facts.glance.jobs ?? 0).frame(maxWidth: .infinity).frame(height: 72)
                 Text(PhoneMessages.cardOverlayNothing()).font(GlanceFont.caption).foregroundStyle(colors.secondary)
                     .frame(maxWidth: .infinity).padding(.top, 6)
             }
@@ -99,7 +99,7 @@ struct GlanceMedium: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
                 if facts.waiting { GlanceCount(count: facts.waitingCount) }
-                else { GlanceFirstMate(working: facts.glance.working).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                else { GlanceFirstMate(working: facts.glance.working, checks: facts.glance.checks ?? 0, jobs: facts.glance.jobs ?? 0).frame(maxWidth: .infinity, maxHeight: .infinity) }
                 Spacer(minLength: 4)
                 if facts.waiting { GlanceWorking(count: facts.glance.working).padding(.bottom, 4) }
                 Text(facts.when).font(GlanceFont.micro).foregroundStyle(colors.muted).lineLimit(1)
@@ -157,7 +157,7 @@ struct GlanceLarge: View {
                     Text(PhoneMessages.phoneWidgetMore(count: more)).font(GlanceFont.micro).foregroundStyle(colors.muted)
                 }
             } else {
-                GlanceFirstMate(working: facts.glance.working).frame(maxWidth: .infinity).frame(height: 96)
+                GlanceFirstMate(working: facts.glance.working, checks: facts.glance.checks ?? 0, jobs: facts.glance.jobs ?? 0).frame(maxWidth: .infinity).frame(height: 96)
             }
             Rectangle().fill(colors.line).frame(height: 1)
             GlanceWorking(count: facts.glance.working)

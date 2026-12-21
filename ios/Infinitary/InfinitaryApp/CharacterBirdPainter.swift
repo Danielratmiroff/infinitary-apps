@@ -64,7 +64,7 @@ enum CharacterBirdPainter {
             var X = mote.x - (9 + mote.u * 19) * t
             let Y = mote.y + (sin(t * 1.6 + mote.b) - sin(mote.b)) * (2 + mote.u * 8)
             // Drifting motes re-enter from the right of the run, as the picture's own wake does.
-            if X < -70 { X += 550 }
+            if X < -70 { X += 550 * ceil((-70 - X) / 550) }
             var f = mote.x > 500 ? 1 : clamp01((480 - X) / 58) * clamp01((X + 69) / 50)
             f *= CharacterBird.smooth(edge, edge + 96, X)
             if f <= 0 { continue }
@@ -94,13 +94,22 @@ enum CharacterBirdPainter {
         }
         let width = max(0.56 * z, 0.33)
         let round = StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round)
-        var mesh = Path()
-        for (i, j) in art.threads {
-            for piece in mask.clip(lifted[i], lifted[j], aInside: inside[i]) {
-                mesh.move(to: body.point(piece.0)); mesh.addLine(to: body.point(piece.1))
+        // The token flicker wavers each third of the threads and each band of beads on its own phase, white-hot.
+        func hot(_ g: Int) -> (ink: RGB, boost: Double) {
+            guard pose.flick > 0 else { return (ink, 1) }
+            let w = pose.flick * CharacterFlicker.wire(g, clock * 1000)
+            return (ink.mix(RGB(255, 244, 216), min(1, w * 0.7)), 1 + 0.9 * w)
+        }
+        var meshes = [Path(), Path(), Path()]
+        for (n, thread) in art.threads.enumerated() {
+            for piece in mask.clip(lifted[thread.0], lifted[thread.1], aInside: inside[thread.0]) {
+                meshes[n % 3].move(to: body.point(piece.0)); meshes[n % 3].addLine(to: body.point(piece.1))
             }
         }
-        pen.stroke(mesh, with: .color(ink.color(0.235)), style: round)
+        for (g, mesh) in meshes.enumerated() {
+            let h = hot(g)
+            pen.stroke(mesh, with: .color(h.ink.color(min(1, 0.235 * h.boost))), style: round)
+        }
         if z > 0.27 {
             var fan = Path()
             let step = compact ? 5 : 2
@@ -128,7 +137,10 @@ enum CharacterBirdPainter {
         }
         pen.stroke(outline, with: .color(ink.color(0.4 + 0.23 * clamp01((0.9 - z) * 2))), style: StrokeStyle(lineWidth: max(0.68 * z, 0.46), lineCap: .round, lineJoin: .round))
 
-        let bands = (0..<6).map { ink.color((0.49 + 0.094 * Double($0)) * (1 + 0.12 * pose.lit)) }
+        let bands = (0..<6).map { i -> PenColor in
+            let h = hot(3 + i)
+            return h.ink.color(min(1, (0.49 + 0.094 * Double(i)) * (1 + 0.12 * pose.lit) * h.boost))
+        }
         let skip = z < 0.24 ? 5 : z < 0.39 ? 3 : z < 0.68 ? 2 : 1
         for (n, group) in art.beads.enumerated() {
             for i in stride(from: 0, to: group.count, by: skip) {

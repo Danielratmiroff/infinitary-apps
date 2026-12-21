@@ -1,4 +1,6 @@
-A crewmate — a 3D wireframe solid, clearly simpler than the 4D first mate (dimensional hierarchy = org hierarchy).
+A crewmate — a tiny solid bird (the first mate's Glasswing silhouette: white on dark, a contrasting ink on light) with a 3D wireframe solid turning inside its open wing; the solid, not the bird, says how strong a model it runs on, and it grows on the crewmate in focus so every tier reads.
+This mock still draws the older bare solid.
+The app's `crew/crewmate.ts` is the reference: an active worker lifts its wing for 270 ms of each 900 ms seeded tick, an idle one glides, and a wait rests in a dashed ring, cyan for checks and ember for a local job, blending as the job share changes.
 The tetrahedron, the simplest solid, is the base crewmate; a stronger model is a richer solid.
 ```jsx
 <Crewmate status="working" size={24}/>

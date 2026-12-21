@@ -22,7 +22,10 @@ object PhoneCrewPainter {
         Shading.Radial(PenGradient.colors(color.color(alpha), color.color(0.0)), center, 0.0, r)
     private fun solid(color: PenColor): Shading = Shading.Color(color)
 
-    fun draw(frame: PhoneSceneMotion.Frame, now: Double, still: Boolean, pen: ScenePen, palette: Palette) {
+    fun draw(
+        frame: PhoneSceneMotion.Frame, now: Double, still: Boolean, pen: ScenePen, palette: Palette,
+        selection: String? = null, bracketed: Pair<String, String>? = null,
+    ) {
         // The large fleet's star dust lies under everything else, each grain its own mix of the accent and the quiet foreground.
         for (grain in frame.dust) if (grain.alpha > 0.005) {
             pen.fill(circle(grain.point, grain.size), solid(palette.acc.mix(palette.quiet, grain.tint).color(grain.alpha * palette.boost)))
@@ -50,7 +53,9 @@ object PhoneCrewPainter {
         }
         for (glyph in frame.glyphs) {
             streak(glyph, pen, palette)
-            draw(glyph, now, still, pen, palette)
+            // The crewmate keyboard browsing is on, or whose summary is open, shows its whole tier solid.
+            val focused = selection == glyph.taskId || (bracketed != null && bracketed.first == glyph.taskId && bracketed.second == glyph.group)
+            draw(glyph, now, still, pen, palette, focused)
         }
         for (packet in frame.packets) {
             pen.fill(circle(packet.point, 5.0), fade(palette.acc, 0.6 * packet.strength, packet.point, 5.0))
@@ -177,7 +182,7 @@ object PhoneCrewPainter {
         }
     }
 
-    private fun draw(glyph: SceneGlyph, now: Double, still: Boolean, pen: ScenePen, palette: Palette) {
+    private fun draw(glyph: SceneGlyph, now: Double, still: Boolean, pen: ScenePen, palette: Palette, focused: Boolean) {
         val solids = CharacterCatalog.shared.solids
         val shape = solids[glyph.task.tier ?: "low"] ?: solids["low"]!!
         val work = if (glyph.unknown) 0.0 else glyph.work
@@ -234,6 +239,6 @@ object PhoneCrewPainter {
         // The bird: its wing lifts on each seeded beat of an active worker's working tick; a settled frame holds it level.
         val seed = PhoneFixedStars.seed(glyph.taskId)
         val lift = if (still || work <= 0.05) 0.0 else Glasswing.wingLift(work, seed, now * 1000)
-        Glasswing.crewBird(pen, glyph, at, lift, seed, now, shape, palette)
+        Glasswing.crewBird(pen, glyph, at, lift, seed, now, shape, palette, focused)
     }
 }
