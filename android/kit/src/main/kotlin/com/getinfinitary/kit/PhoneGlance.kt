@@ -135,7 +135,7 @@ data class PhoneGlance(
          * `working` and takes its ring), then checks rings, then job rings. Each is bounded by the slots left and floored at zero.
          */
         fun marks(working: Int, checks: Int, jobs: Int): Triple<Int, Int, Int> {
-            val dots = minOf(MARK_LIMIT, maxOf(0, working - maxOf(0, jobs)))
+            val dots = minOf(MARK_LIMIT, maxOf(0, maxOf(0, working) - maxOf(0, jobs)))
             val rings = minOf(MARK_LIMIT - dots, maxOf(0, checks))
             return Triple(dots, rings, minOf(MARK_LIMIT - dots - rings, maxOf(0, jobs)))
         }

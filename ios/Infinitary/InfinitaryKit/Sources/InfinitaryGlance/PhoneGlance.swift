@@ -144,7 +144,7 @@ extension PhoneGlance {
     /// in `working` and takes its ring), then checks rings, then job rings. Each count is bounded by the slots left and
     /// floored at zero, so a huge or negative decoded count draws and allocates nothing beyond six.
     public static func marks(working: Int, checks: Int, jobs: Int) -> (dots: Int, checks: Int, jobs: Int) {
-        let dots = min(markLimit, max(0, working - max(0, jobs)))
+        let dots = min(markLimit, max(0, max(0, working) - max(0, jobs)))
         let rings = min(markLimit - dots, max(0, checks))
         return (dots, rings, min(markLimit - dots - rings, max(0, jobs)))
     }

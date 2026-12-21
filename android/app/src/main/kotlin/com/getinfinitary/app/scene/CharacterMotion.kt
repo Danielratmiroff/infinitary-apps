@@ -241,8 +241,13 @@ class CharacterMotion(private val random: () -> Double = { Math.random() }) {
         // Glasswing is the body in idle, listening, working and hello; every other pose is the tesseract's, which the bird
         // dissolves into. Listening settles the tilt in 350 ms, and the bird's clock stops while it listens.
         val bird = pose.bird
-        val birdTarget = if ((mode == Mode.IDLE || mode == Mode.LISTENING || mode == Mode.WORKING || mode == Mode.GREET) && pose.cinchK < 0.02) 1.0 else 0.0
+        // A cinch still easing out is working-only, so it never holds the bird back once listening begins.
+        val birdTarget = if ((mode == Mode.IDLE || mode == Mode.LISTENING || mode == Mode.WORKING || mode == Mode.GREET) &&
+            (mode == Mode.LISTENING || pose.cinchK < 0.02)) 1.0 else 0.0
+        val showBefore = bird.show
         bird.show += (birdTarget - bird.show) * min(dt * 4, 1.0)
+        // The exponential return would leave about a quarter of an interrupted effect's rig after listening's 350 ms.
+        if (mode == Mode.LISTENING && birdTarget == 1.0) bird.show = min(1.0, max(bird.show, showBefore + dt / Glasswing.listenSettleS))
         val settle = dt / Glasswing.listenSettleS
         bird.listen = (bird.listen + if (mode == Mode.LISTENING) settle else -settle).coerceIn(0.0, 1.0)
         bird.work += ((if (mode == Mode.WORKING) 1.0 else 0.0) - bird.work) * min(dt * 3, 1.0)

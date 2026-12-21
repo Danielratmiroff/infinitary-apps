@@ -221,7 +221,11 @@ struct PhoneGlanceTests {
         #expect(PhoneGlance.marks(working: 1, checks: 0, jobs: 1) == (0, 0, 1))
         #expect(PhoneGlance.marks(working: 9, checks: 4, jobs: 2) == (6, 0, 0))
         #expect(PhoneGlance.marks(working: 2, checks: 9, jobs: 5) == (0, 6, 0))
-        #expect(PhoneGlance.marks(working: Int.max, checks: Int.max, jobs: Int.max) == (6, 0, 0))
+        // Every working task is a job, so no ordinary dot is left and the checks fill the six slots.
+        #expect(PhoneGlance.marks(working: Int.max, checks: Int.max, jobs: Int.max) == (0, 6, 0))
+        #expect(PhoneGlance.marks(working: Int.max, checks: Int.max, jobs: 0) == (6, 0, 0))
+        // Subtracting before flooring would trap here.
+        #expect(PhoneGlance.marks(working: Int.min, checks: 2, jobs: 1) == (0, 2, 1))
         #expect(PhoneGlance.marks(working: 4, checks: -3, jobs: -2) == (4, 0, 0))
     }
 

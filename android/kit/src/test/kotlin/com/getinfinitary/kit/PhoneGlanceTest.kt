@@ -216,7 +216,11 @@ class PhoneGlanceTest {
         assertEquals(Triple(0, 0, 1), PhoneGlance.marks(1, 0, 1))
         assertEquals(Triple(6, 0, 0), PhoneGlance.marks(9, 4, 2))
         assertEquals(Triple(0, 6, 0), PhoneGlance.marks(2, 9, 5))
-        assertEquals(Triple(6, 0, 0), PhoneGlance.marks(Int.MAX_VALUE, Int.MAX_VALUE, Int.MAX_VALUE))
+        // Every working task is a job, so no ordinary dot is left and the checks fill the six slots.
+        assertEquals(Triple(0, 6, 0), PhoneGlance.marks(Int.MAX_VALUE, Int.MAX_VALUE, Int.MAX_VALUE))
+        assertEquals(Triple(6, 0, 0), PhoneGlance.marks(Int.MAX_VALUE, Int.MAX_VALUE, 0))
+        // Subtracting before flooring wraps to six false dots here.
+        assertEquals(Triple(0, 2, 1), PhoneGlance.marks(Int.MIN_VALUE, 2, 1))
         assertEquals(Triple(4, 0, 0), PhoneGlance.marks(4, -3, -2))
     }
 

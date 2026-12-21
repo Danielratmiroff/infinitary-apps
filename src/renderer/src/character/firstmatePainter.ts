@@ -116,9 +116,9 @@ import {
 // (spec and review record: firstmate/data/fm3000-character-animation-
 // prototypes-s1/report.md). An explicit state machine (./machine) drives it:
 // idle = near-still drift with wandering gaze and occasional fidgets;
-// listening = the shapeshift flat into two hexagons (the inner square's
-// vertices sink away - captain's call) standing still in the app icon's pose
-// while their light breathes slowly (./calm); working = fast double rotation +
+// listening = the Glasswing bird (./glasswing) as the whole body, settled in
+// 350 ms, its own light breathing slowly (./calm); the rig's hexagon targets
+// stay internal and are dissolved by the bird's show; working = fast double rotation +
 // shimmer with wires heated to ember. Heat rides the machine's busy
 // parameter rather than the state, so listening or an emote mid-turn runs
 // hot and cools in place when the turn ends. One-shot emotes (greet, celebrate, ponder,
@@ -760,10 +760,16 @@ export function drawFrame(
   const birdTarget =
     (state === "idle" || state === "listening" || state === "working" || state === "greet") &&
     !snap.crystalActive &&
-    cinchK < 0.02
+    // A cinch still easing out must not hold the bird back once listening begins: the cinch is working-only.
+    (state === "listening" || cinchK < 0.02)
       ? 1
       : 0;
+  const showBefore = bird.show;
   bird.show = reduced ? birdTarget : bird.show + (birdTarget - bird.show) * Math.min(dt * 4, 1);
+  // The exponential return would leave about a quarter of an interrupted effect's rig after the 350 ms the approved
+  // card gives listening, so listening raises the bird at least linearly over that deadline.
+  if (!reduced && state === "listening" && birdTarget === 1)
+    bird.show = Math.min(1, Math.max(bird.show, showBefore + dt / LISTEN_SETTLE_S));
   // Listening settles the tilt in 350 ms, linearly bounded so a key never snaps it.
   const listenStep = dt / LISTEN_SETTLE_S;
   bird.listen = reduced

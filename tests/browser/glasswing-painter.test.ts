@@ -90,14 +90,15 @@ test("the listening settle takes 350 ms from sustained work and the bird stays t
   expect(settled.sim.bird.work).toBeGreaterThan(0.2);
 });
 
-type Ink = { count: number; far: number; cx: number; cy: number };
+type Ink = { count: number; far: number; cx: number; cy: number; glow: number };
 
 /** What the full canvas shows once composited over the stage's own ground. */
-function inkOf(data: Uint8ClampedArray): { count: number; far: number; cx: number; cy: number } {
+function inkOf(data: Uint8ClampedArray): Ink {
   const width = Math.sqrt(data.length / 4);
   const [gr, gg, gb] = [5, 7, 13];
   let count = 0;
   let far = 0;
+  let glow = 0;
   let sx = 0;
   let sy = 0;
   for (let k = 0; k < data.length; k += 4) {
@@ -107,6 +108,9 @@ function inkOf(data: Uint8ClampedArray): { count: number; far: number; cx: numbe
       gr * (1 - a) +
       ((data[k + 1] as number) * a + gg * (1 - a)) +
       ((data[k + 2] as number) * a + gb * (1 - a));
+    const x0 = (k / 4) % width;
+    const y0 = Math.floor(k / 4 / width);
+    if (Math.hypot(x0 - width / 2, y0 - width / 2) <= width * 0.2) glow += lit;
     if (lit < 150) continue;
     const x = (k / 4) % width;
     const y = Math.floor(k / 4 / width);
@@ -115,7 +119,7 @@ function inkOf(data: Uint8ClampedArray): { count: number; far: number; cx: numbe
     sy += y;
     if (Math.hypot(x - width / 2, y - width / 2) > width * 0.2) far++;
   }
-  return { count, far, cx: sx / count, cy: sy / count };
+  return { count, far, cx: sx / count, cy: sy / count, glow };
 }
 
 // The approved card: the Glasswing bird is the whole body while listening, steady apart from the calm
@@ -137,4 +141,31 @@ test("the listening bird is visible and steady through a six-second breath with 
   // Bounded light: after the full cycle the lit area is back within a few percent of the trough's.
   expect(Math.abs(back.count - trough.count)).toBeLessThan(trough.count * 0.05);
   expect(back.far - trough.far).toBeLessThanOrEqual(15);
+  // The bird's own light breathes: brighter at the peak, back at the trough after the cycle.
+  expect(peak.glow).toBeGreaterThan(trough.glow * 1.15);
+  expect(Math.abs(back.glow - trough.glow)).toBeLessThan(trough.glow * 0.03);
+});
+
+// The first mate can start listening in the middle of a developed effect: the Glasswing body must
+// still be whole when the 350 ms settle ends, not 23 % short because its return is exponential.
+test("a developed fidget interrupted by listening leaves the bird whole at the 350 ms deadline", () => {
+  vi.spyOn(Math, "random").mockImplementation(seeded(8768));
+  const canvas = document.createElement("canvas");
+  document.body.append(canvas);
+  const sim = createSim(SIZE, canvas, 0, 0);
+  sim.last = 0;
+  sim.lastReal = 0;
+  const pointer = resolvePointerSetup(false);
+  let frame = 0;
+  const draw = (state: MachineSnapshot["state"]) => {
+    frame++;
+    const t = frame * FRAME_MS;
+    drawFrame(sim, canvas, t, t, { ...snap(state), busy: true }, 0, 0, pointer);
+  };
+  for (let i = 0; i < 240; i++) draw("fidget" as MachineSnapshot["state"]);
+  expect(sim.bird.show).toBeLessThan(0.05);
+  for (let i = 0; i < 10; i++) draw("listening");
+  expect(sim.bird.show).toBeLessThan(0.7);
+  for (let i = 0; i < 11; i++) draw("listening");
+  expect(sim.bird.show).toBeGreaterThan(0.99);
 });

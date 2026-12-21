@@ -313,7 +313,14 @@ final class CharacterMotion: @unchecked Sendable {
         // bird dissolves into it. Listening settles the tilt over its own 350 ms, and the bird's clock stops meanwhile.
         var bird = pose.bird ?? BirdMotion()
         let birdMode = mode == .idle || mode == .listening || mode == .working || mode == .greet
-        bird.show += ((birdMode && pose.cinchK < 0.02 ? 1 : 0) - bird.show) * min(dt * 4, 1)
+        // A cinch still easing out is working-only, so it never holds the bird back once listening begins.
+        let birdTarget: Double = birdMode && (mode == .listening || pose.cinchK < 0.02) ? 1 : 0
+        let showBefore = bird.show
+        bird.show += (birdTarget - bird.show) * min(dt * 4, 1)
+        // The exponential return would leave about a quarter of an interrupted effect's rig after listening's 350 ms.
+        if mode == .listening, birdTarget == 1 {
+            bird.show = min(1, max(bird.show, showBefore + dt / CharacterBird.art.listenSettleS))
+        }
         bird.listen = clamp01(bird.listen + (mode == .listening ? 1 : -1) * dt / CharacterBird.art.listenSettleS)
         bird.work += ((mode == .working ? 1 : 0) - bird.work) * min(dt * 3, 1)
         bird.time += dt * (1 - bird.listen)
