@@ -69,6 +69,10 @@ struct CharacterCatalog: Decodable, Sendable {
         let dust: Dust
     }
     let largeFleet: LargeFleet
+    /// Glasswing's measured art (glasswing.ts), which CharacterBird turns into the art the painters read.
+    let glasswing: GlasswingData
+    /// The crew birds' working beat (crewLift.ts): its period in milliseconds and the share of it the wing lift fills.
+    let crewBeat: [String: Double]
     static let shared: CharacterCatalog = {
         // A generated app resource, checked alongside the theme and contract at the phone gate.
         let url = Bundle.main.url(forResource: "PhoneSceneData.generated", withExtension: "json")!

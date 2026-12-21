@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "id": "glasswing-bird",
+      "kind": "improvement",
+      "area": "firstmate",
+      "title": "The first mate and your crew are drawn as little birds on every device",
+      "body": "The first mate keeps its rounded dotted outline and raised point, and now rests, listens, works and says hello as a bird made of fine threads and stars. Each crewmate in orbit is a tiny solid bird with its tier shown inside the open wing. A busy one lifts its wing on every beat, an idle one glides, and checks and local jobs wait in dashed rings, cyan and ember. Your computer, iPhone, iPad and Android phone all draw the same birds.",
+      "picture": {
+        "dark": "glasswing-bird-dark.webp",
+        "light": "glasswing-bird-light.webp",
+        "alt": "The first mate as a dotted bird with a hollow crescent, a sparse mesh of stars and threads, and scattered wisps trailing behind it"
+      },
+      "docsSite": [],
+      "noDocsSite": "The docs site does not describe how the first mate or the crew are drawn.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

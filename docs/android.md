@@ -645,6 +645,8 @@ Each command the iPhone binds has the Android row above, with Ctrl or Meta for C
 
 ### The crew scene
 
+The first mate is Glasswing in idle, listening, working and greet and dissolves into the tesseract for every other effect, and each crewmate is a tiny solid bird whose wing lifts on the generated `crewBeat` (270 ms of each 900 ms seeded tick), both from the generated `PhoneSceneData.generated.json` the iPhone reads; `PhoneBirdTraces.generated.json` pins the poses and lifts against the desktop's.
+
 The crew scene draws on its own `SurfaceView` with its own render thread and `Choreographer` clock, so a slow scene frame never stalls a swipe or a tap on the Compose screens.
 Its painters port the iPhone's (`PhoneCharacter`, `PhoneCrewPainter`, `Character*`, `PhoneScene*`) and keep replaying the desktop's traces from `generate-phone-scene.ts`.
 A GLES 3.0 pen ports the iPhone's GPU pen and its shaders, and an `android.graphics.Canvas` pen is its reference; the two agree on at least 99.5% of pixels within 4/255, as on the iPhone.

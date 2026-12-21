@@ -5,13 +5,12 @@ import com.getinfinitary.app.scene.CharacterPainter.RGB
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** Solids share the desktop's vertices, edges, depth projection, heat, the banked background-wait ring and the waiting-on-you beacon. */
+/** Crew birds share the desktop's silhouette, tier solids, wing beat, heat, the banked background-wait ring and the waiting-on-you beacon. */
 object PhoneCrewPainter {
     /** The theme's control corner radius, in points, which the browsing outline rounds by. */
     private const val CONTROL_RADIUS = 10.0
@@ -187,17 +186,8 @@ object PhoneCrewPainter {
         // A supernova's flash and kick or a passing meteor light it toward white, as the desktop's flash does.
         val color = palette.acc.mix(palette.hot, max(work, wait * glyph.job)).mix(WARM_WHITE, min(1.0, glyph.flash * 0.5))
         val beacon = CharacterCatalog.shared.captain
-        val working = 0.55 + 0.45 * work; val banked = working + (waits["strength"]!! - working) * wait
-        val strength = (banked + (beacon["wire"]!! - banked) * glyph.captain) * glyph.alpha * (if (glyph.unknown) 0.45 else 1.0) * palette.boost
         val jitter = glyph.nudge * 3
         val at = Pt(glyph.point.x + CharacterSky.twinkle(now * 14) * jitter, glyph.point.y + CharacterSky.twinkle(now * 13) * jitter)
-        val radius = glyph.size * 0.4; val angle = glyph.spin
-        val points = shape.v.map { v ->
-            val x = v[0] * cos(angle) - v[2] * sin(angle); val z = v[0] * sin(angle) + v[2] * cos(angle)
-            val y = v[1] * cos(angle * 0.6) - z * sin(angle * 0.6); val z2 = v[1] * sin(angle * 0.6) + z * cos(angle * 0.6)
-            val depth = 3 / (3 - z2)
-            Pt(at.x + x * depth * radius * glyph.unfold, at.y + y * depth * radius * glyph.unfold) to depth
-        }
         glint(glyph, at, pen, palette)
         // The beacon: the Waiting on you ring under a soft halo, breathing; a still frame holds mid light.
         val waiting = glyph.captain * glyph.alpha * glyph.unfold
@@ -217,6 +207,8 @@ object PhoneCrewPainter {
         if (glyph.unfold < 1) pen.fill(circle(at, 2.8 * (1 - glyph.unfold)), solid(palette.acc.color(glyph.alpha)))
         // The wait ring: dashed, never the beacon's full ring, with a brighter arc travelling round it; a still frame holds it whole.
         val ringK = wait * glyph.alpha * glyph.unfold
+        // Ice cyan for checks outside, ember for local work it left running.
+        val hue = palette.acc.mix(palette.hot, glyph.job.coerceIn(0.0, 1.0))
         if (ringK > 0.01 && glyph.batch) {
             val gate = CharacterCatalog.shared.batch
             val half = gate["arcDeg"]!! * PI / 360
@@ -228,7 +220,7 @@ object PhoneCrewPainter {
         } else if (ringK > 0.01) {
             val ringR = glyph.size * waits["ring"]!!; val dash = 2 * PI * ringR / waits["dashes"]!!
             pen.stroke(
-                circle(at, ringR), solid(palette.acc.color(min(1.0, (if (still) 0.6 else 0.3) * ringK * palette.boost))),
+                circle(at, ringR), solid(hue.color(min(1.0, (if (still) 0.6 else 0.3) * ringK * palette.boost))),
                 StrokeStyle(lineWidth = 1.0, dash = listOf(dash * waits["dashShare"]!!, dash * (1 - waits["dashShare"]!!))),
             )
             if (!still) {
@@ -236,32 +228,12 @@ object PhoneCrewPainter {
                     val a = now * waits["arcRate"]!! + t * waits["arc"]!!
                     Pt(at.x + cos(a) * ringR, at.y + sin(a) * ringR)
                 }
-                pen.stroke(arc, solid(palette.acc.mix(STAR_WHITE, 0.2).color(min(1.0, 0.9 * ringK))), StrokeStyle(lineWidth = 1.4, lineCap = LineCap.ROUND))
+                pen.stroke(arc, solid(hue.mix(STAR_WHITE, 0.2).color(min(1.0, 0.9 * ringK))), StrokeStyle(lineWidth = 1.4, lineCap = LineCap.ROUND))
             }
         }
-        val width = max(1.0, min(1.6, 1.4 * glyph.size / 30)) * shape.ink[1]
-        for ((index, edge) in shape.e.withIndex()) {
-            val a = points[edge[0]]; val b = points[edge[1]]; val flicker = glyph.flicker * CharacterFlicker.wire(index, now * 1000)
-            val alpha = max(0.35, min(0.9, 0.4 + ((a.second + b.second) / 2 - 0.85) * 0.9)) * strength * shape.ink[0]
-            pen.stroke(
-                PenPath.line(a.first, b.first), solid(color.mix(WARM_WHITE, min(1.0, flicker * 0.7)).color(min(1.0, alpha * (1 + 0.9 * flicker)))),
-                StrokeStyle(lineWidth = width, lineCap = LineCap.ROUND),
-            )
-        }
-        if (work > 0.05 && glyph.unfold > 0.9 && !still) {
-            val cycle = now / 0.9; val fraction = cycle - floor(cycle)
-            if (fraction < 0.3) {
-                val edge = shape.e[cycle.toInt() % shape.e.size]
-                pen.stroke(
-                    PenPath.line(points[edge[0]].first, points[edge[1]].first),
-                    solid(color.mix(WARM_WHITE, 0.75).color(sin(fraction / 0.3 * PI) * work * glyph.alpha)), width * 0.6,
-                )
-            }
-        }
-        for (index in 0 until (shape.nodes ?: points.size)) {
-            val point = points[index]; val pulse = 1 + 0.5 * work * max(0.0, sin(now / 0.3 + index * 1.3))
-            val r = 1.2 * glyph.size / 28 * pulse * (0.4 + 0.6 * glyph.unfold) * shape.ink[2]
-            pen.fill(circle(point.first, r), solid(color.color(max(0.5, min(1.0, 0.5 + (point.second - 0.85) * 0.8)) * strength * shape.ink[0])))
-        }
+        // The bird: its wing lifts on each seeded beat of an active worker's working tick; a settled frame holds it level.
+        val seed = PhoneFixedStars.seed(glyph.taskId)
+        val lift = if (still || work <= 0.05) 0.0 else Glasswing.wingLift(work, seed, now * 1000)
+        Glasswing.crewBird(pen, glyph, at, lift, seed, now, shape, palette)
     }
 }

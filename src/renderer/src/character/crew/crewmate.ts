@@ -1,22 +1,23 @@
 import { BATCH_GATE } from "@shared/batchGate";
-// The crewmate glyph in orbit: the design skill's Crewmate - a 3D wireframe
-// tetrahedron, the simplest solid, deliberately one dimension below the 4D
-// Firstmate - plus what orbit life adds: it unfolds from a point when it
-// arrives and folds back when it leaves, a working crewmate carries a
-// little light of its own and a filament tick walking its edges, an idle
-// one goes dim and slow. Colors are the wire tokens the caller read.
+// The crewmate glyph in orbit: a tiny solid bird, the first mate's own Glasswing
+// silhouette, with the tier's 3D wireframe solid turning inside the open wing -
+// plus what orbit life adds: it unfolds from a point when it arrives and folds
+// back when it leaves, a working crewmate carries a little light of its own and
+// lifts its wing on each beat of the working tick, an idle one goes dim and
+// glides. Colors are the wire tokens the caller read.
 //
 // Working and idle read in motion and posture: working = fast double
-// rotation, pulsing nodes, the tick, a halo, sitting ON the ring; idle =
+// rotation, pulsing nodes, the wing lift, a halo, sitting ON the ring; idle =
 // slow tumble, a slow bob, sitting a touch farther out. Color says the same
 // thing, the Firstmate's own way (captain's board call): a working crewmate
 // heats from ice cyan to ember (`--wire-hot`) as the rig does on its turn,
 // an idle one stays a dim ice cyan. A crewmate whose working is a
 // background wait is still working, banked (INF-676, the captain's
-// direction A; INF-1777): idle strength and pace, no tick and no halo,
-// inside a thin dashed cyan ring whose arc travels as the fact strip's
+// direction A; INF-1777): idle strength and pace, no lift and no halo,
+// inside a thin dashed ring (cyan for checks, ember for local work, the
+// job mix of the frame) whose arc travels as the fact strip's
 // running checks do; reduced motion holds the ring whole and still. The
-// dashes keep it apart from the beacon's full ring. Its wires say where the
+// dashes keep it apart from the beacon's full ring. The ring's hue says where the
 // wait is: ember for local work it left running, ice cyan for checks
 // outside. A crewmate waiting on the captain (INF-1543,
 // the captain's direction A, the beacon) wears the Tasks row's Waiting on
@@ -40,6 +41,7 @@ import { BATCH_GATE } from "@shared/batchGate";
 import type { Slot } from "@shared/modelSlots";
 import { noise1, TAU } from "../face";
 import { FLICKER_TUNING, filamentWaver } from "../flicker";
+import { GLASSWING, HOLE, SHELL } from "../glasswing";
 import { CONSTELLATION } from "./constellation";
 import { FIXED_STARS } from "./fixedStars";
 import type { DustMote } from "./largeFleet";
@@ -215,9 +217,6 @@ export function solidFor(tier: Slot | undefined): Solid {
 }
 
 const WHITE_HOT: Rgb = [255, 244, 224];
-/** The filament tick's cycle: one edge lights per period, for the first 30% of it. */
-const TICK_PERIOD_MS = 900;
-const TICK_ON = 0.3;
 
 function mix(a: Rgb, b: Rgb, t: number): Rgb {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -350,11 +349,13 @@ function drawWaitRing(
     }
     return;
   }
+  // Ice cyan for checks outside, ember for local work it left running.
+  const hue = mix(colors.accent, colors.hot, Math.max(0, Math.min(1, f.job ?? 0)));
   const r = f.size * WAIT_LIGHT.ring;
   const dash = (TAU * r) / WAIT_LIGHT.dashes;
   ctx.lineCap = "butt";
   ctx.globalAlpha = 1;
-  ctx.strokeStyle = rgba(colors.accent, (f.waitArc === undefined ? 0.6 : 0.3) * k * colors.boost);
+  ctx.strokeStyle = rgba(hue, (f.waitArc === undefined ? 0.6 : 0.3) * k * colors.boost);
   ctx.lineWidth = 1;
   ctx.setLineDash([dash * WAIT_LIGHT.dashShare, dash * (1 - WAIT_LIGHT.dashShare)]);
   ctx.beginPath();
@@ -363,7 +364,7 @@ function drawWaitRing(
   ctx.setLineDash([]);
   if (f.waitArc === undefined) return;
   ctx.lineCap = "round";
-  ctx.strokeStyle = rgba(mix(colors.accent, WHITE_HOT, 0.2), 0.9 * k);
+  ctx.strokeStyle = rgba(mix(hue, WHITE_HOT, 0.2), 0.9 * k);
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.arc(px, py, r, f.waitArc, f.waitArc + WAIT_LIGHT.arc);
@@ -582,93 +583,172 @@ export function drawCrewmate(
     ctx.fill();
   }
 
-  const col = mix(light.color, WHITE_HOT, Math.min(1, f.flash * 0.5 + spill * 0.4));
-  // Double rotation; the spin rate already carries the
-  // working/idle difference (./orbit.ts).
+  drawCrewBird(ctx, f, px, py, colors, now);
+}
+
+/**
+ * The bird a crewmate is drawn as (docs/renderer.md, "The crew"): the first mate's own silhouette
+ * (../glasswing) as a tiny solid, white on a dark stage and a contrasting ink on a light one, with its
+ * model's solid turning inside the open wing. Working warms it and lifts its wing, tips it and raises
+ * it a little on each beat (./crewLift); a banked wait takes its hue from the wait it is in.
+ */
+const BIRD = {
+  /** The body's radius as a share of the glyph, so the tail and beak stay inside the wait ring. */
+  radius: 0.42,
+  /** The lift on a beat, in art units, and the tip in radians (./crewLift owns the timing). */
+  rise: 39,
+  tip: 0.117,
+  /** The resting body's light, and its light while working or waiting on the captain. */
+  rest: 0.92,
+  /** Pen widths in pixels, so a bird at orbit size keeps readable wires. */
+  wire: 0.8,
+  /** The lit rim stroke along the wing's upper edge, in art units. */
+  tick: 14,
+} as const;
+const BIRD_INK: Rgb = [255, 255, 255];
+const BIRD_INK_LIGHT: Rgb = [34, 71, 97];
+const BIRD_HOT_LIGHT: Rgb = [165, 80, 19];
+
+/** The wing's lift as an affine map in art units: a shear and a rise of everything inside the opening. */
+function wingMap(lift: number): (x: number, y: number) => [number, number] {
+  return (x, y) => [x, -0.12 * lift * x + (1 + 0.18 * lift) * y - 28 * lift];
+}
+
+/** One closed contour into the current path, every few points so a fleet stays cheap. */
+function traceContour(
+  ctx: CanvasRenderingContext2D,
+  P: ReadonlyArray<readonly [number, number]>,
+  map: (x: number, y: number) => [number, number],
+): void {
+  for (let i = 0; i < P.length; i += 3) {
+    const [x, y] = map(...(P[i] as readonly [number, number]));
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+const still = (x: number, y: number): [number, number] => [x, y];
+
+function drawCrewBird(
+  ctx: CanvasRenderingContext2D,
+  f: CrewmateFrame,
+  px: number,
+  py: number,
+  colors: CrewColors,
+  now: number,
+): void {
+  const u = f.unfold;
+  const s = f.size;
+  const bg = colors.bg ?? [5, 7, 13];
+  const onLight = (bg[0] + bg[1] + bg[2]) / 3 > 128;
+  const plain = onLight ? BIRD_INK_LIGHT : BIRD_INK;
+  const hot = onLight ? BIRD_HOT_LIGHT : colors.hot;
+  const cool = colors.accent;
+  const waiting = (f.wait ?? 0) > 0.5;
+  const work = f.work;
+  const lift = f.lift ?? 0;
+  // The bird takes its hue as the rig does: warming with work, ember for a local job's wait,
+  // ice cyan for checks; waiting on the captain keeps the plain ink under its beacon ring.
+  const base = waiting
+    ? mix(plain, f.job && f.job > 0.5 ? hot : cool, Math.min(1, f.wait ?? 0))
+    : mix(plain, hot, work);
+  const flick = f.flicker;
+  const spill = flick * FLICKER_TUNING.glowSpill;
+  const col = mix(base, WHITE_HOT, Math.min(1, f.flash * 0.5 + spill * 0.4));
+  const seedOff = Math.floor(f.seed * 8);
+  const fw = flick > 0 ? flick * filamentWaver(seedOff, now) : 0;
+  const alpha =
+    Math.min(1, BIRD.rest + (1 - BIRD.rest) * work + 0.45 * fw) * f.alpha * (0.4 + 0.6 * u);
+  const k = (s * BIRD.radius * u) / GLASSWING.radius;
+  if (k <= 0.0005) return;
+
+  const [cx, cy] = GLASSWING.center;
+  ctx.save();
+  ctx.translate(px, py);
+  ctx.scale(k, k);
+  if (lift > 0) {
+    ctx.translate(0, -BIRD.rise * lift);
+    ctx.rotate(BIRD.tip * lift);
+  }
+  ctx.translate(-cx, -cy);
+  const m = lift > 0 ? wingMap(lift) : still;
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = rgba(col, 1);
+  ctx.beginPath();
+  traceContour(ctx, SHELL, still);
+  traceContour(ctx, HOLE, m);
+  ctx.fill("evenodd");
+  // The edge the wing lifts is lit, brighter as it rises.
+  if (lift > 0.02) {
+    const [x0, y0] = m(479, 237);
+    const [x1, y1] = m(552, 249);
+    const [x2, y2] = m(610, 234);
+    ctx.globalAlpha = Math.min(1, lift) * f.alpha;
+    ctx.strokeStyle = rgba(onLight ? [237, 145, 40] : [255, 249, 216], 1);
+    ctx.lineWidth = BIRD.tick;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(x1, y1, x2, y2);
+    ctx.stroke();
+  }
+
+  // The tier's solid, turning in the opening and carried with the wing. Its wires keep a pixel
+  // width at any size, so a fleet's small birds still show the shape.
+  const solid = solidFor(f.tier);
+  const [inkAlpha, inkLine, inkNode] = solid.ink;
+  const [wx, wy] = GLASSWING.wingCenter;
+  const [atX, atY] = m(wx, wy);
+  const r = GLASSWING.wingSolid * (0.4 + 0.6 * u);
   const ca = Math.cos(f.spin);
   const sa = Math.sin(f.spin);
   const cb = Math.cos(f.spin * 0.6);
   const sb = Math.sin(f.spin * 0.6);
-  const u = f.unfold;
-  const solid = solidFor(f.tier);
-  const [inkAlpha, inkLine, inkNode] = solid.ink;
   const pts = solid.v.map(([x, y, z]) => {
     const x1 = x * ca - z * sa;
     const z1 = x * sa + z * ca;
     const y1 = y * cb - z1 * sb;
     const z2 = y * sb + z1 * cb;
-    const k = 3 / (3 - z2);
-    // Unfolding: every vertex grows out from the centroid.
-    return [px + x1 * k * R * u, py + y1 * k * R * u, k] as const;
+    const d = 3 / (3 - z2);
+    return [atX + x1 * d * r, atY + y1 * d * r, d] as const;
   });
-  const base = light.strength * f.alpha * colors.boost;
-  const lw = Math.max(1, Math.min(1.6, 1.4 * (s / 30))) * inkLine;
-  ctx.lineWidth = lw;
+  // Inside the opening the wires are the stage's ink, so they read against the empty wing.
+  const wire = onLight ? plain : mix(base, WHITE_HOT, 0.2);
+  ctx.lineWidth = (BIRD.wire * inkLine) / k;
   ctx.lineCap = "round";
-  ctx.strokeStyle = rgba(col, 1);
-  const seedOff = Math.floor(f.seed * 8);
-  for (let ei = 0; ei < solid.e.length; ei++) {
-    const [p, q] = solid.e[ei] as Edge;
+  ctx.strokeStyle = rgba(wire, 1);
+  for (const [ei, [p, q]] of solid.e.entries()) {
     const P = pts[p];
     const Q = pts[q];
     if (!P || !Q) continue;
-    let alpha =
-      Math.max(0.35, Math.min(0.9, 0.4 + ((P[2] + Q[2]) / 2 - 0.85) * 0.9)) * base * inkAlpha;
+    // Resting wires keep headroom below full light so a flicker has somewhere to rise to.
+    let wireAlpha =
+      Math.max(0.35, Math.min(0.62, 0.35 + ((P[2] + Q[2]) / 2 - 0.85) * 0.9)) * inkAlpha;
     if (flick > 0) {
-      // The flicker is the filament: each edge wavers on its own phase, and
-      // only the edge that's actually hot runs white - never the whole glyph.
-      const fw = flick * filamentWaver(ei + seedOff, now);
-      ctx.strokeStyle = rgba(mix(col, WHITE_HOT, Math.min(1, fw * 0.7)), 1);
-      alpha *= 1 + 0.9 * fw;
+      // The flicker is the filament: each wire wavers on its own phase, and only the wire that is
+      // actually hot runs white, never the whole solid.
+      const w = flick * filamentWaver(ei + seedOff, now);
+      ctx.strokeStyle = rgba(mix(wire, WHITE_HOT, Math.min(1, w * 0.7)), 1);
+      wireAlpha *= 1 + 0.9 * w;
     }
-    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.globalAlpha = Math.min(1, wireAlpha) * f.alpha * (0.4 + 0.6 * u);
     ctx.beginPath();
     ctx.moveTo(P[0], P[1]);
     ctx.lineTo(Q[0], Q[1]);
     ctx.stroke();
   }
-  // The filament tick: one edge at a time lights white-hot, walking the
-  // solid - the working crewmate's "hands busy" cue, the rig's own filament.
-  if (work > 0.05 && u > 0.9) {
-    const cycle = now / TICK_PERIOD_MS + f.seed;
-    const ph = cycle - Math.floor(cycle);
-    if (ph < TICK_ON) {
-      const k = Math.sin((ph / TICK_ON) * Math.PI) * work * f.alpha;
-      const edge = solid.e[Math.floor(cycle) % solid.e.length];
-      const P = edge ? pts[edge[0]] : undefined;
-      const Q = edge ? pts[edge[1]] : undefined;
-      if (P && Q) {
-        ctx.globalAlpha = k;
-        ctx.strokeStyle = rgba(mix(light.color, WHITE_HOT, 0.75), 1);
-        ctx.lineWidth = lw * 0.6;
-        ctx.beginPath();
-        ctx.moveTo(P[0], P[1]);
-        ctx.lineTo(Q[0], Q[1]);
-        ctx.stroke();
-        ctx.lineWidth = lw;
-      }
-    }
-  }
-  ctx.fillStyle = rgba(col, 1);
+  ctx.fillStyle = rgba(wire, 1);
   const nodeCount = solid.nodes ?? pts.length;
   for (let i = 0; i < nodeCount; i++) {
     const P = pts[i];
     if (!P) continue;
-    // Nodes pulse in sequence while working, as the Firstmate's do.
-    let pulseK = 1 + 0.5 * work * Math.max(0, Math.sin(now / 300 + i * 1.3 + f.seed));
-    let alpha = Math.max(0.5, Math.min(1, 0.5 + (P[2] - 0.85) * 0.8)) * base * inkAlpha;
-    if (flick > 0) {
-      // Inside a flicker each node wavers white-hot on its own phase too.
-      const nw = flick * filamentWaver(i + seedOff + 20, now);
-      ctx.fillStyle = rgba(mix(col, WHITE_HOT, Math.min(1, nw * 0.6)), 1);
-      pulseK += 0.15 * flick;
-      alpha *= 1 + 0.45 * nw;
-    }
-    ctx.globalAlpha = Math.min(1, alpha);
+    ctx.globalAlpha = Math.min(1, f.alpha * (0.4 + 0.6 * u));
     ctx.beginPath();
-    ctx.arc(P[0], P[1], 1.2 * (s / 28) * pulseK * (0.4 + 0.6 * u) * inkNode, 0, TAU);
+    ctx.arc(P[0], P[1], Math.max(0.85 / k, 4.2 * inkNode), 0, TAU);
     ctx.fill();
   }
+  ctx.restore();
   ctx.globalAlpha = 1;
 }
 

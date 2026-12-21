@@ -187,6 +187,23 @@ describe("CrewOrbit", () => {
     expect(ri).toBeGreaterThan(rw * 1.03);
   });
 
+  it("carries the wing lift on a working crewmate's frame and none on an idle or settled one", () => {
+    const m = orbit();
+    m.spawn("a", "working", 0);
+    run(m, 0, 3000);
+    // One 900 ms tick holds a lift for 270 ms of it; sampling every 16 ms must meet both halves.
+    const lifts: number[] = [];
+    for (let t = 3016; t < 3016 + 900; t += 16) lifts.push(m.update(t).crew[0]?.lift ?? 0);
+    expect(Math.max(...lifts)).toBeGreaterThan(0.9);
+    expect(lifts.filter((l) => l === 0).length).toBeGreaterThan(lifts.length * 0.6);
+    const settled = new CrewOrbit(0, { ...DEFAULT_ORBIT }, seeded());
+    settled.spawn("a", "working", 0);
+    expect(run(settled, 0, 3000, true).crew[0]?.lift).toBeUndefined();
+    m.setStatus("a", "idle");
+    const idle = run(m, 4000, 9000);
+    expect(idle.crew[0]?.lift).toBeUndefined();
+  });
+
   it("carries a report packet inward and a steer outward", () => {
     const m = orbit();
     m.spawn("a", "working", 0);

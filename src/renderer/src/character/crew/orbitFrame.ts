@@ -93,6 +93,12 @@ export type CrewmateFrame = {
   flash: number;
   /** Token-flicker strength (0 = none): a completed request's usage, wavering out (../flicker). */
   flicker: number;
+  /**
+   * 0..1 wing lift on the working tick (./crewLift.ts): the bird's wing lifts, tips and rises a little
+   * for 270 ms of each 900 ms beat. Absent when it is not working and on a settled (reduced-motion)
+   * frame, which draws it at rest.
+   */
+  lift?: number;
   /** The slot the crewmate is served on, which picks its solid (./crewmate.ts); absent when unknown. */
   tier?: Slot;
   seed: number;

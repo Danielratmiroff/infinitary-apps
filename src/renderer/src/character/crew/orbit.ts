@@ -58,6 +58,7 @@ import type { SupernovaFrame } from "../supernova";
 import { type WarpFrame, warpCrewTravel } from "../warp";
 import { type CircleBase, companionTargets, seatParts, withReviewCues } from "./companions";
 import { type Program, programShare, runningParts } from "./constellation";
+import { wingLift } from "./crewLift";
 import { FIXED_STARS, skyPlaces, twinkleOf } from "./fixedStars";
 import { type ArmSeat, armOf, FleetLook } from "./largeFleet";
 import { lightCrewmate, meteorCrewLights } from "./meteors";
@@ -1327,6 +1328,7 @@ export class CrewOrbit {
         nudge: nudge * Math.sin(nudge * Math.PI),
         flash: Math.max(flash, this.fleet.shimmer),
         flicker,
+        ...(settled || c.work <= 0.05 ? {} : { lift: wingLift(c.work, c.seed, now) }),
         ...(c.tier ? { tier: c.tier } : {}),
         seed: c.seed,
       });

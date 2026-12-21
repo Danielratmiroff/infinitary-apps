@@ -54,16 +54,61 @@ struct GlanceURL: ViewModifier {
     }
 }
 
-/// The first mate as Home draws it at rest, a tesseract in its settled pose, still: a widget plays no motion. Each
+/// The first mate as Home draws it at rest, Glasswing in its settled pose, still: a widget plays no motion. Where the
+/// app's scene data is missing from the widget it draws the settled tesseract instead. Each
 /// working task stands beside it as one ember dot, at most six, as the crew stands around the first mate on Home.
 struct GlanceFirstMate: View {
     let working: Int
     @Environment(\.glanceColors) private var colors
+    @Environment(\.colorScheme) private var scheme
+    private static let art = GlasswingArt.fromBundle()
 
     var body: some View {
         Canvas { context, size in
             let side = min(size.width, size.height)
             let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            if let art = Self.art { drawBird(art, in: &context, center: center, side: side) } else { drawTesseract(in: &context, center: center, side: side) }
+            let crew = min(working, 6)
+            for n in 0..<crew {
+                let angle = -Double.pi / 2 + Double(n) * 2 * .pi / 6 + .pi / 6
+                let dot = CGPoint(x: center.x + cos(angle) * side * 0.46, y: center.y + sin(angle) * side * 0.42)
+                context.fill(Path(ellipseIn: CGRect(x: dot.x - 2.5, y: dot.y - 2.5, width: 5, height: 5)), with: .color(colors.hot))
+            }
+        }
+        .accessibilityLabel(PhoneMessages.phoneCharacterFirstMate())
+    }
+
+    /// The bird at rest: white on a dark base and the app's ink on a light one, its glass body a faint fill with the
+    /// open wing cut out, the mesh's threads and stars over it, all in one steady tone.
+    private func drawBird(_ art: GlasswingArt, in context: inout GraphicsContext, center: CGPoint, side: Double) {
+        let k = side * 0.8 / art.stageUnits * art.unit
+        let ink = scheme == .dark ? Color.white : Color(.sRGB, red: 34 / 255, green: 71 / 255, blue: 97 / 255)
+        func at(_ p: CGPoint) -> CGPoint { CGPoint(x: center.x + (p.x - art.center.x) * k, y: center.y + (p.y - art.center.y) * k) }
+        func ring(_ points: [CGPoint]) -> Path {
+            var path = Path()
+            for (i, p) in points.enumerated() { if i == 0 { path.move(to: at(p)) } else { path.addLine(to: at(p)) } }
+            path.closeSubpath()
+            return path
+        }
+        let outline = ring(art.shell), wing = ring(art.hole)
+        var body = outline
+        body.addPath(wing)
+        context.fill(body, with: .color(ink.opacity(0.16)), style: FillStyle(eoFill: true))
+        var threads = Path()
+        for (a, b) in art.threads { threads.move(to: at(art.stars[a])); threads.addLine(to: at(art.stars[b])) }
+        context.stroke(threads, with: .color(ink.opacity(0.45)), lineWidth: 0.7)
+        context.stroke(outline, with: .color(ink.opacity(0.8)), lineWidth: 1)
+        context.stroke(wing, with: .color(ink.opacity(0.8)), lineWidth: 1)
+        var dots = Path()
+        for (i, star) in art.stars.enumerated() {
+            let r = max(0.9, art.starRadius[i] * k), p = at(star)
+            dots.addEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2))
+        }
+        context.fill(dots, with: .color(ink.opacity(0.85)))
+    }
+
+    private func drawTesseract(in context: inout GraphicsContext, center: CGPoint, side: Double) {
+        do {
             let points = Self.vertices.map { Self.project($0, center: center, radius: side * 0.27) }
             var near = Path(), far = Path()
             for i in 0..<16 { for j in (i + 1)..<16 where (i ^ j).nonzeroBitCount == 1 {
@@ -73,14 +118,7 @@ struct GlanceFirstMate: View {
             } }
             context.stroke(far, with: .color(colors.wireDim), lineWidth: 0.8)
             context.stroke(near, with: .color(colors.wire), lineWidth: 1)
-            let crew = min(working, 6)
-            for n in 0..<crew {
-                let angle = -Double.pi / 2 + Double(n) * 2 * .pi / 6 + .pi / 6
-                let dot = CGPoint(x: center.x + cos(angle) * side * 0.46, y: center.y + sin(angle) * side * 0.42)
-                context.fill(Path(ellipseIn: CGRect(x: dot.x - 2.5, y: dot.y - 2.5, width: 5, height: 5)), with: .color(colors.hot))
-            }
         }
-        .accessibilityLabel(PhoneMessages.phoneCharacterFirstMate())
     }
 
     /// The sixteen corners of the unit tesseract, each coordinate ±1; bit k of the index sets axis k (x, y, z, w).

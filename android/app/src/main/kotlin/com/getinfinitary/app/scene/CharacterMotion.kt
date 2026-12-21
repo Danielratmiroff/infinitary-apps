@@ -43,6 +43,9 @@ data class CharacterTargets(
     }
 }
 
+/** Glasswing's eased postures (firstmatePainter.ts, `BirdMotion`). */
+data class BirdMotion(var show: Double = 1.0, var time: Double = 0.0, var listen: Double = 0.0, var work: Double = 0.0)
+
 /** Everything one frame draws from, independent of the drawing's size. */
 data class CharacterPose(
     var mode: Mode = Mode.IDLE,
@@ -61,12 +64,14 @@ data class CharacterPose(
     var still: Boolean = false,
     /** The rings' slow breath while listening in a moving frame; null in reduced motion's still (CharacterCalm). */
     var calm: CharacterCalm? = null,
+    /** Glasswing's eased postures: how much of the bird shows, its own clock, and its listening and working settle (Glasswing). */
+    var bird: BirdMotion = BirdMotion(),
 ) {
     /** The cinch's tightness as drawn. */
     val cinchK: Double get() = (cinch?.k ?: 0.0) * cinchGate
 
     /** A copy that shares nothing mutable with this pose, so a render thread may hold it while the motion moves on. */
-    fun snapshot(): CharacterPose = copy(calm = calm?.copy())
+    fun snapshot(): CharacterPose = copy(calm = calm?.copy(), bird = bird.copy())
 
     companion object {
         /**
@@ -83,6 +88,10 @@ data class CharacterPose(
             pose.still = true
             pose.cinch = CharacterCinch.still(folding)
             pose.cinchGate = if (mode == Mode.WORKING) 1.0 else 0.0
+            pose.bird = BirdMotion(
+                show = if (mode != Mode.GREET && pose.cinchK < 0.02) 1.0 else 0.0,
+                listen = if (mode == Mode.LISTENING) 1.0 else 0.0, work = if (mode == Mode.WORKING) 1.0 else 0.0,
+            )
             val body = CharacterCinch.body(pose.cinchK)
             pose.a += pose.cur.sa * body.spin * time
             pose.b += pose.cur.sb * body.spin * time
@@ -229,6 +238,15 @@ class CharacterMotion(private val random: () -> Double = { Math.random() }) {
         pose.still = false
         pose.cinch = clock.frame(time)
         pose.cinchGate += ((if (mode == Mode.WORKING) 1.0 else 0.0) - pose.cinchGate) * min(dt * 3, 1.0)
+        // Glasswing is the body in idle, listening, working and hello; every other pose is the tesseract's, which the bird
+        // dissolves into. Listening settles the tilt in 350 ms, and the bird's clock stops while it listens.
+        val bird = pose.bird
+        val birdTarget = if ((mode == Mode.IDLE || mode == Mode.LISTENING || mode == Mode.WORKING || mode == Mode.GREET) && pose.cinchK < 0.02) 1.0 else 0.0
+        bird.show += (birdTarget - bird.show) * min(dt * 4, 1.0)
+        val settle = dt / Glasswing.listenSettleS
+        bird.listen = (bird.listen + if (mode == Mode.LISTENING) settle else -settle).coerceIn(0.0, 1.0)
+        bird.work += ((if (mode == Mode.WORKING) 1.0 else 0.0) - bird.work) * min(dt * 3, 1.0)
+        bird.time += dt * (1 - bird.listen)
         val body = CharacterCinch.body(pose.cinchK)
         val warp = CharacterWarp.pose(pose)
         val supernova = if (machine.variant == Fidget.SUPERNOVA && mode == Mode.FIDGET) CharacterSupernova.eyes(et) else null

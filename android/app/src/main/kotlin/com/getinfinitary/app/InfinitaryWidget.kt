@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -54,6 +55,11 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import com.getinfinitary.app.scene.CharacterCatalog
+import com.getinfinitary.app.scene.CharacterPainter
+import com.getinfinitary.app.scene.CrewSceneHost
+import com.getinfinitary.app.scene.Glasswing
+import com.getinfinitary.app.scene.ScenePen
 import com.getinfinitary.kit.PhoneFormats
 import com.getinfinitary.kit.PhoneGlance
 import com.getinfinitary.kit.PhoneGlanceLink
@@ -423,7 +429,7 @@ private fun GlanceMessageBox(colors: GlanceColors, modifier: GlanceModifier) {
 }
 
 /**
- * The first mate as Home draws it at rest, a tesseract in its settled pose, still: a widget plays no motion. Each working
+ * The first mate as Home draws it at rest, the little bird in its settled pose, still: a widget plays no motion. Each working
  * task stands beside it as one ember dot, at most six. Glance draws no canvas, so each color is a white picture the
  * widget tints, which keeps the launcher's own day and night switch.
  */
@@ -431,7 +437,12 @@ private fun GlanceMessageBox(colors: GlanceColors, modifier: GlanceModifier) {
 private fun GlanceFirstMate(working: Int, colors: GlanceColors, modifier: GlanceModifier) {
     val density = LocalContext.current.resources.displayMetrics.density
     val side = (88 * density).toInt().coerceAtLeast(1)
-    val layers = GlanceTesseract.layers(side, minOf(working, 6))
+    // The widget's process may never have drawn the scene, so the bird's art is read from the same asset the scene reads.
+    val assets = LocalContext.current.applicationContext.assets
+    val layers = remember(side, working) {
+        CharacterCatalog.install { assets.open(CrewSceneHost.CATALOG).bufferedReader().use { it.readText() } }
+        GlanceBird.layers(side, minOf(working, 6))
+    }
     Box(modifier.semantics { contentDescription = PhoneMessages.`phoneCharacterFirstMate`() }, contentAlignment = Alignment.Center) {
         Image(ImageProvider(layers.far), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(colors.wireDim))
         Image(ImageProvider(layers.near), null, GlanceModifier.fillMaxSize(), colorFilter = ColorFilter.tint(colors.wire))
@@ -439,42 +450,28 @@ private fun GlanceFirstMate(working: Int, colors: GlanceColors, modifier: Glance
     }
 }
 
-/** The tesseract's pictures, as the iPhone's `GlanceFirstMate` projects it. */
-internal object GlanceTesseract {
+/** The bird's pictures, as the iPhone's `GlanceFirstMate` draws them: the wake in the dim colour, the bird in the bright one. */
+internal object GlanceBird {
     class Layers(val far: Bitmap, val near: Bitmap, val crew: Bitmap)
 
     private const val FIT = 0.8
 
-    /** The sixteen corners of the unit tesseract, each coordinate ±1; bit k of the index sets axis k (x, y, z, w). */
-    private val vertices: List<DoubleArray> = (0 until 16).map { i -> DoubleArray(4) { k -> if ((i shr k) and 1 == 1) 1.0 else -1.0 } }
-
-    /** Home's settled pose (a 0.4 turn in x–w, 0.9 in y–z), seen in perspective from w and then from z. */
-    fun project(p: DoubleArray, cx: Double, cy: Double, radius: Double): Pair<Double, Double> {
-        val a = 0.4; val b = 0.9
-        val x1 = p[0] * cos(a) - p[3] * sin(a); val w1 = p[0] * sin(a) + p[3] * cos(a)
-        val y1 = p[1] * cos(b) - p[2] * sin(b); val z1 = p[1] * sin(b) + p[2] * cos(b)
-        val k4 = 2.6 / (2.6 - w1 * 0.55); val k3 = 3.4 / (3.4 - z1 * k4 * 0.5)
-        return (cx + x1 * k4 * k3 * radius) to (cy + y1 * k4 * k3 * radius)
+    /** One layer: the scene's own pen painting white into a bitmap, which the widget tints with the launcher's day or night colour. */
+    private fun layer(side: Int, part: Glasswing.Part): Bitmap {
+        val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+        val white = CharacterPainter.RGB(255.0, 255.0, 255.0)
+        // Home draws the bird in a frame that does not clip; a picture does, so the figure is drawn four fifths as large.
+        val size = side * FIT
+        Glasswing.paint(
+            ScenePen(Canvas(bitmap), 1.0), side / 2.0, side / 2.0, size, Glasswing.pose(0.0, 0.0, 0.0, null, 0.0, 0.0, 0.0, 0.0),
+            white, white, false, 0.0, 1.0, 0.0, part,
+        )
+        return bitmap
     }
 
     fun layers(side: Int, crew: Int): Layers {
         val center = side / 2.0
-        // Home draws the tesseract at 0.27 of its side in a frame that does not clip; a picture does, so the figure and
-        // its crew are drawn four fifths as large to stay whole inside it.
-        val points = vertices.map { project(it, center, center, side * 0.27 * FIT) }
         val unit = side / 88f
-        fun edges(fourth: Boolean, width: Float): Bitmap {
-            val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ALPHA_8)
-            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = width * unit; color = android.graphics.Color.WHITE }
-            val canvas = Canvas(bitmap)
-            for (i in 0 until 16) for (j in i + 1 until 16) {
-                if (Integer.bitCount(i xor j) != 1) continue
-                // Edges along the fourth axis join the inner cube to the outer one and draw dim, as on Home.
-                if (((i xor j) == 8) != fourth) continue
-                canvas.drawLine(points[i].first.toFloat(), points[i].second.toFloat(), points[j].first.toFloat(), points[j].second.toFloat(), paint)
-            }
-            return bitmap
-        }
         val dots = Bitmap.createBitmap(side, side, Bitmap.Config.ALPHA_8)
         val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE }
         val canvas = Canvas(dots)
@@ -482,7 +479,7 @@ internal object GlanceTesseract {
             val angle = -Math.PI / 2 + n * 2 * Math.PI / 6 + Math.PI / 6
             canvas.drawCircle((center + cos(angle) * side * 0.46 * FIT).toFloat(), (center + sin(angle) * side * 0.42 * FIT).toFloat(), 2.5f * unit, fill)
         }
-        return Layers(far = edges(fourth = true, width = 0.8f), near = edges(fourth = false, width = 1f), crew = dots)
+        return Layers(far = layer(side, Glasswing.Part.WAKE), near = layer(side, Glasswing.Part.BODY), crew = dots)
     }
 }
 

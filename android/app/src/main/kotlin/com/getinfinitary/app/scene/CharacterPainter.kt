@@ -124,6 +124,8 @@ object CharacterPainter {
         val cinchBody = CharacterCinch.body(cinchK)
         val cinchFlight = p.cinch?.let { if (p.still) emptyList<CharacterCinch.Mote>() to 0.0 else CharacterCinch.motes(it) } ?: (emptyList<CharacterCinch.Mote>() to 0.0)
         val R = r0 * cinchBody.scale
+        // Glasswing is the body in idle, listening, working and hello; the tesseract below dissolves in as it leaves (Glasswing).
+        val bird = p.bird
 
         // Every body transform feeds the same projected points for the combined glow and crisp pass.
         val reply = CharacterReply.frame(p.mode, et)
@@ -154,7 +156,7 @@ object CharacterPainter {
         }
 
         // The ambient glow, breathing while listening.
-        val glowA = haloBoost * cur.glow * (warp?.glow ?: 1.0) * (nova?.glow ?: 1.0) *
+        val glowA = haloBoost * cur.glow * (1 - 0.85 * bird.show) * (warp?.glow ?: 1.0) * (nova?.glow ?: 1.0) *
             // The hush sinks the glow; a meteor's light on the frame lifts it.
             (1 - 0.7 * meteorHush) * (1 + 3 * meteorLit) * (0.1 + heat * 0.16 + cur.breath * 0.6 * (0.5 + 0.5 * sin(now / 650))) + replyGlow * 0.18 +
             (p.calm?.let { it.light(0) * 0.25 * cur.flat } ?: 0.0) +
@@ -163,6 +165,19 @@ object CharacterPainter {
             PenPath.rect(Rect(0.0, 0.0, s, s)),
             Shading.Radial(PenGradient.colors(bright.color(glowA), bright.color(0.0)), Pt(c, c), 0.0, s / 2),
         )
+        if (bird.show > 0.003) {
+            val lightBg = (bg.r + bg.g + bg.b) / 3 > 128
+            val warm = hot.mix(if (lightBg) RGB(0.0, 0.0, 0.0) else RGB(255.0, 255.0, 255.0), if (lightBg) 0.3 else 0.28)
+            val lit = min(1.0, (p.calm?.light(0) ?: 0.0) / CharacterCalm.breathMax)
+            val hello = if (p.mode == Mode.GREET) et * CharacterCatalog.shared.durations["greet"]!! / 1000 else null
+            val clock = now / 1000
+            Glasswing.paint(
+                pen, c, c, s, Glasswing.pose(bird.time, bird.listen, bird.work, hello, lit, p.eyeX, p.eyeY, clock),
+                if (lightBg) RGB(34.0, 71.0, 97.0) else RGB(255.0, 255.0, 255.0), warm, lightBg, heat, bird.show, clock,
+            )
+        }
+        // The tesseract's own light is what the bird leaves: its wires, halo, rings and eyes fade as the bird shows.
+        pen.opacity *= 1 - bird.show
 
         // Rotate xw and yz, then project 4D to 3D to 2D.
         val points = cache.points; val sky = cache.sky; val prims = cache.prims
@@ -304,7 +319,7 @@ object CharacterPainter {
         }
 
         val calm = p.calm
-        if (calm != null && f > 0.01) {
+        if (calm != null && f > 0.01 && bird.show < 0.99) {
             // The slow breath lights the rings: a soft wide stroke under a bright thin one. On a light background a white
             // core would vanish, so the rings take the accent there.
             val lightBg = (bg.r + bg.g + bg.b) / 3 > 128
@@ -346,7 +361,8 @@ object CharacterPainter {
             side to CharacterSky.eye(side, base, p, c, R)
         }.sortedBy { it.second.z }
         val bodyOpacity = pen.opacity
-        for ((side, eye) in eyes) {
+        // The bird has no eyes: they open only as it dissolves into a pose that has them.
+        for ((side, eye) in if (bird.show < 0.99) eyes else emptyList()) {
             val e = eye.point
             pen.opacity = bodyOpacity * eye.alpha
             val lid = max(p.lid, if (side == 1.0) p.wink else 0.0)
