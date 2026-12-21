@@ -79,7 +79,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   The working lift is scaled by `1 - listen`, so it ends with the 350 ms settle, and a token flicker lights the mesh threads and bead bands white-hot on their own phases.
   The wake wraps by whole periods, so its wisps keep circulating in a long session, and a crewmate in focus draws its tier solid 1.9 times larger so the tiers read apart at a small glyph.
   `Sim.bird.show` eases to 1 only in those four states (and not while the crystal or cinch runs); any other effect lets it fall to 0, so the tesseract that plays fold, fidgets, warp, supernova, meteors and replies is drawn as before, and its eyes, ring light and halo are scaled by `1 - show`.
-  The phones' own pens keep their earlier drawing; only the bundled card stage, which the phone card host also carries, draws the bird there.
+  The phones keep their earlier drawing until their own port.
   Each crewmate (`crew/crewmate.ts`, "The crew") is a tiny solid bird with its tier solid inside the open wing; an active worker's frame carries `lift` from `crew/crewLift.ts`, a 270 ms eased wing lift, tip and rise on each seeded 900 ms tick, and idle birds glide.
   Checks and local jobs wait in dashed rings, cyan and ember.
   Attention (voice or text presence) always wins and cuts emotes short; emotes fire only from idle/working and return home through busy.
