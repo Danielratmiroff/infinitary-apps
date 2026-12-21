@@ -2,7 +2,6 @@ import { createDecipheriv, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Card } from "@shared/cards";
-import { workingLightOf } from "@shared/nowPanel";
 import {
   type PhonePushGlance,
   phonePushCardSchema,
@@ -66,32 +65,11 @@ describe("glanceOf", () => {
     // The push sealed for the phone's own tests, which read it against the record the app writes.
     const pushes = JSON.parse(readFileSync(join(FIXTURES, "PhonePush.json"), "utf8"));
     const sealed = phonePushCardSchema.parse(openText(pushes.key, pushes.glanced.sealed));
-    // The sealed fixture predates the ring counts, which it therefore holds none of.
-    const { checks, jobs, ...counted } = glance;
-    expect(sealed.glance).toEqual(counted);
+    expect(sealed.glance).toEqual(glance);
     const withdrawal = phonePushWithdrawalSchema.parse(
       openText(pushes.key, pushes.glancedWithdrawal.sealed),
     );
-    expect(withdrawal.glance).toEqual({ ...counted, at: AT + 60_000 });
-  });
-
-  // Review of the Glasswing widget: a local job is already in `working`, so the widget draws `working - jobs` ember
-  // dots beside the rings and one job is never both a dot and a ring. The recorded board holds one ordinary checks
-  // wait (t-13), one batch gate (t-14, no ring) and one local job with no card waiting (t-15), beside ordinary work.
-  it("counts checks outside and local jobs once as rings, a job staying inside the working count", () => {
-    const home = focus();
-    const job = home.board.tasks.find((task) => task.id === "t-15");
-    expect(
-      job && workingLightOf(job),
-      "the job is working now, so it is in the working count",
-    ).toBe("now");
-    const glance = glanceOf(home.board, home.cards, AT);
-    expect(glance.working).toBe(home.pills.working);
-    expect(glance.jobs).toBe(1);
-    expect(glance.checks).toBe(1);
-    expect(glance.working - (glance.jobs ?? 0), "ember dots beside the rings").toBe(
-      home.pills.working - 1,
-    );
+    expect(withdrawal.glance).toEqual({ ...glance, at: AT + 60_000 });
   });
 
   it("leaves out cards put aside, ended or waiting on their author's answer, and counts only the rest as open", () => {
@@ -183,8 +161,6 @@ function widest(): PhonePushGlance {
     at: AT,
     waiting: 12,
     working: 9,
-    checks: 6,
-    jobs: 3,
     open: 15,
     cards: [1, 2, 3, 4].map((n) => ({
       id: `card-${"a".repeat(36)}-${n}`,
@@ -296,8 +272,6 @@ describe("the widget's facts in each push", () => {
     const withdrawal = phonePushWithdrawalSchema.parse(openText(s.phone.key, sealed ?? ""));
     expect(withdrawal.cards.map((card) => card.cardId).sort()).toEqual([...ids].sort());
     expect(withdrawal.glance?.waiting).toBe(2);
-    // The rings ride the withdrawal too, so a newer withdrawal never replaces the app's rings with none.
-    expect(withdrawal.glance).toMatchObject({ checks: 6, jobs: 3 });
     const apple = JSON.stringify({ aps: { "content-available": 1 }, sealed });
     expect(Buffer.byteLength(apple)).toBeLessThanOrEqual(APPLE_PAYLOAD_LIMIT);
     // Forty pushes still to go leave room for the counts and some rows, never at their cost.

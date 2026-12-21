@@ -39,28 +39,6 @@ class CharacterCatalog private constructor(json: JsonElement) {
         val stepDeg = json.d("stepDeg"); val narrowStepDeg = json.d("narrowStepDeg"); val roomPx = json.d("roomPx"); val reachDeg = json.d("reachDeg")
     }
 
-    /**
-     * Glasswing's measured art (glasswing.ts): the outline and open wing as points a unit apart, the mesh, the dotted
-     * outline's beads and the wake's motes, flat so a frame reads them with no parsing. Art units; `stageRadius` of
-     * `stageUnits` is the body's radius on the stage.
-     */
-    class Glasswing(json: JsonElement) {
-        val center = json["center"].doubles(); val radius = json.d("radius")
-        val stageRadius = json.d("stageRadius"); val stageUnits = json.d("stageUnits")
-        val wingCenter = json["wingCenter"].doubles(); val wingSolid = json.d("wingSolid")
-        val listenSettleS = json.d("listenSettleS"); val helloS = json.d("helloS")
-        /** x, y pairs. */
-        val shell = json["shell"].doubles().toDoubleArray(); val hole = json["hole"].doubles().toDoubleArray()
-        /** x, y, radius triples, and index pairs into them. */
-        val stars = json["stars"].doubles().toDoubleArray(); val threads = json["threads"].ints().toIntArray()
-        /** Star, border, contour index and reach, four to a facet. */
-        val facets = json["facets"].ints().toIntArray()
-        /** Per border (outline, wing): x, y, radius, band and contour index, five to a bead. */
-        val beads: List<DoubleArray> = json["beads"].list.map { it.doubles().toDoubleArray() }
-        /** x, y, phase, radius, run length, brightness group and rank, seven to a mote. */
-        val cloud = json["cloud"].doubles().toDoubleArray()
-    }
-
     /** The large fleet's galaxy (orbitalPlanes.ts, LARGE_FLEET). */
     class LargeFleet(json: JsonElement) {
         class Dust(json: JsonElement) {
@@ -141,10 +119,6 @@ class CharacterCatalog private constructor(json: JsonElement) {
     val meteors = CharacterMeteors.Data(json["meteors"]!!)
     val fixedStars = FixedStars(json["fixedStars"]!!)
     val largeFleet = LargeFleet(json["largeFleet"]!!)
-
-    /** The first mate's bird, and the crew birds' wing beat (crewLift.ts): the period and the share of it the wing lifts. */
-    val glasswing = Glasswing(json["glasswing"]!!)
-    val crewBeat = json["crewBeat"].doubleMap()
 
     companion object {
         @Volatile private var source: (() -> String)? = null

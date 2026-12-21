@@ -1,7 +1,7 @@
 // The crew birds' wing lift (docs/renderer.md, "The crew"): an active worker lifts its wing, tips and
 // rises a little on each beat of the working tick, the same 900 ms tick that once walked a filament
 // along the solid's edges, each crewmate on its own seeded phase. Idle crewmates glide and never lift.
-// The orbit frame carries the result as `lift`, so the painter and the phones draw the same beat.
+// The orbit frame carries the result as `lift`, which the crew painter draws.
 
 /** The working tick: one beat per period, the lift filling the first share of it (270 ms of 900). */
 export const CREW_BEAT = { periodMs: 900, share: 0.3 } as const;

@@ -669,8 +669,6 @@ It also holds `SensoryFeedback.phone`, the one soft tap played when the computer
 Join, Leave and Forget ask in alerts, which keep the cancel choice in view; on iOS 26 a confirmation dialog becomes a popover that hides it, and the Join request has no button to anchor to.
 
 `PhoneCharacter` draws the Mac's character natively with the numbers of the Mac's own character code (`src/renderer/src/character`), so the two move alike.
-Glasswing is the body in idle, listening, working and greet (`glasswing` in the generated scene data, the desktop's `glasswing.ts`); every other effect dissolves it into the tesseract below, and crew birds lift on the generated `crewBeat` (`PhoneBirdTraces.generated.json` pins both against the desktop).
-While the bird is the body, the tesseract and its eyes stay hidden: it breathes, tilts 350 ms into listening, lifts its crescent when working and bows through the 2.1 s hello; the following describes the tesseract that plays the effects.
 At rest the tesseract drifts slowly and the eyes blink every few seconds and wander; listening holds two hexagons still in the app icon's pose while their light breathes slowly (`CharacterCalm`, the desktop's `calm` numbers in the generated scene data; `docs/renderer.md`); working speeds up with the Mac's ember, shimmer and halo, with white-hot cores.
 It plays the desktop repertoire natively: greet, celebrate, ponder, confused and the five reply reactions, with the roll, yawn, orbit, constellation, Saturn, galaxy, Algol and black-hole fidgets.
 The first character a person sees after opening or joining greets once (`CharacterCues.greetOnNextSight`).
@@ -1142,9 +1140,7 @@ A record of another version, or one the Keychain cannot read now, draws as none.
 
 Each tap opens a link that carries ids only (`PhoneGlanceLink`): `infinitary://open/card/<id>?computer=<pin>` opens that card on Home as a notification's tap does (`PhoneModel.openCard`), `infinitary://open/task/<id>?computer=<pin>` opens that working task's record in Tasks after showing its computer, `infinitary://open/message` opens Home with the message box ready to type, and `infinitary://open/home` opens Home.
 The small widget is one tap target, its first waiting card or Home; the medium and large widgets link each row, and the large one carries the message box (the captain's pick on INF-7404's preview, `{"v":1,"largeMessageBox":true}`), which only opens Home ready to type.
-With no card waiting, the widget shows the Glasswing bird in its settled pose, still, with marks beside it, up to six in all: an ember dot for each working task that is not a local job (`working - jobs`), then a cyan dashed ring for each task waiting on checks outside, then an ember dashed ring for each task with a local job left running.
-A batch's gate is no ring, and a record with no `checks` or `jobs` (from before the rings, or a push from an older computer) draws ember dots only.
-The app's record and a push carry the same counts, so a newer push or withdrawal never drops the rings.
+With no card waiting, the widget shows the first mate in its settled pose, still, with an ember dot for each working task beside it, up to six.
 Card and task titles show while the phone is unlocked and are marked private, so iOS hides them where it hides private facts (the captain's pick on INF-7404's plan, titles and counts, unlocked only).
 The gallery draws a sample card until the phone joins a computer.
 `PhoneGlanceTests` covers the record's shape and version, its limits, what it holds of a recorded board and in what order, which slot the widget draws, that the push slot keeps only newer facts of the computer shown, and the links; `PhonePushTests` covers the facts each push and withdrawal carries.

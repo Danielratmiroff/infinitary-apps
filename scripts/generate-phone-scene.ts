@@ -77,8 +77,6 @@ try {
   const { CAPTAIN_BREATH_MS, CrewOrbit, DEFAULT_ORBIT, PLANES_GLYPH_PX, REMOTE_TRIP, WAIT_ARC_RATE } = await runner.import<typeof import("../src/renderer/src/character/crew/orbit.ts")>(join(character, "crew/orbit.ts"));
   const { CORNERS, FIXED_STARS, JITTER, NARROW_STEP_DEG, REACH_DEG, RHO, ROOM_PX, STEP_DEG, skyPlaces } = await runner.import<typeof import("../src/renderer/src/character/crew/fixedStars.ts")>(join(character, "crew/fixedStars.ts"));
   const { CONSTELLATION } = await runner.import<typeof import("../src/renderer/src/character/crew/constellation.ts")>(join(character, "crew/constellation.ts"));
-  const glasswing = await runner.import<typeof import("../src/renderer/src/character/glasswing.ts")>(join(character, "glasswing.ts"));
-  const { CREW_BEAT, wingLift } = await runner.import<typeof import("../src/renderer/src/character/crew/crewLift.ts")>(join(character, "crew/crewLift.ts"));
   const { FIRSTMATE_SESSION_ID } = await runner.import<typeof import("../src/shared/observe.ts")>(join(REPO_ROOT, "src/shared/observe.ts"));
   const { DEPENDENCY_VISUAL } = await runner.import<typeof import("../src/shared/dependencyVisual.ts")>(join(REPO_ROOT, "src/shared/dependencyVisual.ts"));
   const { taskFactsOf } = await runner.import<typeof import("../src/shared/taskFacts.ts")>(join(REPO_ROOT, "src/shared/taskFacts.ts"));
@@ -140,7 +138,6 @@ try {
         remoteGlyphPx: CLUSTER_LAYOUT.crewGlyphPx, crowdedGlyphPx: CLUSTER_LAYOUT.crowdedGlyphPx, crowdedCrew: CLUSTER_LAYOUT.crowdedCrew }, constellations: { orion: ORION, dipper: BIG_DIPPER },
       saturn: SATURN, galaxy: GALAXY, algol: ALGOL, flicker: FLICKER_TUNING, calm: { ...CALM, restOuter: CALM_REST[0], restInner: CALM_REST[1] }, cinch: CINCH, warp: warpData(), supernova: supernovaData(),
       meteors: meteorsData(),
-      glasswing: glasswingData(), crewBeat: CREW_BEAT,
       captain: { ...CAPTAIN_LIGHT, breathMs: CAPTAIN_BREATH_MS },
       wait: { ...WAIT_LIGHT, arcRate: WAIT_ARC_RATE },
       batch: BATCH_GATE,
@@ -151,7 +148,6 @@ try {
     "ios/Infinitary/InfinitaryTests/PhoneSceneTraces.generated.json": REPLY_EMOTES.flatMap((emote) =>
       [0, 0.05, 0.15, 0.25, 0.4, 0.55, 0.7, 0.85, 1].map((progress) => ({ emote, progress, frame: replyFrame(emote, progress) }))),
     "ios/Infinitary/InfinitaryTests/PhoneCinchTraces.generated.json": cinchTraces(),
-    "ios/Infinitary/InfinitaryTests/PhoneBirdTraces.generated.json": birdTraces(),
     "ios/Infinitary/InfinitaryTests/PhoneFocusLight.generated.json": focusLightTraces(),
     "ios/Infinitary/InfinitaryTests/PhoneCrewGroups.generated.json": crewGroupReadings(),
     "ios/Infinitary/InfinitaryTests/PhoneSupernovaTraces.generated.json": supernovaTraces(),
@@ -169,34 +165,6 @@ try {
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneLinkedWords.generated.json": addressReadings(),
     "ios/Infinitary/InfinitaryKit/Tests/InfinitaryKitTests/Fixtures/PhoneProjectFocus.generated.json": projectFocusReadings(),
   };
-  function round(n: number): number {
-    return Math.round(n * 100) / 100;
-  }
-  /** Glasswing's art (src/renderer/src/character/glasswing.ts), flat so the phones read it without a parser of their own. */
-  function glasswingData() {
-    const flat = (points: ReadonlyArray<readonly number[]>) => points.flatMap((p) => p.map(round));
-    return {
-      center: glasswing.GLASSWING.center, radius: glasswing.GLASSWING.radius, stageRadius: glasswing.GLASSWING.stageRadius,
-      stageUnits: glasswing.GLASSWING.stageUnits, wingCenter: glasswing.GLASSWING.wingCenter, wingSolid: glasswing.GLASSWING.wingSolid,
-      listenSettleS: glasswing.LISTEN_SETTLE_S, helloS: glasswing.HELLO_S,
-      shell: flat(glasswing.SHELL), hole: flat(glasswing.HOLE),
-      stars: flat(glasswing.STARS), threads: glasswing.THREADS.flat(),
-      facets: glasswing.FACETS.flat(), beads: glasswing.BEADS.map((group) => flat(group)), cloud: flat(glasswing.CLOUD),
-    };
-  }
-  /** The bird's pose over the poses the machine reaches and the crew's wing lift over a beat, for the phones' twins to replay. */
-  function birdTraces() {
-    const gaze = { x: 0.4, y: -0.3 };
-    const poses = [
-      { name: "idle", listen: 0, work: 0, hello: null, lit: 0 }, { name: "listening", listen: 1, work: 0, hello: null, lit: 0.6 },
-      { name: "settling", listen: 0.5, work: 0, hello: null, lit: 0.2 }, { name: "working", listen: 0, work: 1, hello: null, lit: 0 }, { name: "work-settling", listen: 0.4, work: 1, hello: null, lit: 0.3 },
-    ].flatMap((p) => [0, 0.7, 1.9, 3.3].map((clock) => ({ ...p, clock, gaze, pose: glasswing.birdPose({ ...p, time: clock, gaze, clock, flick: clock > 1 ? 0.7 : 0 }) })));
-    const hello = [0, 0.17, 0.5, 0.9, 1.05, 1.4, 1.89, 2.1].map((at) => ({
-      at, pose: glasswing.birdPose({ time: 1, listen: 0, work: 0, hello: at, lit: 0, gaze: { x: 0, y: 0 }, clock: 1 }) }));
-    const lifts = [0.05, 0.3, 1].flatMap((work) => [0, 0.11, 0.62].flatMap((seed) => [0, 100, 135, 200, 270, 300, 450, 899, 900, 1170].map((ms) => ({
-      work, seed, ms, lift: wingLift(work, seed, ms) }))));
-    return { poses, hello, lifts };
-  }
   /**
    * INF-7045's plan, part 2: thread replies as the computer splits them at the addresses the opener takes
    * (src/shared/linkify.ts), for the phone's twin of that split to replay.

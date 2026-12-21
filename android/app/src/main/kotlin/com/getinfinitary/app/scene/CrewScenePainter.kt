@@ -68,7 +68,7 @@ class CrewScenePainter : SceneRenderer.ScenePainter {
         crew.supernova?.let { CharacterSupernova.drawBlast(it, home, ring, palette, pen) }
         val meteors = crew.meteors
         meteors?.let { CharacterMeteors.drawSky(it, home, ring, palette, false, pen) }
-        PhoneCrewPainter.draw(frame, clock, still, pen, palette, input.selection, input.bracketed)
+        PhoneCrewPainter.draw(frame, clock, still, pen, palette)
         val firstmate = pen.copy()
         firstmate.translateBy(roster.homeX - FIRSTMATE / 2, roster.height / 2 - FIRSTMATE / 2)
         CharacterPainter.draw(pose, firstmate, PenSize(FIRSTMATE, FIRSTMATE), cache, palette, "scene")

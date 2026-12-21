@@ -28,13 +28,6 @@ struct PhonePushTests {
     /// INF-7419: the board and cards the computer read the `glanced` pushes' facts from (src/core/phoneGlance.test.ts).
     private struct Focus: Decodable { let board: PhoneBoard; let cards: [PhoneCard] }
 
-    /// What a computer from before the ring counts sealed: the app's own record with just those two facts absent.
-    private func legacyWritten(at: Double) throws -> PhoneGlance {
-        var record = try written(at: at)
-        record.checks = nil; record.jobs = nil
-        return record
-    }
-
     /// What the app writes to the widget's record for `focus` as of `at`, in seconds, which the push slot must match.
     private func written(at: Double) throws -> PhoneGlance {
         let url = try #require(Bundle.module.url(forResource: "PhoneProjectFocus.generated", withExtension: "json", subdirectory: "Fixtures"))
@@ -451,8 +444,7 @@ struct PhonePushTests {
         let held = PhonePushHeld(key: fixture.key, computers: [PhonePushComputer(pin: studio.pin, name: studio.name, key: fixture.key)])
         let notice = try #require(PhonePushSeal.notice(relayed(fixture.glanced.sealed), held: held))
         #expect(notice.cardID == "card-5")
-        // The sealed fixture predates the ring counts, which it therefore holds none of.
-        #expect(notice.glance == (try legacyWritten(at: 1_793_984_400)))
+        #expect(notice.glance == (try written(at: 1_793_984_400)))
         // An older computer's push carries none.
         #expect(try #require(PhonePushSeal.notice(relayed(fixture.card.sealed), held: held)).glance == nil)
         // A record from before a key per computer names no computer, and the widget shows no facts of none.
@@ -588,7 +580,7 @@ struct PhonePushTests {
         #expect(outside.glances.isEmpty)
         #expect(await pushes.withdrawArrived(silent(fixture.glancedWithdrawal.sealed)))
         #expect(outside.removed == ["n1"])
-        #expect(outside.glances == [try legacyWritten(at: 1_793_984_460)])
+        #expect(outside.glances == [try written(at: 1_793_984_460)])
     }
 
     /// A withdrawal opens under the key of the computer that sealed it and removes only that computer's notifications

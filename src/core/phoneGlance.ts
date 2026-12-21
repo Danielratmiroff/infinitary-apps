@@ -1,7 +1,7 @@
 import { type Card, onStage } from "@shared/cards";
 import { workingCountsOf, workingLightOf } from "@shared/nowPanel";
 import { GLANCE_CARD_LIMIT, GLANCE_TASK_LIMIT, type PhonePushGlance } from "@shared/phonePush";
-import type { TaskBoard, TaskView } from "@shared/tasks";
+import type { TaskBoard } from "@shared/tasks";
 import { cutText } from "@shared/textCut";
 
 /**
@@ -40,7 +40,6 @@ export function glanceOf(
   now: number,
 ): PhonePushGlance {
   const { waiting, working } = workingCountsOf(board.tasks);
-  const { checks, jobs } = restingWaitsOf(board.tasks);
   const tasks = new Map(board.tasks.map((task) => [task.id, task]));
   const projects = new Map(board.projects.map((project) => [project.id, project.name]));
   const open = cards.filter((card) => onStage(card) && !card.minimized && card.ended === undefined);
@@ -48,8 +47,6 @@ export function glanceOf(
     at: Math.max(0, Math.round(now)),
     waiting,
     working,
-    checks,
-    jobs,
     open: open.length,
     cards: open.slice(0, GLANCE_CARD_LIMIT).map((card) => {
       const task = card.taskId ? tasks.get(card.taskId) : undefined;
@@ -74,27 +71,6 @@ export function glanceOf(
         title: cutText(task.title, GLANCE_TITLE_CUT),
       })),
   };
-}
-
-/**
- * The background waits the widget rests in dashed rings: tasks whose posture is
- * active on checks outside (a batch's gate is a different mark and is left out)
- * and on a local job. A job also counts in `working` (its row mark is ember), so
- * the widget draws `working - jobs` ember dots beside the rings; each task is
- * partitioned here once, as the phone's `PhoneGlance.of` does.
- */
-export function restingWaitsOf(tasks: Iterable<Pick<TaskView, "workPosture">>): {
-  checks: number;
-  jobs: number;
-} {
-  let checks = 0;
-  let jobs = 0;
-  for (const { workPosture: posture } of tasks) {
-    if (posture?.state !== "active") continue;
-    if (posture.reason === "job") jobs += 1;
-    else if (posture.reason === "checks" && !posture.batch) checks += 1;
-  }
-  return { checks, jobs };
 }
 
 /** What a card asks: a merge, a choice among its buttons, or only to be read. */

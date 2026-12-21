@@ -1,7 +1,7 @@
 // !$*UTF8*$!
 { archiveVersion = 1; classes = {}; objectVersion = 77; objects = {
 000000000000000000000001 = { isa = PBXProject; attributes = { BuildIndependentTargetsInParallel = YES; LastUpgradeCheck = 2640; TargetAttributes = { 000000000000000000000006 = { CreatedOnToolsVersion = 26.4; }; 000000000000000000000007 = { CreatedOnToolsVersion = 26.4; TestTargetID = 000000000000000000000006; }; 00000000000000000000002D = { CreatedOnToolsVersion = 26.4; }; 00000000000000000000003C = { CreatedOnToolsVersion = 26.4; }; }; }; buildConfigurationList = 000000000000000000000015; compatibilityVersion = "Xcode 16.0"; developmentRegion = en; knownRegions = (en, Base, ar, de, es, fr, ja, ko, pl, "pt-BR", ru, vi, "zh-Hans", "zh-Hant"); mainGroup = 000000000000000000000002; productRefGroup = 000000000000000000000003; projectDirPath = ""; projectRoot = ""; packageReferences = (000000000000000000000010); targets = (000000000000000000000006, 000000000000000000000007, 000000000000000000000020, 00000000000000000000002D, 00000000000000000000003C); };
-000000000000000000000002 = { isa = PBXGroup; children = (000000000000000000000004, 000000000000000000000005, 000000000000000000000021, 00000000000000000000002A, 00000000000000000000002B, 00000000000000000000003A, 000000000000000000000048, 00000000000000000000004F, 000000000000000000000003); sourceTree = "<group>"; };
+000000000000000000000002 = { isa = PBXGroup; children = (000000000000000000000004, 000000000000000000000005, 000000000000000000000021, 00000000000000000000002A, 00000000000000000000002B, 00000000000000000000003A, 000000000000000000000048, 000000000000000000000003); sourceTree = "<group>"; };
 000000000000000000000003 = { isa = PBXGroup; children = (000000000000000000000008, 000000000000000000000009, 000000000000000000000022, 00000000000000000000002C, 00000000000000000000003B); name = Products; sourceTree = "<group>"; };
 000000000000000000000004 = { isa = PBXFileSystemSynchronizedRootGroup; path = InfinitaryApp; sourceTree = "<group>"; };
 000000000000000000000005 = { isa = PBXFileSystemSynchronizedRootGroup; path = InfinitaryUITests; sourceTree = "<group>"; };
@@ -59,7 +59,7 @@
 00000000000000000000003C = { isa = PBXNativeTarget; buildConfigurationList = 000000000000000000000042; buildPhases = (00000000000000000000003D, 00000000000000000000003E, 00000000000000000000003F); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (00000000000000000000003A); name = InfinitaryWidget; packageProductDependencies = (000000000000000000000040); productName = InfinitaryWidget; productReference = 00000000000000000000003B; productType = "com.apple.product-type.app-extension"; };
 00000000000000000000003D = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 00000000000000000000003E = { isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (000000000000000000000041); runOnlyForDeploymentPostprocessing = 0; };
-00000000000000000000003F = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (00000000000000000000004B, 00000000000000000000004C, 000000000000000000000050); runOnlyForDeploymentPostprocessing = 0; };
+00000000000000000000003F = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (00000000000000000000004B, 00000000000000000000004C); runOnlyForDeploymentPostprocessing = 0; };
 000000000000000000000040 = { isa = XCSwiftPackageProductDependency; productName = InfinitaryKit; };
 000000000000000000000041 = { isa = PBXBuildFile; productRef = 000000000000000000000040; };
 000000000000000000000042 = { isa = XCConfigurationList; buildConfigurations = (000000000000000000000043, 000000000000000000000044); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
@@ -71,9 +71,6 @@
 000000000000000000000048 = { isa = PBXGroup; children = (000000000000000000000049, 00000000000000000000004A); name = WidgetFonts; path = InfinitaryApp/Fonts; sourceTree = "<group>"; };
 000000000000000000000049 = { isa = PBXFileReference; lastKnownFileType = file; path = SpaceGrotesk.ttf; sourceTree = "<group>"; };
 00000000000000000000004A = { isa = PBXFileReference; lastKnownFileType = file; path = JetBrainsMono.ttf; sourceTree = "<group>"; };
-00000000000000000000004E = { isa = PBXFileReference; lastKnownFileType = text.json; path = PhoneSceneData.generated.json; sourceTree = "<group>"; };
-00000000000000000000004F = { isa = PBXGroup; children = (00000000000000000000004E); name = WidgetSceneData; path = InfinitaryApp; sourceTree = "<group>"; };
-000000000000000000000050 = { isa = PBXBuildFile; fileRef = 00000000000000000000004E; };
 00000000000000000000004B = { isa = PBXBuildFile; fileRef = 000000000000000000000049; };
 00000000000000000000004C = { isa = PBXBuildFile; fileRef = 00000000000000000000004A; };
 00000000000000000000004D = { isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (InfinitaryWidget.swift); target = 000000000000000000000006; };

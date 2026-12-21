@@ -76,7 +76,7 @@ class CrewSceneHost(context: Context, private val session: PhoneSession) {
         renderer.release()
     }
 
-    companion object {
+    private companion object {
         /** The scene's data, which `generate-phone-scene.ts` writes from the desktop's. */
         const val CATALOG = "PhoneSceneData.generated.json"
     }

@@ -22,11 +22,6 @@ public struct PhoneGlance: Codable, Equatable, Sendable {
     /// `PhoneProjectFocus.pills(board)`'s totals: every project on the computer shown.
     public var waiting: Int
     public var working: Int
-    /// How many tasks wait in the background, on checks and on local work they left running, as the first mate's crew
-    /// rests them in dashed rings. A record written before these were kept holds neither, and the widget then draws
-    /// no wait mark rather than inventing one.
-    public var checks: Int?
-    public var jobs: Int?
     /// How many cards Home holds open, minimized ones left out: the widget's "+N more" counts from it, since a task can
     /// wait with more than one card and the first mate's notes wait with no task.
     public var open: Int
@@ -85,9 +80,8 @@ public struct PhoneGlance: Codable, Equatable, Sendable {
     }
 
     public init(computer: Computer?, at: Double, waiting: Int, working: Int, open: Int, cards: [Card], tasks: [Task],
-                colors: Colors?, checks: Int? = nil, jobs: Int? = nil) {
+                colors: Colors?) {
         v = Self.version
-        self.checks = checks; self.jobs = jobs
         self.computer = computer; self.at = at; self.waiting = waiting; self.working = working; self.open = open
         self.cards = Array(cards.prefix(Self.cardLimit)); self.tasks = Array(tasks.prefix(Self.taskLimit))
         self.colors = colors
@@ -129,31 +123,15 @@ extension PhoneGlance {
         public let at: Double
         public let waiting: Int
         public let working: Int
-        /// Tasks resting on checks outside and on a local job; nil from a computer older than the rings.
-        public let checks: Int?
-        public let jobs: Int?
         public let open: Int
         public let cards: [Card]
         public let tasks: [Task]
     }
 
-    /// The most marks the widget draws beside the bird.
-    public static let markLimit = 6
-
-    /// How many of the six marks each kind takes: ember dots for working tasks that are not local jobs (a job is already
-    /// in `working` and takes its ring), then checks rings, then job rings. Each count is bounded by the slots left and
-    /// floored at zero, so a huge or negative decoded count draws and allocates nothing beyond six.
-    public static func marks(working: Int, checks: Int, jobs: Int) -> (dots: Int, checks: Int, jobs: Int) {
-        let dots = min(markLimit, max(0, max(0, working) - max(0, jobs)))
-        let rings = min(markLimit - dots, max(0, checks))
-        return (dots, rings, min(markLimit - dots - rings, max(0, jobs)))
-    }
-
     /// The push slot's record for the computer whose key opened the push. The theme stays the app's (`shown`).
     public init(pushed: Pushed, computer: Computer) {
         self.init(computer: computer, at: pushed.at / 1000, waiting: pushed.waiting, working: pushed.working,
-                  open: pushed.open, cards: pushed.cards, tasks: pushed.tasks, colors: nil,
-                  checks: pushed.checks, jobs: pushed.jobs)
+                  open: pushed.open, cards: pushed.cards, tasks: pushed.tasks, colors: nil)
     }
 }
 

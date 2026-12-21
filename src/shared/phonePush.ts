@@ -124,9 +124,6 @@ export const phonePushGlanceSchema = z.strictObject({
   at: z.number().int().nonnegative(),
   waiting: z.number().int().nonnegative(),
   working: z.number().int().nonnegative(),
-  /** Tasks resting on checks outside and on a local job, which the widget draws as rings; a job is also in `working`. Absent from a computer older than the rings. */
-  checks: z.number().int().nonnegative().optional(),
-  jobs: z.number().int().nonnegative().optional(),
   open: z.number().int().nonnegative(),
   cards: z
     .array(

@@ -157,8 +157,6 @@ struct CharacterPose: Sendable {
     var still = false
     /// The rings' slow breath while listening in a moving frame; nil in Reduce Motion's still (CharacterCalm).
     var calm: CharacterCalm?
-    /// The bird's eased postures (CharacterBird); nil draws the tesseract alone, as a pose built by hand does.
-    var bird: BirdMotion?
     /// The cinch's tightness as drawn.
     var cinchK: Double { (cinch?.k ?? 0) * cinchGate }
 
@@ -175,8 +173,6 @@ struct CharacterPose: Sendable {
         pose.b += pose.cur.sb * body.spin * time
         if mode == .working { (pose.eyeX, pose.eyeY) = body.look }
         pose.lid = max(pose.cur.lidBase, body.lid)
-        // The still holds the bird whole in the poses it is the body of, with its own clock at rest.
-        pose.bird = BirdMotion(show: pose.cinchK < 0.02 ? 1 : 0, time: 0, listen: mode == .listening ? 1 : 0, work: mode == .working ? 1 : 0)
         return pose
     }
 }
@@ -307,27 +303,8 @@ final class CharacterMotion: @unchecked Sendable {
         pose.heat += ((state.busy ? 1 : 0) - pose.heat) * min(dt * 3, 1)
         pose.still = false
         pose.cinch = cinch?.frame(time)
-        let cinchGateBefore = pose.cinchGate
         pose.cinchGate += ((mode == .working ? 1 : 0) - pose.cinchGate) * min(dt * 3, 1)
-        // Only brightness changes after listening's 350 ms, so the cinch ring and motes finish fading by then.
-        if mode == .listening { pose.cinchGate = max(0, min(pose.cinchGate, cinchGateBefore - dt / CharacterBird.art.listenSettleS)) }
         let body = CharacterCinch.body(pose.cinchK)
-        // Glasswing is the body in idle, listening, working and hello; every other pose is the tesseract's, and the
-        // bird dissolves into it. Listening settles the tilt over its own 350 ms, and the bird's clock stops meanwhile.
-        var bird = pose.bird ?? BirdMotion()
-        let birdMode = mode == .idle || mode == .listening || mode == .working || mode == .greet
-        // A cinch still easing out is working-only, so it never holds the bird back once listening begins.
-        let birdTarget: Double = birdMode && (mode == .listening || pose.cinchK < 0.02) ? 1 : 0
-        let showBefore = bird.show
-        bird.show += (birdTarget - bird.show) * min(dt * 4, 1)
-        // The exponential return would leave about a quarter of an interrupted effect's rig after listening's 350 ms.
-        if mode == .listening, birdTarget == 1 {
-            bird.show = min(1, max(bird.show, showBefore + dt / CharacterBird.art.listenSettleS))
-        }
-        bird.listen = clamp01(bird.listen + (mode == .listening ? 1 : -1) * dt / CharacterBird.art.listenSettleS)
-        bird.work += ((mode == .working ? 1 : 0) - bird.work) * min(dt * 3, 1)
-        bird.time += dt * (1 - bird.listen)
-        pose.bird = bird
         let warp = CharacterWarp.pose(of: pose)
         let supernova = machine.variant == .supernova && mode == .fidget ? CharacterSupernova.eyes(et) : nil
         // A meteor fidget (CharacterMeteors): the hush slows the turn, the fireball turns the frame to follow it.
@@ -533,8 +510,6 @@ enum CharacterPainter {
             else if let meteor, meteor.wish > 0 { ty = meteor.wish * R * 0.07 }
         }
         context.opacity *= CharacterSky.dim(p)
-        // Glasswing's share of the body: the tesseract's light, glow, ring light and eyes give way to it (firstmatePainter.ts).
-        let show = p.bird?.show ?? 0, tess = 1 - show
         let poseCos = cos(rotation), poseSin = sin(rotation)
         func posed(_ x: Double, _ y: Double) -> (x: Double, y: Double) {
             let dx = (x - c) * sx, dy = (y - c) * sy
@@ -542,27 +517,13 @@ enum CharacterPainter {
         }
 
         // The ambient glow, breathing while listening.
-        let glowRaw = haloBoost * cur.glow * (warp?.glow ?? 1) * (nova?.glow ?? 1)
+        let glowA = haloBoost * cur.glow * (warp?.glow ?? 1) * (nova?.glow ?? 1)
             // The hush sinks the glow; a meteor's light on the frame lifts it.
             * (1 - 0.7 * meteorHush) * (1 + 3 * meteorLit) * (0.1 + heat * 0.16 + cur.breath * 0.6 * (0.5 + 0.5 * sin(now / 650))) + replyGlow * 0.18
             + (p.calm.map { $0.light(ring: 0) * 0.25 * cur.flat } ?? 0)
             + cinchKz * 0.08 * (0.4 + 0.6 * cinchFlight.arrival) + cinchLift * 0.3
-        let glowA = glowRaw * (1 - 0.85 * show)
         context.fill(Path(CGRect(x: 0, y: 0, width: s, height: s)), with: .radialGradient(
             PenGradient(colors: [bright.color(glowA), bright.color(0)]), center: CGPoint(x: c, y: c), startRadius: 0, endRadius: s / 2))
-
-        // Glasswing, the body of the idle, listening, working and hello poses. Heat is the busy light and tints the rim
-        // in any pose; only working lifts the wing. The bird has no eyes: they open only as it dissolves into a pose that has them.
-        if let bird = p.bird, bird.show > 0.003 {
-            let lightBg = (bg.r + bg.g + bg.b) / 3 > 128
-            let warm = hot.mix(lightBg ? RGB(0, 0, 0) : RGB(255, 255, 255), lightBg ? 0.3 : 0.28)
-            let pose = CharacterBird.pose(time: bird.time, listen: bird.listen, work: bird.work,
-                                          hello: p.mode == .greet ? et * CharacterBird.art.helloS : nil,
-                                          lit: min(1, (p.calm?.light(ring: 0) ?? 0) / CharacterCalm.breathMax),
-                                          gaze: (p.eyeX, p.eyeY), clock: now / 1000, flick: p.flicker)
-            CharacterBirdPainter.paint(context, cx: c, cy: c, size: s, pose: pose, ink: lightBg ? RGB(34, 71, 97) : RGB(255, 255, 255),
-                                       warm: warm, light: lightBg, heat: heat, alpha: bird.show, clock: now / 1000)
-        }
 
         // Rotate xw and yz, then project 4D to 3D to 2D.
         let ca = cos(p.a + spin), sa = sin(p.a + spin), cb = cos(p.b + pitch), sb = sin(p.b + pitch)
@@ -654,13 +615,13 @@ enum CharacterPainter {
             if meteorVariant != nil { alpha *= meteorWire * (1 - max(stormProgress[p0], stormProgress[q0]) * 0.97) }
             // The cinch dims the outer cell and lifts every wire at its end.
             if P.w > 0 && Q.w > 0 { alpha *= cinchBody.outer }
-            alpha *= (1 + 0.5 * cinchLift) * (1 + 0.5 * squeeze) * tess
+            alpha *= (1 + 0.5 * cinchLift) * (1 + 0.5 * squeeze)
             if alpha < 0.02 { continue }
             let m = max(clamp01(0.5 + (P.w + Q.w) * 0.35), f * 0.9, squeeze)
             cache.prims.edgeSkip[i] = false
             cache.prims.edgeMix[i] = max(m, 0.6 * meteorLit)
             cache.prims.edgeAlpha[i] = min(1, alpha * (0.85 + 0.15 * m) * (1 + 0.9 * p.flicker * CharacterFlicker.wire(i, now)))
-            cache.prims.edgeCore[i] = tess * max(neon > 0.02 && m > 0.5 ? min(1, alpha) * neon * 0.85 : 0, min(1, p.flicker * CharacterFlicker.wire(i, now) * 0.7),
+            cache.prims.edgeCore[i] = max(neon > 0.02 && m > 0.5 ? min(1, alpha) * neon * 0.85 : 0, min(1, p.flicker * CharacterFlicker.wire(i, now) * 0.7),
                                           // A supernova's falling frame runs white-hot as it is squeezed.
                                           squeeze > 0.02 ? min(1, alpha) * 0.7 * squeeze : 0)
         }
@@ -671,8 +632,8 @@ enum CharacterPainter {
             let m = max(clamp01(0.5 + P.w * 0.6), f)
             cache.prims.dotMix[i] = m
             cache.prims.dotR[i] = (2.1 + 0.7 * m) * pulseK * (s / 280) * cache.sky[i].scale
-            cache.prims.dotAlpha[i] = min(1, max(0.65, min(1, 0.6 + (P.depth - 0.9) * 0.5)) * boost) * fade * (1 + 0.4 * cinchLift) * tess
-            cache.prims.dotCore[i] = max(heat > 0.02 && m > 0.4 && fade > 0.5 ? heat * fade : 0, cache.sky[i].white) * tess
+            cache.prims.dotAlpha[i] = min(1, max(0.65, min(1, 0.6 + (P.depth - 0.9) * 0.5)) * boost) * fade * (1 + 0.4 * cinchLift)
+            cache.prims.dotCore[i] = max(heat > 0.02 && m > 0.4 && fade > 0.5 ? heat * fade : 0, cache.sky[i].white)
         }
 
         if let frame = p.cinch {
@@ -680,7 +641,7 @@ enum CharacterPainter {
                                      dim: dimUse, bright: bright, boost: boost, in: &context)
         }
         // The halo: every hot primitive in one tint, accumulated, blurred once and laid under the wires.
-        let halo = min(1.6, neon * haloBoost) * tess
+        let halo = min(1.6, neon * haloBoost)
         if halo > 0.02 {
             let tint = hot.mix(RGB(255, 236, 200), 0.3)
             context.blurredLayer(bounds: CGRect(x: 0, y: 0, width: s, height: s), radius: 7 * halo * (s / 280), opacity: min(1, 0.9 * halo)) { mask in
@@ -704,13 +665,13 @@ enum CharacterPainter {
             }
         }
 
-        if let calm = p.calm, f > 0.01, show < 0.99 {
+        if let calm = p.calm, f > 0.01 {
             // The slow breath lights the rings: a soft wide stroke under a bright thin one. On a light background a
             // white core would vanish, so the rings take the accent there.
             let lightBg = (bg.r + bg.g + bg.b) / 3 > 128
             let wide = lightBg ? acc : bright, core = lightBg ? acc : bright.mix(RGB(255, 248, 235), 0.8)
             for (index, ring) in rings.prefix(2).enumerated() {
-                let L = min(1, calm.light(ring: index)) * f * tess
+                let L = min(1, calm.light(ring: index)) * f
                 if L < 0.02 { continue }
                 let path = Path { path in
                     for (k, v) in ring.enumerated() {
@@ -745,9 +706,9 @@ enum CharacterPainter {
             return (side, CharacterSky.eye(side, base: CGPoint(x: base.x, y: base.y), pose: p, c: c, r: R))
         }.sorted { $0.1.z < $1.1.z }
         let bodyOpacity = context.opacity
-        for (side, eye) in eyes where show < 0.99 {
+        for (side, eye) in eyes {
             let e = eye.point
-            context.opacity = bodyOpacity * eye.alpha * tess
+            context.opacity = bodyOpacity * eye.alpha
             let lid = max(p.lid, side == 1 ? p.wink : 0)
             let open = (1 - lid) * cur.eyeScale
             let rw = R * 0.085 * cur.eyeScale * eye.depth * novaWide

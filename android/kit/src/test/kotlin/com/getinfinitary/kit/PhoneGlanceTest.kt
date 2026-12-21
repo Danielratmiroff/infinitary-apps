@@ -184,54 +184,6 @@ class PhoneGlanceTest {
         assertNull(PhoneGlance.decode("not a record".encodeToByteArray()))
     }
 
-    // The crew's banked waits ride optional fields: a record written before them reads as none, so the widget draws no wait
-    // mark rather than inventing one, and the task's waits are counted by their posture's reason.
-    @Test fun theRecordCountsBankedWaitsAndAnOlderRecordHasNone() {
-        val old = """{"v":1,"at":1,"waiting":0,"working":2,"open":0,"cards":[],"tasks":[]}"""
-        val read = PhoneGlance.decode(old.encodeToByteArray())!!
-        assertNull(read.checks); assertNull(read.jobs)
-        val record = PhoneGlance.make(mac, 1.0, 0, 2, 0, emptyList(), emptyList(), null, checks = 3, jobs = 1)
-        assertEquals(record, PhoneGlance.decode(PhoneGlance.encode(record)))
-        // The fixture's board banks one task on checks, one on its batch's gate (no ring) and one on a local job.
-        val counted = PhoneGlance.of(mac, board, cards, at = 1.0, colors = null)
-        assertEquals(1, counted.checks); assertEquals(1, counted.jobs)
-    }
-
-    // A push from a computer with rings carries its counts into the push slot's record, so a withdrawal never replaces the
-    // app's rings with none; one from an older computer carries none.
-    @Test fun aPushedGlanceCarriesTheRingCountsOnlyWhenTheComputerSendsThem() {
-        val json = kotlinx.serialization.json.Json
-        fun pushed(extra: String) = PhoneGlance.Pushed.read(
-            json.parseToJsonElement("""{"at":5,"waiting":0,"working":3,"open":0,"cards":[],"tasks":[]$extra}"""),
-        )!!
-        val withRings = pushed(""","checks":2,"jobs":1""").record(mac)
-        assertEquals(2, withRings.checks); assertEquals(1, withRings.jobs)
-        val older = pushed("").record(mac)
-        assertNull(older.checks); assertNull(older.jobs)
-    }
-
-    // Review of the Glasswing widget: the six marks are partitioned once, whatever the counts a record holds.
-    @Test fun theWidgetsSixMarksAreBoundedAndNeverCountAJobTwice() {
-        assertEquals(Triple(2, 1, 1), PhoneGlance.marks(3, 1, 1))
-        assertEquals(Triple(0, 0, 1), PhoneGlance.marks(1, 0, 1))
-        assertEquals(Triple(6, 0, 0), PhoneGlance.marks(9, 4, 2))
-        assertEquals(Triple(0, 6, 0), PhoneGlance.marks(2, 9, 5))
-        // Every working task is a job, so no ordinary dot is left and the checks fill the six slots.
-        assertEquals(Triple(0, 6, 0), PhoneGlance.marks(Int.MAX_VALUE, Int.MAX_VALUE, Int.MAX_VALUE))
-        assertEquals(Triple(6, 0, 0), PhoneGlance.marks(Int.MAX_VALUE, Int.MAX_VALUE, 0))
-        // Subtracting before flooring wraps to six false dots here.
-        assertEquals(Triple(0, 2, 1), PhoneGlance.marks(Int.MIN_VALUE, 2, 1))
-        assertEquals(Triple(4, 0, 0), PhoneGlance.marks(4, -3, -2))
-    }
-
-    // A newer push with counts replaces the app's record whole, rings included.
-    @Test fun aNewerPushedRecordKeepsItsRingCounts() {
-        val app = glance(mac, at = 100.0)
-        val newer = glance(mac, at = 200.0, waiting = 3).copy(checks = 2, jobs = 1)
-        val drawn = PhoneGlance.shown(app, newer)!!
-        assertEquals(2, drawn.checks); assertEquals(1, drawn.jobs)
-    }
-
     // The plan's two slots: the app's names the computer shown; a push record counts only for that computer and only when
     // newer, and it never changes the theme.
     @Test fun theWidgetDrawsTheNewerSlotForTheComputerShown() {

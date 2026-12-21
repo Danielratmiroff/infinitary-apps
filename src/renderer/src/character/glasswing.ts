@@ -4,8 +4,7 @@
 // art, no eyes, no feet and no fill on the main bird: a dotted outline, a sparse mesh, an open
 // crescent wing and a wake of separate flecks and small curved wisps.
 //
-// The phones read the same geometry from the generated scene data (scripts/generate-phone-scene.ts)
-// and draw the same rules natively, so every number a painter needs is exported from here.
+// Every number a painter needs is exported from here.
 
 import { filamentWaver } from "./flicker";
 import {
