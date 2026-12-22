@@ -560,7 +560,7 @@ export function paintGlasswing(
   if (cube && play) {
     const cubeInk = mixRgb(colors.accent, colors.warm, clamp(heat));
     const eyes = colors.light ? [24, 57, 83] : [255, 248, 235];
-    paintFoldCube(ctx, cube, fold, play.t, cubeInk, eyes, z);
+    paintFoldCube(ctx, cube, fold, cubeInk, eyes, z);
   }
   if (play?.variant === "catchstar") paintFallingStar(ctx, play, star, colors.light);
   ctx.restore();

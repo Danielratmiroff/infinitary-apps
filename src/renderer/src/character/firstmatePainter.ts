@@ -111,7 +111,7 @@ import {
   warpPose,
 } from "./warp";
 
-// The Firstmate: Glasswing (./glasswing) in idle, listening, working and greet,
+// The Firstmate: Glasswing (./glasswing) in idle, listening, working, greet and its own tricks,
 // dissolving into the effects rig below for every other effect: a 4D tesseract
 // projection of lines and dots with a pair of
 // soft-light eyes in the inner cell - the captain-approved character design
@@ -987,8 +987,8 @@ export function drawFrame(
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
 
-  // Glasswing, the body of the idle, listening, working and hello poses (./glasswing). Heat is the
-  // machine's busy light and tints the rim in any pose; only working lifts the wing.
+  // Glasswing, the body of the idle, listening, working and hello poses and of its tricks
+  // (./glasswing). Heat is the machine's busy light and tints the rim in any pose.
   if (bird.show > 0.003) {
     const warm = fmMixRgb(hotRgb, lightBg ? [0, 0, 0] : [255, 255, 255], lightBg ? 0.3 : 0.28);
     const calmLit = reduced ? 0 : Math.min(1, ringLight(sim.calm, 0) / CALM.breathMax);

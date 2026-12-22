@@ -185,6 +185,14 @@ export function foldCube(t: number): CubePoint[] {
   });
 }
 
+/** The vertices part-way: each leaves its place on the bird for the cube as `fold` goes 0 to 1. */
+export function foldVertices(cube: readonly CubePoint[], fold: number): CubePoint[] {
+  return cube.map(([x, y, depth], i) => {
+    const [px, py] = FOLD_PILOTS[i] as Pt;
+    return [mix(px, x, fold), mix(py, y, fold), depth];
+  });
+}
+
 /**
  * The tesseract the fold gathers into: its 32 links, 16 vertices and two eyes. `fold` is how far
  * the gathering has come, `z` pixels per art unit.
@@ -193,25 +201,25 @@ export function paintFoldCube(
   ctx: CanvasRenderingContext2D,
   cube: readonly CubePoint[],
   fold: number,
-  t: number,
   ink: readonly number[],
   eyes: readonly number[],
   z: number,
 ): void {
   const fade = smooth(0.15, 0.83, fold);
+  const points = foldVertices(cube, fold);
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineWidth = Math.max(3, 0.8 / z);
   for (const [i, j] of CUBE_E) {
-    const a = cube[i] as CubePoint;
-    const b = cube[j] as CubePoint;
+    const a = points[i] as CubePoint;
+    const b = points[j] as CubePoint;
     ctx.strokeStyle = rgb(ink, fade * (0.19 + (0.38 * (a[2] + b[2])) / 2));
     ctx.beginPath();
     ctx.moveTo(a[0], a[1]);
     ctx.lineTo(b[0], b[1]);
     ctx.stroke();
   }
-  for (const [x, y, d] of cube) {
+  for (const [x, y, d] of points) {
     const r = Math.max(1.3 / z, 7 + d * 2);
     const a = fade * (0.46 + 0.47 * d);
     haze(ctx, x, y, r * 3.4, ink, a * 0.22);
@@ -226,8 +234,7 @@ export function paintFoldCube(
     const y = 219;
     haze(ctx, x, y, 46, ink, 0.8 * open);
     const eye = new Path2D();
-    // One blink as the tesseract lets go.
-    eye.ellipse(x, y, 12, 16 * (1 - 0.88 * bell(4.32, 4.52, t)), 0, 0, Math.PI * 2);
+    eye.ellipse(x, y, 12, 16, 0, 0, Math.PI * 2);
     ctx.fillStyle = rgb(eyes, open);
     ctx.fill(eye);
   }

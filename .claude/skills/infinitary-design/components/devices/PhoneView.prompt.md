@@ -210,7 +210,7 @@ While the sheet is open, or Browse crew selects a crewmate, every crewmate of an
 Shift-Command-C, Browse crew, starts browsing, drawing an accent outline around its viewport; arrow keys pan it, Tab selects and reveals a crewmate, and Space opens that crewmate's summary.
 The selected crewmate has an accent outline and a selected accessibility value; Escape, editing, a preview or leaving Home ends browsing.
 The native character moves as the Mac's does: idle drifts slowly with eyes that blink and wander, listening holds two hexagons still in the app icon's pose while their light breathes slowly, and working speeds up with the ember, shimmer and halo.
-It greets once when the app opens or joins a computer, plays the Mac's full reaction and fidget repertoire, and holds a reply reaction until the real conversational turn finishes.
+It greets once when the app opens or joins a computer, plays the Mac's full reaction repertoire and every fidget but Glasswing's three tricks, and holds a reply reaction until the real conversational turn finishes.
 Animation follows permitted display callbacks, requesting up to 120 frames a second, without claiming that a device delivers that rate.
 Every state stops its clock off-screen or in the background and shows a settled still pose under Reduce Motion.
 The join stage uses idle; the empty stage shows working only from the Mac's published conversation busy snapshot or numbered busy event, and returns to idle when that turn finishes.

@@ -3,8 +3,9 @@ import {
   BIRD_TRICK_MS,
   type BirdTrick,
   fallingStar,
+  type CubePoint,
   foldCube,
-  NO_TRICK,
+  foldVertices,
   ribbonBird,
   trickPose,
 } from "./glasswingTricks";
@@ -24,6 +25,15 @@ describe("Glasswing tricks", () => {
     expect(at("fold", 1.2).fold).toBeLessThan(1);
     expect(at("fold", 3.8).fold).toBeLessThan(1);
     expect(at("fold", 4.8).fold).toBe(0);
+  });
+
+  // The approved player moves each vertex from its place on the bird to the cube as the fold gathers.
+  it("moves a vertex from its place on the bird towards the cube as the fold gathers", () => {
+    const cube: CubePoint[] = [[426, 266, 1]];
+    // The first vertex starts on the outline at (326,166).
+    expect(foldVertices(cube, 0)).toEqual([[326, 166, 1]]);
+    expect(foldVertices(cube, 0.5)).toEqual([[376, 216, 1]]);
+    expect(foldVertices(cube, 1)).toEqual([[426, 266, 1]]);
   });
 
   it("brings the falling star to the raised tip at 1.42 s", () => {
@@ -47,7 +57,7 @@ describe("Glasswing tricks", () => {
   ] as const)("leaves the %s trick's pose at rest when it ends", (variant, end) => {
     const pose = at(variant, end);
     for (const key of ["fold", "travel", "star", "wing", "ty", "theta"] as const)
-      expect(pose[key], key).toBeCloseTo(NO_TRICK[key], 6);
+      expect(pose[key], key).toBeCloseTo(0, 6);
     expect(pose.scale).toBe(1);
   });
 });
