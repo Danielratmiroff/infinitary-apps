@@ -59,6 +59,7 @@ import {
 import { FLICKER_TUNING, filamentWaver, flickerEnvelope } from "./flicker";
 import { drawGalaxyUnder, GALAXY, placeGalaxyVertices } from "./galaxy";
 import { birdPose, LISTEN_SETTLE_S, paintGlasswing } from "./glasswing";
+import { BIRD_TRICK_MS, isBirdTrick, type TrickPlay } from "./glasswingTricks";
 import {
   compositeNeonHalo,
   ensureGlowBuffers,
@@ -100,6 +101,7 @@ import {
   supernovaEyes,
 } from "./supernova";
 import { FM_STATES, type StateTargets } from "./targets";
+import { tesseract } from "./tesseract";
 import {
   drawWarpSphere,
   isWarp,
@@ -253,21 +255,6 @@ function fmMixRgb(a: Rgb, b: Rgb, t: number): Rgb {
 
 function fmRgbaOf(c: Rgb, alpha: number): string {
   return `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${alpha})`;
-}
-
-function tesseract(): { v: number[][]; e: [number, number][] } {
-  const v: number[][] = [];
-  for (let i = 0; i < 16; i++)
-    v.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1]);
-  const e: [number, number][] = [];
-  for (let i = 0; i < 16; i++) {
-    for (let j = i + 1; j < 16; j++) {
-      let d = 0;
-      for (let k = 0; k < 4; k++) if (v[i]?.[k] !== v[j]?.[k]) d++;
-      if (d === 1) e.push([i, j]);
-    }
-  }
-  return { v, e };
 }
 
 const { v: FM_V, e: FM_E } = tesseract();
@@ -441,7 +428,14 @@ export type Sim = {
 };
 
 /** The bird's eased postures; the tesseract's effects take over by dissolving it (`show`). */
-export type BirdMotion = { show: number; time: number; listen: number; work: number };
+export type BirdMotion = {
+  show: number;
+  time: number;
+  listen: number;
+  work: number;
+  /** The idle trick on screen (./glasswingTricks), kept past an interruption while it fades. */
+  trick: TrickPlay | null;
+};
 
 /** Each vertex's winding rank, inner square first: the order the storm's points come home in (./meteors). */
 export const FM_WINDING_RANK: readonly number[] = BH_RANK;
@@ -498,7 +492,7 @@ export function createSim(
     stormHome: new Float64Array(32),
     meteorFollow: 0,
     calm: createCalmLights(),
-    bird: { show: 1, time: 0, listen: 0, work: 0 },
+    bird: { show: 1, time: 0, listen: 0, work: 0, trick: null },
   };
 }
 
@@ -763,15 +757,25 @@ export function drawFrame(
   const cinchKz = clamp01(cinchK);
   const cinchLift = cinchF ? cinchF.lift * sim.cinchGate : 0;
   const cinchFlight = cinchF && !reduced ? cinchMotes(cinchF) : { motes: [], arrival: 0 };
-  // Glasswing is the body in idle, listening, working and hello. Every other pose and effect is
-  // the tesseract's own, and the bird dissolves into it (and back) rather than being redrawn per effect.
+  // Glasswing is the body in idle, listening, working, hello and its own tricks. Every other pose and
+  // effect is the tesseract's own, and the bird dissolves into it (and back) rather than being redrawn per effect.
   const bird = sim.bird;
+  const trick = isBirdTrick(fv) ? fv : null;
+  if (reduced) bird.trick = null;
+  else if (trick) bird.trick = { variant: trick, t: (et * BIRD_TRICK_MS[trick]) / 1000, k: 1 };
+  else if (bird.trick) {
+    // Cut short, the trick fades where it stands, and listening has it gone by its 350 ms.
+    const k = bird.trick.k - (state === "listening" ? listenStep : dt * 4);
+    // The frame steps add up to the deadline only to within rounding.
+    bird.trick = k > 1e-6 ? { ...bird.trick, k } : null;
+  }
   const birdTarget =
-    (state === "idle" || state === "listening" || state === "working" || state === "greet") &&
-    // Only working unfolds the crystal (crystalTarget), so a raw flag outside working never hides the bird.
-    crystalTarget === 0 &&
-    // A cinch still easing out must not hold the bird back once listening begins: the cinch is working-only.
-    (state === "listening" || cinchK < 0.02)
+    trick ||
+    ((state === "idle" || state === "listening" || state === "working" || state === "greet") &&
+      // Only working unfolds the crystal (crystalTarget), so a raw flag outside working never hides the bird.
+      crystalTarget === 0 &&
+      // A cinch still easing out must not hold the bird back once listening begins: the cinch is working-only.
+      (state === "listening" || cinchK < 0.02))
       ? 1
       : 0;
   const showBefore = bird.show;
@@ -1002,8 +1006,9 @@ export function drawFrame(
         gaze: reduced ? { x: 0, y: 0 } : sim.eye,
         clock: reduced ? 0 : tSec,
         flick,
+        trick: bird.trick,
       }),
-      { ink: lightBg ? [34, 71, 97] : [255, 255, 255], warm, light: lightBg },
+      { ink: lightBg ? [34, 71, 97] : [255, 255, 255], warm, light: lightBg, accent: accRgb },
       heat,
       bird.show * algDim,
       reduced ? 0 : tSec,

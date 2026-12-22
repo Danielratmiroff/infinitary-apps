@@ -13,8 +13,27 @@ import {
   THREADS as THREAD_DATA,
   WISP_STARTS,
 } from "./glasswingData";
+import {
+  bell,
+  type CubePoint,
+  dot,
+  FOLD_PILOTS,
+  foldCube,
+  glint,
+  haze,
+  type Pt,
+  paintFallingStar,
+  paintFoldCube,
+  paintRibbon,
+  ribbonBird,
+  smooth,
+  type TrickPlay,
+  type TrickPose,
+  trickPose,
+} from "./glasswingTricks";
 
-type Pt = [number, number];
+// The geometry test reads the easing it expects the poses to follow from here.
+export { bell };
 
 /** Where the body sits in the art, and the body's radius there: the stage maps these to 50 of its 300 units. */
 export const GLASSWING = {
@@ -36,12 +55,6 @@ export const GLASSWING_UNIT = GLASSWING.stageRadius / GLASSWING.radius;
 const dist = (a: Pt, b: Pt): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const clamp = (n: number, a = 0, b = 1): number => Math.max(a, Math.min(b, n));
 const mixN = (a: number, b: number, t: number): number => a + (b - a) * t;
-const smooth = (a: number, b: number, t: number): number => {
-  const x = clamp((t - a) / (b - a));
-  return x * x * (3 - 2 * x);
-};
-export const bell = (a: number, b: number, t: number): number =>
-  Math.sin(Math.PI * clamp((t - a) / (b - a))) ** 2;
 
 function pairs(flat: readonly number[], n: number): number[][] {
   const out: number[][] = [];
@@ -117,12 +130,33 @@ export const THREADS: ReadonlyArray<readonly [number, number]> = pairs(THREAD_DA
   number,
 ][];
 
-/** A bead of the dotted outline: x, y, radius, brightness band 0..5, and its index along the contour. */
-export type Bead = readonly [x: number, y: number, r: number, band: number, j: number];
+/** A bead of the dotted outline: x, y, radius, brightness band 0..5, its index along the contour, and the fold's vertex that gathers it. */
+export type Bead = readonly [
+  x: number,
+  y: number,
+  r: number,
+  band: number,
+  j: number,
+  pilot: number,
+];
 /** A mesh point's fan to a contour: star index, border, contour index and how far along it reaches. */
 type Facet = readonly [star: number, border: number, j: number, reach: number];
 /** A wake mote: x, y, phase, radius, run length (1 fleck, more a wisp), brightness group, rank. */
 type Mote = readonly [x: number, y: number, b: number, r: number, n: number, g: number, u: number];
+
+function nearestIndex(p: Pt, P: readonly Pt[]): number {
+  let chosen = 0;
+  let best = Number.POSITIVE_INFINITY;
+  for (let j = 0; j < P.length; j++) {
+    const v = P[j] as Pt;
+    const t = (p[0] - v[0]) ** 2 + (p[1] - v[1]) ** 2;
+    if (t < best) {
+      best = t;
+      chosen = j;
+    }
+  }
+  return chosen;
+}
 
 const rand = rng(GLASSWING.seed);
 const normal = (): number => rand() + rand() + rand() + rand() - 2;
@@ -136,24 +170,17 @@ export const BEADS: Bead[][] = BORDERS.map((P) => {
     const u = normal();
     const v = normal();
     const margin = k < 0.58 ? 1.51 : k < 0.85 ? 2.53 : 6.4;
-    a.push([x + u * margin, y + v * margin, 0.47 + rand() * 0.72, Math.floor(rand() * 6), j]);
+    a.push([
+      x + u * margin,
+      y + v * margin,
+      0.47 + rand() * 0.72,
+      Math.floor(rand() * 6),
+      j,
+      nearestIndex(P[j] as Pt, FOLD_PILOTS),
+    ]);
   }
   return a;
 });
-
-function nearestIndex(p: Pt, P: Pt[]): number {
-  let chosen = 0;
-  let best = Number.POSITIVE_INFINITY;
-  for (let j = 0; j < P.length; j++) {
-    const v = P[j] as Pt;
-    const t = (p[0] - v[0]) ** 2 + (p[1] - v[1]) ** 2;
-    if (t < best) {
-      best = t;
-      chosen = j;
-    }
-  }
-  return chosen;
-}
 
 const FACETS: Facet[] = (() => {
   const out: Facet[] = [];
@@ -221,6 +248,9 @@ export type BirdPose = {
   work: number;
   /** The token flicker's strength, 0..1+: the mesh threads and beads waver white-hot on their own phases. */
   flick: number;
+  /** The idle trick being played (./glasswingTricks), and its share of the pose above. */
+  play: TrickPlay | null;
+  trick: TrickPose;
 };
 
 export const LISTEN_SETTLE_S = 0.35;
@@ -239,6 +269,7 @@ export function birdPose(i: {
   gaze: { x: number; y: number };
   clock: number;
   flick?: number;
+  trick?: TrickPlay | null;
 }): BirdPose {
   const { listen: L, hello, clock: t } = i;
   // Work motion ends by the listening deadline: whatever of the working posture is left fades
@@ -263,7 +294,20 @@ export function birdPose(i: {
     wing += jump * 1.26 - 0.26 * bow;
     sy -= 0.07 * bow;
   }
-  return { time: i.time, wing, ty, theta, sy, lit: i.lit, work: W, flick: i.flick ?? 0 };
+  const play = i.trick ?? null;
+  const trick = trickPose(play, wing);
+  return {
+    time: i.time,
+    wing: wing + trick.wing,
+    ty: ty + trick.ty,
+    theta: theta + trick.theta,
+    sy,
+    lit: i.lit,
+    work: W,
+    flick: i.flick ?? 0,
+    play,
+    trick,
+  };
 }
 
 export type BirdColors = {
@@ -271,6 +315,8 @@ export type BirdColors = {
   ink: readonly number[];
   warm: readonly number[];
   light: boolean;
+  /** The theme's wire accent: the ink of the tesseract the fold gathers into. */
+  accent: readonly number[];
 };
 
 const rgb = (c: readonly number[], a = 1): string =>
@@ -283,47 +329,6 @@ function birdInk(c: BirdColors, heat: number): number[] {
   return mixRgb(c.ink, c.warm, clamp(heat));
 }
 
-function dot(d: Path2D, x: number, y: number, r: number): void {
-  d.moveTo(x + r, y);
-  d.arc(x, y, r, 0, Math.PI * 2);
-}
-
-function haze(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  r: number,
-  c: readonly number[],
-  a: number,
-): void {
-  if (a <= 0) return;
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, rgb(c, a));
-  g.addColorStop(1, rgb(c, 0));
-  ctx.fillStyle = g;
-  ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
-}
-
-function star(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  r: number,
-  c: readonly number[],
-  a: number,
-): void {
-  haze(ctx, x, y, r * 2.6, c, 0.63 * a);
-  const d = new Path2D();
-  for (let i = 0; i < 8; i++) {
-    const b = (Math.PI * i) / 4;
-    const l = i % 2 ? r * 0.23 : r;
-    d.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l);
-  }
-  d.closePath();
-  ctx.fillStyle = rgb(c, a);
-  ctx.fill(d);
-}
-
 /**
  * The bird's body in art units: the mesh clipped to the outline, the dotted outline and the lights
  * that travel it while working. `z` is pixels per art unit, which thins the scatter at small sizes.
@@ -334,8 +339,12 @@ function paintBird(
   ink: readonly number[],
   z: number,
   clock: number,
+  cube: readonly CubePoint[] | null,
 ): void {
   const sw = pose.wing;
+  const { fold } = pose.trick;
+  // The mesh and outline give way first; the beads stay until they have reached the vertices.
+  const dissolve = 1 - smooth(0.02, 0.84, fold);
   const t = pose.time;
   const compact = z < 0.46;
   const ring: Pt[][] = [SHELL, sw ? HOLE.map(([x, y]) => wingPoint(x, y, sw)) : HOLE];
@@ -370,7 +379,7 @@ function paintBird(
   ctx.lineWidth = width;
   for (const [g, m] of meshes.entries()) {
     const h = hotInk(g);
-    ctx.strokeStyle = rgb(h.ink, Math.min(1, 0.235 * h.boost));
+    ctx.strokeStyle = rgb(h.ink, Math.min(1, 0.235 * h.boost) * dissolve);
     ctx.stroke(m);
   }
   if (z > 0.27) {
@@ -386,7 +395,7 @@ function paintBird(
         }
       }
     }
-    ctx.strokeStyle = rgb(ink, 0.116);
+    ctx.strokeStyle = rgb(ink, 0.116 * dissolve);
     ctx.lineWidth = width * 0.87;
     ctx.stroke(fan);
   }
@@ -398,11 +407,11 @@ function paintBird(
     dot(byLight[j] as Path2D, p[0], p[1], Math.max(r * 0.95, 0.57 / z));
   }
   byLight.forEach((d, i) => {
-    ctx.fillStyle = rgb(ink, 0.5 + 0.18 * i);
+    ctx.fillStyle = rgb(ink, (0.5 + 0.18 * i) * dissolve);
     ctx.fill(d);
   });
   ctx.restore();
-  ctx.strokeStyle = rgb(ink, 0.4 + 0.23 * clamp((0.9 - z) * 2));
+  ctx.strokeStyle = rgb(ink, (0.4 + 0.23 * clamp((0.9 - z) * 2)) * dissolve);
   ctx.lineWidth = Math.max(0.68, 0.46 / z);
   ctx.stroke(mask);
 
@@ -417,6 +426,16 @@ function paintBird(
       const b = bead[4] * 0.895 + i;
       x += (Math.sin(b + t * 1.5) - Math.sin(b)) * 0.61;
       y += (Math.cos(b + t * 2) - Math.cos(b)) * 0.69;
+      if (cube) {
+        const to = cube[bead[5]] as CubePoint;
+        const from = FOLD_PILOTS[bead[5]] as Pt;
+        const u = smooth(0, 0.91, fold);
+        // The sine turns each cluster as it travels, so the outline streams rather than slides.
+        const swirl = Math.sin(Math.PI * u);
+        const gx = mixN(x, to[0], u) + swirl * (y - from[1]) * 0.27;
+        y = mixN(y, to[1], u) - swirl * (gx - from[0]) * 0.23;
+        x = gx;
+      }
       dot(
         bands[bead[3]] as Path2D,
         x,
@@ -427,7 +446,11 @@ function paintBird(
   }
   bands.forEach((d, i) => {
     const h = hotInk(3 + i);
-    ctx.fillStyle = rgb(h.ink, Math.min(1, (0.49 + 0.094 * i) * (1 + 0.12 * pose.lit) * h.boost));
+    ctx.fillStyle = rgb(
+      h.ink,
+      Math.min(1, (0.49 + 0.094 * i) * (1 + 0.12 * pose.lit) * h.boost) *
+        (1 - smooth(0.38, 0.93, fold)),
+    );
     ctx.fill(d);
   });
 
@@ -436,7 +459,7 @@ function paintBird(
       const j = Math.floor(((((i / 7 + clock * 0.18) % 1) + 1) % 1) * SHELL.length);
       const [x, y] = SHELL[j] as Pt;
       haze(ctx, x, y, 27, ink, 0.5 * pose.work);
-      star(ctx, x, y, 5, mixRgb(ink, [255, 244, 216], 0.55), pose.work);
+      glint(ctx, x, y, 5, mixRgb(ink, [255, 244, 216], 0.55), pose.work);
     }
   }
 }
@@ -451,7 +474,9 @@ function paintWake(
   ink: readonly number[],
   z: number,
   edge: number,
+  strength: number,
 ): void {
+  if (strength <= 0.003) return;
   const paths = [0, 1, 2, 3].map(() => new Path2D());
   for (const [x, y, b, r, n, g, u] of CLOUD) {
     if (z < 0.4 && u > 0.58) continue;
@@ -478,7 +503,7 @@ function paintWake(
     }
   }
   paths.forEach((d, i) => {
-    ctx.fillStyle = rgb(ink, [0.53, 0.61, 0.72, 0.82][i] as number);
+    ctx.fillStyle = rgb(ink, ([0.53, 0.61, 0.72, 0.82][i] as number) * strength);
     ctx.fill(d);
   });
 }
@@ -511,14 +536,32 @@ export function paintGlasswing(
   ctx.translate(cx, cy);
   ctx.scale(z, z);
   ctx.translate(-GLASSWING.center[0], -GLASSWING.center[1]);
-  paintWake(ctx, pose.time, ink, z, GLASSWING.center[0] - cx / z);
-  ctx.translate(GLASSWING.center[0], GLASSWING.center[1] + pose.ty);
-  ctx.rotate(pose.theta);
-  ctx.scale(1, pose.sy);
+  const { fold, travel, phase, star, scale } = pose.trick;
+  const play = pose.play;
+  paintWake(ctx, pose.time, ink, z, GLASSWING.center[0] - cx / z, (1 - fold) * (1 - travel));
+  let at: Pt = GLASSWING.center;
+  if (play?.variant === "ribbon") {
+    paintRibbon(ctx, play, phase, ink, colors.light, z);
+    at = ribbonBird(travel, phase);
+  }
+  // The held tesseract stands square: the bird's drift and tilt leave it as it gathers.
+  const still = 1 - fold;
+  ctx.translate(at[0], at[1] + pose.ty * still);
+  ctx.rotate(pose.theta * still);
+  ctx.scale(scale, scale * mixN(pose.sy, 1, fold));
   ctx.translate(-GLASSWING.center[0], -GLASSWING.center[1]);
-  // Heat can stay on while listening, without replacing the independent breath.
-  const glow = 0.1 * pose.work + 0.08 * pose.lit + 0.05 * heat;
-  haze(ctx, 546, 211, 247, colors.light ? colors.warm : ink, glow);
-  paintBird(ctx, pose, ink, z, clock);
+  const cube = play?.variant === "fold" && fold > 0 ? foldCube(play.t) : null;
+  if (fold < 0.999) {
+    // Heat can stay on while listening, without replacing the independent breath.
+    const glow = 0.1 * pose.work + 0.08 * pose.lit + 0.05 * heat;
+    haze(ctx, 546, 211, 247, colors.light ? colors.warm : ink, glow * still);
+    paintBird(ctx, pose, ink, z * scale, clock, cube);
+  }
+  if (cube && play) {
+    const cubeInk = mixRgb(colors.accent, colors.warm, clamp(heat));
+    const eyes = colors.light ? [24, 57, 83] : [255, 248, 235];
+    paintFoldCube(ctx, cube, fold, play.t, cubeInk, eyes, z);
+  }
+  if (play?.variant === "catchstar") paintFallingStar(ctx, play, star, colors.light);
   ctx.restore();
 }

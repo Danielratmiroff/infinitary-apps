@@ -229,6 +229,10 @@ describe("FirstmateMachine fidget pool", () => {
       "shower",
       "storm",
       "fireball",
+      // Glasswing's tricks: the three accepted idle tricks of the particle bird (particle fold, star catch, ribbon flight).
+      "fold",
+      "catchstar",
+      "ribbon",
       "blackhole",
     ]);
     for (const sky of ["orion", "dipper", "saturn", "galaxy", "algol"] as const) {

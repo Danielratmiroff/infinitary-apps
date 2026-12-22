@@ -309,3 +309,42 @@ for (const [name, effects] of FROM_WORK) {
     expect(held.sim.bird.show).toBeGreaterThan(0.99);
   });
 }
+
+// The accepted Glasswing tricks: a fidget draws them on the bird, listening has an interrupted one gone by its
+// 350 ms, and reduced motion draws none.
+const folding: MachineSnapshot = { ...snap("fidget"), variant: "fold", emoteT: 0.5 };
+
+function foldThenListen(listenFrames: number, fold: MachineSnapshot = folding) {
+  vi.spyOn(Math, "random").mockImplementation(seeded(8768));
+  const canvas = document.createElement("canvas");
+  canvas.style.setProperty("--accent", "#7fdcff");
+  canvas.style.setProperty("--bg-0", "#05070d");
+  document.body.append(canvas);
+  const sim = createSim(SIZE, canvas, 0, 0);
+  sim.last = 0;
+  sim.lastReal = 0;
+  const pointer = resolvePointerSetup(false);
+  let frame = 0;
+  const draw = (s: MachineSnapshot) => {
+    frame++;
+    const t = frame * FRAME_MS;
+    drawFrame(sim, canvas, t, t, s, 0, 0, pointer);
+  };
+  for (let i = 0; i < 120; i++) draw(fold);
+  const held = sim.bird.trick;
+  for (let i = 0; i < listenFrames; i++) draw(snap("listening"));
+  return { sim, held };
+}
+
+test("an interrupted trick fades out by the 350 ms listening deadline", () => {
+  const started = foldThenListen(10);
+  expect(started.held).toMatchObject({ variant: "fold", k: 1 });
+  expect(started.sim.bird.show).toBeGreaterThan(0.99);
+  expect(started.sim.bird.trick?.k).toBeLessThan(0.6);
+  expect(foldThenListen(21).sim.bird.trick).toBeNull();
+});
+
+test("reduced motion draws no trick", () => {
+  simulateReducedMotion(true);
+  expect(foldThenListen(0).held).toBeNull();
+});

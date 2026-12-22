@@ -93,6 +93,8 @@
     "src/renderer/src/character/crew/crewLift.ts",
     "src/renderer/src/character/glasswing.ts",
     "src/renderer/src/character/glasswingData.ts",
+    "src/renderer/src/character/glasswingTricks.ts",
+    "src/renderer/src/character/tesseract.ts",
     "src/renderer/src/character/crew/constellation.ts",
     "src/renderer/src/character/crew/orbit.ts",
     "src/renderer/src/character/crew/orbitFrame.ts",
