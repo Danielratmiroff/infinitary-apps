@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   BIRD_TRICK_MS,
   type BirdTrick,
-  fallingStar,
   type CubePoint,
+  fallingStar,
   foldCube,
   foldVertices,
   ribbonBird,
