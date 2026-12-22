@@ -368,6 +368,8 @@ describe("ipc contract", () => {
       // no window to take them (docs/card-overlay.md, "The message box").
       "inf:composer:lent",
       "inf:composer:take-kept",
+      // A move from a controlling window: only that computer's program may confirm the transfer of Secrets.
+      "inf:devices:confirm-move",
       // Control it from here, once a home turned this computer's control back on: the window follows that grant, switching only itself (docs/view.md, "A computer that cannot control").
       "inf:devices:control-from-here",
       // The approved plan for several first mates on a desktop: the list this computer
@@ -574,8 +576,12 @@ describe("ipc contract", () => {
       "inf:call:audio",
       "inf:call:card",
       "inf:call:end",
+      "inf:call:moved",
       "inf:call:shown",
       "inf:call:start",
+      "inf:card-link-input:card",
+      "inf:card-link-input:counts",
+      "inf:card-link-input:remove",
       "inf:card-links:card",
       "inf:card-links:create",
       "inf:card-links:end",
@@ -597,6 +603,7 @@ describe("ipc contract", () => {
       "inf:cards:open-page",
       "inf:cards:past",
       "inf:cards:picture",
+      "inf:cards:places",
       "inf:cards:reply",
       "inf:cards:seen",
       "inf:cards:seen-update",
@@ -682,6 +689,9 @@ describe("ipc contract", () => {
       "inf:forges:sign-in-cli",
       "inf:forges:sign-in-key",
       "inf:forges:sign-out",
+      // docs/view.md, Settings on a view: the command owns startup, but Dock stays local.
+      "inf:home-login:get",
+      "inf:home-login:set",
       "inf:home-move:cancel",
       "inf:home-move:look-for-space",
       "inf:home-move:now",
@@ -702,6 +712,8 @@ describe("ipc contract", () => {
       "inf:integrations:group-rule",
       "inf:integrations:inbox-link",
       "inf:integrations:list",
+      // INF-14501's approved plan, part 2: the answer to a sign-in that came back as another Google account.
+      "inf:integrations:other-account",
       "inf:integrations:places",
       "inf:integrations:remove",
       "inf:integrations:rule",
@@ -734,6 +746,7 @@ describe("ipc contract", () => {
       // INF-7521's approved plan: a paired window reads back a picture the captain sent.
       "inf:pictures:sent",
       // INF-6295: a phone draws the app's own panels the computer shows.
+      "inf:plugins:allow",
       "inf:plugins:app-panel-files",
       "inf:plugins:app-panels",
       // INF-3660's plan, "Your panels, in every window": a panel asks the first mate from any window.
@@ -748,6 +761,7 @@ describe("ipc contract", () => {
       // `inf:cards:file` is (docs/personal-panels.md, "Files a panel shows").
       "inf:plugins:kept-file",
       "inf:plugins:library",
+      "inf:plugins:off-panels",
       "inf:plugins:personal:list",
       "inf:plugins:personal:mounts",
       "inf:plugins:remove",
@@ -785,6 +799,8 @@ describe("ipc contract", () => {
       "inf:retention:kept-files:set",
       "inf:retention:purge",
       "inf:retention:scope",
+      "inf:runbooks:files",
+      "inf:runbooks:read",
       ...pairedSecretsChannels,
       "inf:settings:appearance:get",
       "inf:settings:cost-limit:get",
@@ -816,10 +832,15 @@ describe("ipc contract", () => {
       "inf:settings:own-list:join",
       "inf:settings:own-list:remove",
       "inf:settings:own-themes:get",
+      "inf:settings:panels:set",
       "inf:settings:personal-resources:get",
       "inf:settings:personal-resources:set",
+      "inf:settings:project-panels:apply",
+      "inf:settings:project-panels:get",
+      "inf:settings:project-panels:set",
       "inf:settings:routing:get",
       "inf:settings:routing:set",
+      "inf:settings:runbooks:apply",
       "inf:settings:runbooks:copy",
       "inf:settings:runbooks:get",
       "inf:settings:runbooks:remove",
@@ -859,6 +880,7 @@ describe("ipc contract", () => {
       "inf:task:pin",
       "inf:task:run",
       "inf:task:steer",
+      "inf:task:switch-effort",
       "inf:task:switch-model",
       "inf:task:switch-options",
       "inf:task:tags",

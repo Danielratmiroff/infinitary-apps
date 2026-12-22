@@ -67,9 +67,12 @@ The app is native Kotlin with Jetpack Compose screens and Material 3 components 
 ### Joining
 
 A phone joins a computer five ways, each ending in the same join link: scanning the code under A phone in the computer's Devices with the camera (CameraX frames read by ZXing), pasting that link, opening an `infinitary://join` link, picking a computer that announces `_infinitary._tcp` on the network (Android's network service discovery), which then asks for its link, or joining by its address (below).
+The scanner and the pasted link read the text with the kit's `JoinText` before `JoinLink`, as the iPhone does (`docs/ios.md`, "Joining and trust"): only an `infinitary:` code leaves the scanner, Infinitary's own download code swaps the line under the guide for words naming it and the code under Join, any other code for words saying it joins no computer, and the camera keeps looking; a pasted download address puts the matching words on the first screen's problem line.
 The join keeps the iPhone's order: a pinned `GET /connection` that must answer 426, then one `POST /pair` that is never retried, so a pairing the computer may already have taken is never sent twice.
 Every request rides TLS 1.3 through OkHttp with the app's own trust manager, which accepts only the computer key pinned in the link, and its own key manager, which presents the phone's certificate.
 The phone's P-256 key is made once in Android Keystore, in StrongBox where the phone has it and its trusted environment otherwise, and the phone names its system `android` when it joins.
+A join that fails says why in the words `PhoneJoinFailure` gives, as on the iPhone (`docs/ios.md`, "Joining and trust"): each `PhoneError` keeps its own words, so no route answering reads as the computer out of reach, and any other failure reads the catalog's `phoneJoinUnfinished`, which says the phone could not finish joining and to try again with a new link from Devices on the computer, since it happened inside the phone, such as saving the kept list or the phone's own key failing; a cancelled join shows nothing.
+`PinnedTransport` keeps a key failure during a handshake apart from the failed connection TLS reports for it, so the phone's own key failing never reads as out of reach; `PhoneJoinFailureTest` checks both over a real pinned join.
 The joined computers are saved in the app's no-backup folder, so a backup or a move to a new phone never carries one along.
 
 ### Several computers
@@ -90,7 +93,7 @@ The `homes` part (`HomesJourney`) joins the test home and a second real home (`t
 ### Joining by its address
 
 **Join by its address** on the first screen signs in to a computer over SSH, as the iPhone's does (`docs/ios.md`), for a computer the phone cannot scan or reach by its announcement.
-The sheet takes an account and computer, such as `kun@studio`, and an optional port, 22 unless said; under them it lists the computers on this network announcing `_ssh._tcp` (Android's network service discovery, at most 32), each filling the whole address once the account is typed, and only on the person's yes it tries each other address of the phone's own private IPv4 network on its Wi-Fi or Ethernet, never cellular or a VPN (at most the 254 around it) on port 22 for an `SSH-` banner, 24 at a time.
+The sheet takes an account and computer, such as `you@desktop`, and an optional port, 22 unless said; under them it lists the computers on this network announcing `_ssh._tcp` (Android's network service discovery, at most 32), each filling the whole address once the account is typed, and only on the person's yes it tries each other address of the phone's own private IPv4 network on its Wi-Fi or Ethernet, never cellular or a VPN (at most the 254 around it) on port 22 for an `SSH-` banner, 24 at a time.
 The phone signs in through JSch (`com.github.mwiede:jsch`), a pure Java SSH client, with Bouncy Castle for its X25519 and Ed25519, which Android's Java does not name.
 Its own SSH key is a second P-256 key in Android Keystore (`PhoneSshKeys`), in StrongBox where the phone has it, that signs there and never leaves it; JSch asks it for each signature, and its public line, `ecdsa-sha2-nistp256 … infinitary-phone`, is what the computer's `authorized_keys` holds.
 A computer's key is trusted on first use: the first sign-in stops before anything is sent and shows its `SHA256:` fingerprint, and only the person's Trust keeps it, by address and port, in `TrustedHomes.json` in the no-backup folder; a kept key is never replaced, and any other key there stops the sign-in.
@@ -135,6 +138,7 @@ Its words are the catalog's `phoneSample*` messages in the phone's language, its
 Answering a card takes it off the stack and moves its task to Done; a reply under a card joins its thread; a message to the first mate gets one fixed reply saying it stayed on the phone; a started task's Crewmate tab reads an empty session; any other ask is refused with a line saying the sample cannot do it.
 A line under the bar says it is a sample with **Leave the sample**, Settings' Your computer row reads Sample computer · Sample, and Your computer shows only the sample with the same control, which has focus as the page opens from a keyboard, while Enter or Space on the sheet itself leaves after a tap has put the phone in touch mode; leaving, or joining a computer, returns to the first screen, and opening it again starts over.
 The first screen itself holds focus as it opens, so a hardware keyboard's first Tab rings the downloads link, then the three ways in (scan, paste and join by its address) and the sample row.
+Each way in and the sample row, here and under Add another computer, ends in a Settings row's arrow (`RowChevron`), which points the way a line reads: right, and left in a right-to-left language such as Arabic, as the iPhone's row chevron does; `PhoneScreensTest` reads each arrow's way from the drawn pixels in English and Arabic.
 Play's reviewers open the sample from the first screen, since the app needs no sign-in.
 The `sample` part (`SampleJourney`) drives it from the first screen, by keys, through a message, a card, Tasks, a refused move, a task's Crewmate tab, Activity, Settings and both ways out; it reads the downloads link's address without visiting the site.
 
@@ -155,9 +159,10 @@ It counts only while the card is at the front of the row, its page loaded and it
 WebView runs a body's frame on its page's thread and every page of the app on one renderer, so a body whose script loops stops its page answering, and so can another page's long script.
 In the body's place the stopped card says it stopped responding, says its choices use the last saved answers when the body gave any, and offers Retry, which builds the body again from the card's draft; it stays stopped through a new look or a renderer Android ended until Retry or a new version of the card, as the iPhone keeps a body by its offer.
 A stopped card keeps no page while another tab shows on a compact window, so its body is built again when Home comes back.
+A block of text to take out shows the bridge's Copy in its corner, as on the iPhone (`docs/card-authoring.md`, "Text to take out"); a tap copies its shown text through the WebView, and where the WebView refuses the copy the page hands the text to the `ClipboardManager` inside the captain's own tap (`copy` in `CardBody`).
 A choice or reply on a stopped card carries the body's last answers as a fallback reading with the gap `no-fresh-reading`, and a stopped body that gave none says the card is not ready and sends nothing until Retry.
 While an accessibility service such as TalkBack is on, a body starts its WebView's accessibility before its page loads: Android System WebView 133 remembers which nodes it shows as leaves by their memory address and forgets them only when a node's children change in a WebView whose accessibility has started, so a body started later could take a closed body's answers and read as its title alone (`CardBody`; the Android check's `card-body-read` part).
-A card keeps one 48 dp bar in place, as the iPhone does (INF-6136, `CardBar`): its kind, a review finding, the quick mark, its task's key, where its crewmate runs, Report's flag on a card the first mate or a crewmate wrote ("Reporting a model's words" below) and the minus that puts it aside, all centred on one line.
+A card keeps one 48 dp bar in place, as the iPhone does (INF-6136, `CardBar`): its kind, a review finding, the quick mark, its task's key, where its crewmate runs, a shared card's count of what came in from its link and the card menu ("Sharing a card as a link" below), Report's flag on a card the first mate or a crewmate wrote ("Reporting a model's words" below) and the minus that puts it aside, all centred on one line.
 The task's key opens that task's record when the board holds the task, as the iPhone's does, and reads as words otherwise.
 Under the bar, a card that declares its risk shows the seven dots in their levels' colors, and a press opens a sheet with each dimension's level and why (`CardRiskDots`).
 Under the title, a card revised since it opened says when and how many parts changed, and a card made from the person's words says who asked and when, the words in a bubble folded past two lines, its label opening the card those words answered (`CardAskedLine`, the kit's `PhoneAsked`).
@@ -191,12 +196,13 @@ A reply longer than the computer takes (`PhoneLimits.reply`) says so under the f
 A reply sends its words, photos and queued notes together, and a photo or note alone is a reply.
 A footer choice or a note's button carries the field's photos and queued notes in its value beside its answers (`choice-attachments`), and a line over the buttons names what goes in the Mac's words, such as "1 picture and 1 note go with your choice"; the field lets them go once the computer accepts.
 On a computer whose welcome leaves `choice-attachments` out, every button waits while a photo or note does, and the line says in the Mac's words to send it as a reply first (`PhoneChoiceCarry`, as the iPhone's).
-A card with a thread shows its latest line at the face's foot, as the iPhone does (`ThreadCue`): who wrote last and the newest words on one line, then working while the author is at work, the lines new since the back last showed, or how many lines there are.
+A card with a thread shows its latest line at the face's foot, as the iPhone does (`ThreadCue`): who wrote last and the newest words on one line, then working while the author is at work, the lines new since the back last showed, or how many lines there are, and an arrow pointing the way a line reads, left in a right-to-left language such as Arabic, as the iPhone's `chevron.forward` does (`CardBackTest` reads it from the drawn pixels).
 A press on it, or Ctrl+backslash, turns the card over to its back (`CardBack`): Card turns it over again, with a dot while the face was revised behind the thread, then the thread's count, Report's flag on a card a model wrote, the minus, the card's title, the thread, and the same field and choices at its foot, except Save secret and Bring into Secrets, which stay with their fields on the face.
+Card starts with an arrow pointing toward the face it turns back to: left, and right in a right-to-left language such as Arabic, as the iPhone's `chevron.backward` does (`BackChevron`); `CardBackTest` reads its way from the drawn pixels in English and Arabic.
 The back's foot keeps the answers count and its stepper, and a step from the back turns the card to its face, where the question is; Ctrl+J and Ctrl+Shift+J step only while the face shows, as on the iPhone.
 Each line of the thread names who wrote it in their color and the time it came, or Sending… while the computer has not carried a reply yet, then its words, the app's own in the quiet color, as the iPhone's `PhoneThreadMessage` draws it.
-A web address in its words is a link, a line another crewmate wrote names it under the words, and the settings a reply carried fold into one line that opens to each key and value (the kit's `PhoneLinkedWords` and `PhoneThreadSettings`).
-A card its author ended carries the computer's own line saying so among its thread's lines by when it ended (`PhoneCard.messages`), so a line written after it reads under it.
+A web address in its words is a link, a line another crewmate wrote names it under the words, and the settings a reply carried fold into one line, ending in its arrow as on the iPhone, that opens to each key and value (the kit's `PhoneLinkedWords` and `PhoneThreadSettings`).
+A card its author ended carries the computer's own line saying so among its thread's lines by when it ended (`PhoneCard.messages`), so a line written after it reads under it; the line reads in the app's language from the fact saved beside it (`PhoneCard.endedLine`).
 A live ask to keep a secret has a back from the start: its face holds no plain field beside the masked ones, and Chat leads its choices and turns it to its back with the caret in the back's field, as Chat opens the Mac's thread.
 A caret in the reply field of the side turning away goes on to the other side's field, and so does a hardware keyboard's focus anywhere on that side; a touch turn with nothing focused leaves the keyboard down.
 When the room between the back's head and foot is shorter than a floor of a few lines, as on a small phone under its last turn, the head goes above the card's top edge as on the iPhone, the thread takes its place, and the back scrolls as a whole to bring the head down.
@@ -275,6 +281,8 @@ A throw alone never presses a danger choice, one that must happen on the compute
 Before the card's body draws, a throw toward its choices or a note's one button resists with still loading in the pill, as their taps wait ("Home").
 The card that comes up is the one drawn underneath when the throw began, and a card arriving while the menu is open waits behind it.
 A thrown choice or a menu row waits 4 seconds with an Undo capsule in the count's place (the undo mark, the choice and a draining ring), which Undo or Ctrl+Z takes back; leaving the app, the next throw, a button's tap or turning the switch off sends it at once, and a changed or closed card or losing reach drops it unsent, the card coming back with a line saying why.
+The host's Discard beside Merge is an exception: picking its menu row opens the same inline question as tapping its button instead of holding a choice for Undo.
+Cancel takes focus; Enter never confirms, and only a separate Discard press sends the choice.
 The card follows the finger in a right-to-left language: it moves by its physical offset, a throw to the right is toward the main choice only where the main choice sits on the right, and the bookmark and menu are placed by the screen's left and right, unlike the iPhone, whose card moves the other way there (INF-10796).
 A drag that starts inside Android's edge Back gesture strip on either side stays the system's (`WindowInsets.systemGestures`), so a throw never takes Back.
 With animations removed in the system's settings the card stays put and darkens while a chip names the choice or the reason, and each change is a cut.
@@ -307,6 +315,7 @@ A steer shows at the end of the transcript marked Sending… as its draft clears
 The Crewmate tab opens at its end and follows it while the reader stays there, keeping the newest line in sight as the keyboard shortens the record, and stays where the reader scrolled otherwise; the other tabs open at their top.
 Predictive back draws the record following the gesture and closes it when the gesture commits.
 A press of a Back key, on the navigation bar or a keyboard, closes the record when the key is let go and leaves the app open, however long it was held.
+Tasks above the record, its way back, starts with an arrow pointing toward the list it returns to: left, and right in a right-to-left language such as Arabic, as Card on a card's back and Settings' Back turn over (`BackChevron`); `PhoneScreensTest` reads its way from the drawn pixels in English and Arabic.
 A record opened from Tasks takes the list's place, and the list comes back as it was, as the iPhone's does under its record: its open groups, its search's words and tag, and its place, which it also keeps while another tab shows (`PhoneWorkspace` keeps them in a `SaveableStateHolder`); only the search's button or Ctrl+Shift+F puts the keyboard in the search.
 Cards lists every card the task showed, newest first, as the iPhone's record does: an open card's row shows it on Home, one put aside comes back first, and a closed one's row reads it again and opens it on Home as a past card ("Home").
 Each Cards row names the card's kind, Note or Decision, and where it stands: On Home, Put aside, or for a closed card how it ended and when, in the app's language, worded from the fact the Mac saved beside its English (`endingSaid`, read by `PhoneTask.CardRow.read`), or in that English from an older Mac.
@@ -348,6 +357,7 @@ On Android 14 and later every text field takes handwriting, the message box, a c
 It sends the words and up to the picture budget's photos, from the system Photo Picker or pasted, as JPEG of at most 2,048 px with 12 MB a set (`PhonePictureBudget.SET_BYTES`) rather than the iPhone's 25 MB: a message goes as one frame, and OkHttp closes the socket rather than send more than 16 MiB (`PhoneSocket.MOST_BYTES`), so a longer message is refused before it is sent and stays in the box.
 The app asks for Android's large heap, since encoding such a frame holds several copies of it at once; dictation is the keyboard's own.
 While the box is empty, Send's place holds Call for a computer whose build offers calls, and the call reads and behaves as the iPhone's (`docs/live-voice.md`, "From a phone"; `PhoneCallViews.kt`, `PhoneCallSound.kt`): the app asks for the microphone at the first call, and ends a call when it leaves the screen, but not when Android makes the window again for a turn on its side.
+During a call the voice moves through Home's cards and opens a card's record tabs as the person's own chevrons, minus, card turn and tabs do, and lights the button it waits on the person's yes for (`PhoneVoiceMoves.kt`, `CardChoices` in `HomeScreen.kt`; `docs/live-voice.md`, "From a phone").
 On a phone on its side the call's row stands beside the words rather than under them.
 A paste, from the box's menu, Ctrl+V or the keyboard's own clipboard, adds each copied picture that carries no words as one more photo, weighed by the same budget, and pastes the rest as words, as the iPhone's box does; a picture dropped on the box or sent by the keyboard joins the photos the same way, and a computer that lets the phone only read takes words alone.
 The words and photos stay while Tasks or Activity is shown and when Android makes the window again, for a turn on its side, a new appearance or a new language: the words and an Edit's mark in its saved state and the photos retained in memory (`MessageDraft`), since a photo can pass what saved state holds, so only the process ending lets them go.
@@ -384,6 +394,27 @@ The kit holds the rules (`PhoneOutputReport.kt`, `PhoneSession.reportPreview` an
 A send that did not go through says so and Send works again; a sent one takes Send away, turns the head's Cancel into Done and adds the line pointing to `/feedback`.
 The sample shows Report too, and its Send sends nothing and says so.
 
+### Sharing a card as a link
+
+The phone shares a card as the Mac's Share panel does (`docs/card-links.md`, "Sharing from the app"), and every step is one request to the computer, which seals and sends the copy; the phone never holds the share service's keys.
+The card menu (`CardShareControls`, `card-menu`) sits on the bar of every card, open or past, before its size and Report, while the computer's welcome lists `card-links` and its sharing is not turned off.
+Opening it asks the computer how the card stands (`PhoneSession.cardShareState`): while it reads it says so, then it offers Share… (`card-share`) and, while the card has a link, Copy link (`card-copy-link`), or one line saying the card cannot be shared or sharing is closed.
+The Share sheet (`ShareSheet`, `share-sheet`) draws the finished page in a card host page of its own (`SharePreview`, `share-preview`), with the words to hide, the private details found, pictures to leave out, the name, what never leaves, the link's days, with the lengths past the allowance held off and naming the day they open, and the allowance, in the panel's order.
+The page stands at half the screen's height until it reports the height it drew, then takes that height, at most half the screen, and moves what lies below it; from then on it carries `share-preview-drawn`, which `CardsShareJourney` waits for before it taps Hide words.
+A Share sheet open when night mode changes stays open in the activity made again and reads the card from the start, so `CardsShareJourney` waits until one window alone holds the sheet, a window that came after the change, with `share-preview-drawn` and standing still, since the old activity's sheet can stay among the windows for a moment after the new activity is resumed.
+Every choice but the name builds the page again at once; the name builds it once its field is left.
+Words selected in the page reach the sheet as the page reports them (`preview-selection`), and Hide selected words hides them.
+Create link opens Android's own share sheet with the link, where the Mac leaves the author to copy it; End link, Update link and Copy link then stand in its place.
+
+Once a card was shared and the computer lists `card-link-input`, its bar counts the votes and notes that came in (`card-link-input`), which opens From the link (`LinkInputSheet`, `link-input-sheet`): each vote with who cast it, each note with its place, writer and words, Use in my reply and Remove, then what sits on an earlier version.
+Names are what people typed, marked as not checked, and every word is drawn as plain text.
+Use in my reply puts the quote after the card's own unsent reply, or, on a past card, after what the message box holds (`MessageDraft.quote`).
+The shared card's body is mounted with `votes`, and `CardBody.votes` hands it the card's input each time the count's revision changes, so the body draws each option's count with nothing picked.
+The revision is the computer's clock in milliseconds, so the kit reads it as a `Long`.
+With each count the page asks the author's vote drawing to rebuild the rows it drew (`rebuildAccessibility` on its `state`), since the WebView keeps a radio's name from its label as first read and TalkBack would miss the count.
+The kit holds the words and rules (`PhoneCardLinks.kt`), and the session keeps the computer's links and counts by their pushes (`inf:card-links`, `inf:card-link-input`).
+The controls are buttons on the bar that Tab and the arrow keys reach and Enter or Space presses, as Report's flag is; no key opens them.
+
 ### Files on a card
 
 A card draws its latest version's files for the captain (`docs/card-authoring.md`, "Files for the captain") as the iPhone does (`docs/ios.md`, "Files on a card"; `CardFileRows`): the micro label, the name in mono and its size, folding at five files into three rows and a counting row with Show all and Show fewer, and no Save all; a reference's `kind` is the desktop's, which the phone ignores (`card-file-kind`).
@@ -396,13 +427,14 @@ A card revised, answered or removed while its viewer shows finishes the viewer a
 
 ### Panels
 
-The captain's panels show on a fourth tab, Panels, by the iPhone's rules (`docs/ios.md`, "Panels"): the same panels in the same order, the computer's own panels with Tasks and Activity left out, the header row with its title in capitals, owner word, status mark, header buttons and fold kept per computer, a self-deciding panel counted once it says it shows, the tab leaving with its last panel, and a panel's own cards on Home after the computer's (`PanelsModel`, `PanelsColumn`; the kit's `PhonePanels`, `PhonePanelCards`).
+The captain's panels show on a fourth tab, Panels, by the iPhone's rules (`docs/ios.md`, "Panels"): the same panels in the same order, the computer's own panels with Tasks and Activity left out, the header row with its title in capitals, owner word (a project's panel's project), status mark with Allow for a project's panel asking for more, header buttons and fold kept per computer, a self-deciding panel counted once it says it shows, the tab leaving with its last panel, and a panel's own cards on Home after the computer's (`PanelsModel`, `PanelsColumn`; the kit's `PhonePanels`, `PhonePanelCards`).
 Each panel is one System WebView (`PanelPage`) holding the trusted parent page that runs only the generated `PanelHost.generated.js`, which frames the panel's own code in a sandboxed frame at its own host.
 A System WebView frame at a custom scheme runs no module script, so Android serves each host the iPhone names `app-frame://<host>/` at `https://<host>.appassets.androidplatform.net/` instead, through the WebView's request interception and never the network; the page is told that site and maps the panel's addresses, its import map, pins and frame policy there.
 Every other address answers not found, the WebView reads no file and no content address, and only the panel's own frame may navigate, to its own host.
 The parent page reaches native code only through a web message listener (`WebViewCompat.addWebMessageListener`) limited to the page's own origin and its main frame, never a JavaScript interface, and native code passes an ask to the computer only on the channels `PhonePanelGate` allows: the iPhone's `PhonePanelRequest` list, an ask that names a panel naming this one, `inf:plugins:settings:change` only for a panel handed a setting, and task moves only for a panel that moves tasks; the channels native code asks for itself, `inf:plugins:kept-file` among them, are refused to the page.
 A phone whose System WebView cannot carry web messages draws no panel, so the tab never shows there, as it draws no card body.
 Every WebView of the app shares one renderer process, and every page's client claims its end (`WebRenderer`), so a renderer Android ends never ends the app: a panel's page is drawn afresh as a page that stopped answering is, and card bodies and pictures are drawn afresh at once.
+While an accessibility service such as TalkBack is on, a panel's page starts its WebView's accessibility before it loads, as a card body does ("Home"): a page first read only once drawn, as the page of a panel's card on Home often is when a night mode change or the card's return makes it again, could otherwise take a closed page's answers and read as its frame's title alone while the panel stands drawn (`PanelPage`).
 A panel as tall as its drawing counts toward the GPU's limit on the frost as a card body does ("Floating surfaces").
 A panel's taps point at the phone's own things as on the iPhone, so `openSettings` opens About for `general`, Appearance, Integrations while the computer's Google row shows, the computer's page for `devices`, and the computer's own Projects, Intelligence (`subscriptions`), Runbooks, Usage and Automation, by the desktop's section ids (`PhoneSettingsPlace`).
 An item opens an automation's own page in Automation or a project's in Projects, and any other item, a kept job's included, is ignored; one of the computer's pages opened before Settings read it waits for its answer.
@@ -420,6 +452,7 @@ Settings opens from the bar's leading button and shows one of two sides under a 
 **This phone** holds Notifications ("Card alerts"), saying On or Off, Appearance, Secrets approvals while the computer offers it, and About, with the app's version.
 No row carries an icon save the computer's.
 Each Settings row that opens another page, here, on Your computer and on the computer's own pages, ends in an arrow pointing the way a line reads, toward the side it opens: right, and left in a right-to-left language such as Arabic, as the iPhone's row chevron does (`PhoneIcons.rowChevron`); `PhoneSettingsScreensTest` reads each arrow's way from the drawn pixels in English and Arabic.
+Back on a page starts with an arrow pointing toward the list it returns to: left, and right in a right-to-left language, as the iPhone's turned-over row chevron does (`PhoneIcons.backChevron`); `PhoneSettingsScreensTest` reads its way from the drawn pixels in English and Arabic.
 The computer's page holds your computers with Leave and Forget and Add another computer ("Several computers"), then what this phone can do there, then that computer's own update, then Tailscale in this app; a phone in reach whose changes the computer turned off reads only cards, Activity and tasks, and says which side to update.
 Once joined, the phone's own words name the computer by its name, as the iPhone's do (`docs/ios.md`, "The computer by its name"): the computer's own cards are named as `PhoneCard.read` reads them, and a choice its card marks for the computer alone says "Do this on" and the computer's name.
 About ends with **Privacy policy** (`phoneSettingsPrivacy`), which opens the published policy (`PhoneContract.privacyPolicyPage`) in the phone's browser, as the iPhone's About does; Google Play's Privacy policy declaration asks for that link inside the app as well as on the listing.
@@ -445,7 +478,7 @@ Settings reads all five as it opens, and a page the computer refuses stays off t
 The open page reads again when the computer comes into reach and once the computer's words about accounts, allowance, projects or runbooks settle (`PhoneSession.settingsRevision`), and Usage on new work too; Intelligence also reads every ten seconds and Automation every thirty.
 On a phone the computer lets only read, and out of reach, every page shows with its switches and buttons off.
 Signing in, and making, changing or deleting, stay on the computer, and each page's last line says where.
-Intelligence and Usage only show; Automation's rows offer Pause, Resume and Turn on… with the computer's review, and Pause all asks first; Projects opens a project to where its changes go, whether merging asks first, its decision cards, its rigor and its cost limit; Runbooks has the computer's switch for each.
+Intelligence and Usage only show; Automation's rows, each its name ending in the row's arrow over its schedule and next run, with its one button at those lines' end as on the iPhone, offer Pause, Resume and Turn on… with the computer's review, and Pause all asks first; Projects opens a project to where its changes go, whether merging asks first, its decision cards, its rigor and its cost limit; Runbooks has the computer's switch for each, and Apply beside a project runbook's waiting change, as on the iPhone.
 Every row, button, switch and choice is a keyboard stop: the arrows and Tab move among them, Enter or Space presses one, the left and right arrows step a choice, its options stacked one a line at a large text size or not, an automation's Right reaches its button, and Escape or Back goes back one page.
 `PhoneSettingsTest` checks, on a real session over a stand-in computer, that a phone that may only read or is out of reach sends no change from any page, and that each page keeps its last reading out of reach; the settings-pages journey drives the pages on a home that holds accounts, rules, usage, projects and runbooks (`tests/helpers/phoneSettings.ts`), on a phone and the tablet.
 
@@ -458,6 +491,7 @@ The listener passes only GET, as its path, to `inf:integrations:sign-in-return` 
 The browser sends the app away, so while a sign-in waits the session keeps its connection past its away wait (`holdsWhileAway`), until the computer stops waiting for the browser after 15 minutes (`SIGN_IN_WAIT_MS`, carried as `PhoneGoogleWords.signInWaitMs`); the row stops waiting then too, since a computer that restarted never says the sign-in ended.
 The row belongs to the joined session in `PhoneHome`, not to a window, so a waiting sign-in outlives a rotation or theme change that makes the window again.
 Back from Google Cloud the app's next resume asks the computer to check Google again, as the iPhone's scene does.
+Each of the computer's Google accounts is its own row, with the iPhone's Add another Google account, offer for another account and Sign out confirm (`docs/ios.md`, "Google in Settings"), and the phone lists `google-accounts` in its hello.
 
 #### Updating the computer
 
@@ -472,7 +506,8 @@ The app carries `firebase-messaging` alone, with no Analytics: its public Fireba
 The config's API key is restricted to the app's package with the committed debug keystore's certificate (`android/app/debug.keystore`) and each certificate Play App Signing lists ("The one-time Play setup", step 7), and to the Firebase Installations and FCM registration APIs; a build signed under any other certificate gets no FCM token.
 
 - **The ask.**
-  The first welcome from a computer that takes alerts shows one sentence, naming Google as the relay's way to the phone; Turn on then asks Android's own question on Android 13 and later, once.
+  The first welcome from a computer that takes alerts shows three sentences: that computer sends this phone a notification for each new card and reply, they are end-to-end encrypted so only this phone can read them, and Infinitary Labs and Google can tell one arrived but never what it says; Turn on then asks Android's own question on Android 13 and later, once.
+  It calls the phone this phone, never its Settings name, which a translation cannot fit into its grammar (`CardAlertAskTest`).
   Not now stays until Settings' Turn on.
 - **The registration.**
   `PhonePushes` keeps one FCM token and the relay's grant for every kept computer, and a sealing key of its own for each; each welcome hands that computer `inf:devices:push` with `service: "fcm"` only when its hello lists `phone-push-fcm`, and null while alerts are off.
@@ -712,9 +747,10 @@ No paid cloud phone lab runs; adding one waits for a new answer from the captain
 1. **Logic tests** run on the JVM and replay the iPhone kit's fixtures and the Android outputs of the phone generators, on every Android change.
 2. **Screen pictures** are taken with Roborazzi in light and dark, in Arabic, at 200% font size, and at compact, wide and folded sizes, on every Android change; they are the before and after pictures each changed view needs (`docs/testing.md`, "Capturing pictures of a change").
 3. **Emulator journeys** drive whole flows with Compose UI tests against a disposable desktop home launched through `tests/e2e/launch.ts`, on request, dealt into jobs by the parts a change reaches.
-4. **Emulator tiers** stand in for a low, mid, high, foldable and tablet phone by memory, screen size and refresh rate, run the tablet's journeys and fold the foldable, and hold the crew scene to a frame budget; an emulator draws with neither a real phone's graphics driver nor its heat, so a pass catches regressions, not every phone's behavior ("The emulator tiers").
-5. **Play's pre-launch report** installs every uploaded build on Google's own phones and reports crashes, ANRs, accessibility warnings and screenshots.
-6. **The closed test** brings people from issue #201 onto the app from Phase 1, and Android vitals report their crash and ANR rates.
+4. **The release launch check** installs the release bundle, shrunk and renamed by R8 as Play's is, on an emulator, walks the sample's first steps and holds that the app keeps running, wherever the journeys run and before every upload (`docs/android-build.md`, "The release launch check").
+5. **Emulator tiers** stand in for a low, mid, high, foldable and tablet phone by memory, screen size and refresh rate, run the tablet's journeys and fold the foldable, and hold the crew scene to a frame budget; an emulator draws with neither a real phone's graphics driver nor its heat, so a pass catches regressions, not every phone's behavior ("The emulator tiers").
+6. **Play's pre-launch report** installs every uploaded build on Google's own phones and reports crashes, ANRs, accessibility warnings and screenshots.
+7. **The closed test** brings people from issue #201 onto the app from Phase 1, and Android vitals report their crash and ANR rates.
 
 ## The emulator tiers
 
@@ -780,27 +816,31 @@ How a task requests it and how its journeys are chosen is `docs/testing.md`'s, "
 `.github/workflows/android-release.yml` is dispatched from merged `main` with a numeric Android `version`, such as `0.1.0`; a dispatch from a branch is refused before anything is built.
 Every job runs on GitHub's free `ubuntu-24.04` runners and checks out the commit the dispatch recorded; none takes a Mac.
 The version code is the workflow's run number, so every upload has a new one, and Play refuses a version code it already holds.
-A rerun of an upload is refused, as `ios-release.yml` refuses one, by the bundle job itself before it lays out the upload key, since rerunning failed jobs keeps the first attempt's request checks.
+A rerun of an upload is refused, as `ios-release.yml` refuses one, by the bundle job itself before it lays out the upload key and by the upload job before it reads Play's credentials, since rerunning failed jobs keeps the first attempt's request checks.
 An upload whose outcome is unknown is never sent again: Play Console's internal track shows what it holds, and a new request uploads under a new version code.
 `scripts/android-release.ts` runs each step.
 
-An upload runs four jobs in order, each only after the one before passed:
+An upload runs six jobs in order, each only after the one before passed:
 
 1. **Android checks.**
-   The whole Android lane, `android.yml`, at the recorded commit, with every emulator journey part.
+   The whole Android lane, `android.yml`, at the recorded commit, with every emulator journey part and the release launch check on an unsigned bundle.
 2. **The bundle.**
    `:app:bundleRelease` builds the release app bundle with R8 in full mode and resource shrinking, and with the Baseline Profiles the libraries ship, such as Compose's, and the app's own once it writes one.
    The build signs it with the upload key, and a check refuses a bundle that `jarsigner` does not verify, or one without a Baseline Profile or the R8 mapping Play needs to read its crash reports.
-   Gradle Play Publisher then uploads it to Play's internal track through the service account.
    The signed bundle is kept as the run's artifact for 14 days; it holds no secret.
-3. **The internal track.**
+3. **The launch.**
+   The release launch check (`docs/android-build.md`) installs that signed bundle on an emulator as Play would split it, walks the sample's first steps and holds that the app keeps running, in a job with no key or Play credential.
+   A hand upload's run checks its bundle the same way.
+4. **The upload.**
+   Gradle Play Publisher uploads the kept bundle to Play's internal track through the service account, and builds none.
+5. **The internal track.**
    The job reads Play's internal track back and passes only when it holds the build's version code in a completed release.
    Play offers no API for the pre-launch report, so the run's summary says where to read it: Play Console, Test and release, Pre-launch report, about an hour after the upload.
-4. **The tag.**
+6. **The tag.**
    The build's source commit is tagged `android-v<version>`, apart from the desktop's `v<version>` and the iPhone's `phone-v<version>`, as "The phone's tag" in `docs/ios.md` says; it is the only job whose token may write.
 
 Play App Signing holds the key the installed app is signed with, so the upload key only proves that an upload came from this project, and Google can replace a lost one.
-The upload key and the service account's key are kept in Infinitary's Secrets and copied to the `android-release` environment, which only `main` may use; only the bundle, internal track and move jobs name it, and the bundle job reads `main`'s Gradle cache without writing one.
+The upload key and the service account's key are kept in Infinitary's Secrets and copied to the `android-release` environment, which only `main` may use; only the bundle, upload, internal track and move jobs name it, and the bundle and upload jobs read `main`'s Gradle cache without writing one.
 
 A move sends a build the internal track already holds to the closed test (Play's `alpha` track) or to production: dispatch with `move` and `build`, the upload run's number.
 Each move asks the captain first, as TestFlight's external groups and the App Store do.

@@ -32,9 +32,9 @@ import {
   SCENE_OBSERVATIONS_SINCE,
   speaksSince,
 } from "@shared/contractFeatures";
-import { ENDED_CHIP_LABEL, ENDED_CLOSE_LABEL, endedLineWords } from "@shared/endedCard";
+import { ENDED_CLOSE_LABEL, endedLineOf } from "@shared/endedCard";
 import type { FmEvent } from "@shared/events";
-import { englishOf } from "@shared/i18n/said";
+import { englishOf, said } from "@shared/i18n/said";
 import { PROTOCOL_VERSION, VIEW_FLOOR } from "@shared/ipc";
 import { pastEndingWords } from "@shared/pastCard";
 import { RISK_WORDS } from "@shared/risk";
@@ -58,7 +58,6 @@ import { fillMapPart, MAP_DATA } from "./architectureMap";
 import { budgetTimer, type DeadlineTimer, keepControlConnection } from "./budgets";
 import { claimedPort } from "./claimedPort";
 import { disposableCustody } from "./disposableCustody";
-import { standInDnsSd } from "./dnsSdStandIn";
 import { raiseAskedCard, raiseAskedOriginCards } from "./phoneAskedCards";
 import { phoneBackgroundWaits } from "./phoneBackgroundWaits";
 import { BEFORE_CALLS, startPhoneCall } from "./phoneCall";
@@ -71,6 +70,7 @@ import { controlBody } from "./phoneControlBody";
 import { clearPhoneCards, phoneCrewCardCommand, raiseGoogleQuestionCard } from "./phoneCrewCards";
 import { phoneGoogleControls, startPhoneGoogle } from "./phoneGoogle";
 import { phoneHeavyCards } from "./phoneHeavyCards";
+import { setPhoneHomeEnv } from "./phoneHomeEnv";
 import { phoneHomeUpdateStandIn } from "./phoneHomeUpdate";
 import type {
   PhoneCaretOutcome,
@@ -106,13 +106,14 @@ import {
   phoneAppearanceCommand,
   phoneSettingsState,
   readPhoneAllowanceAgain,
-  seedPhoneAutomations,
   seedPhoneSettings,
+  seedRunningPhoneSettings,
 } from "./phoneSettings";
+import { phoneShareControls, startPhoneShare } from "./phoneShareCard";
 import { phoneSshControls } from "./phoneSsh";
 import { phoneTakeOverControls } from "./phoneTakeOver";
 import { phoneTalkControls, TALK_WRITES } from "./phoneTalk";
-import { seedTaskList, updateTaskList } from "./phoneTaskFixtures";
+import { discardChart, longActivity, seedTaskList, updateTaskList } from "./phoneTaskFixtures";
 import { tasksRestCommand } from "./phoneTasksRest";
 import { raiseConversationCard, seedReplyReading, THREAD_WORDS } from "./replyReading";
 import { startScriptedClient } from "./scriptedClient";
@@ -169,8 +170,7 @@ export async function startPhoneHome(
   const homeName = options.name ?? (options.launch ? LAUNCH_HOME_NAME : "Test Mac mini");
   // The move-reach part opens the connection again at another port (`reach-another-start`).
   let port = await claimedPort();
-  process.env.INFINITARY_CONNECTION_LOOPBACK_PORT = String(port);
-  process.env.INFINITARY_DNS_SD = standInDnsSd([]);
+  setPhoneHomeEnv(port);
   const provider = await startMockProvider({ scenarios: [phoneRunCardCrew] });
   const googleStandIn = await startPhoneGoogle();
   // INF-4794: the home's phone sender posts to a stand-in relay, which pushes to the part's simulator.
@@ -192,6 +192,7 @@ export async function startPhoneHome(
     };
   };
   pointSenderAtRelay(pushRelay.url);
+  const shareStandIn = await startPhoneShare();
   const userData = join(root, "app");
   const paths = appPathsFor(userData);
   mkdirSync(paths.authDir, { recursive: true });
@@ -261,9 +262,10 @@ export async function startPhoneHome(
   const scene = phoneSceneFixture(core, userData, () => connection.settled());
   const driftCard = phoneSceneDrift(core);
   const google = phoneGoogleControls(core, googleStandIn);
-  const settingsRules = options.settings ? await seedPhoneAutomations(core) : {};
+  const settingsRules = options.settings ? await seedRunningPhoneSettings(core) : {};
   const panels = phonePanelControls(core, frameLib);
   const launch = phoneLaunchWorld(core, userData, frameLib, () => connection.settled());
+  const sharing = phoneShareControls(core, () => shareStandIn.address);
   const cardReads = phoneCardReadControls(core, async () => {
     sqlEntry ??= await bundleSqlProcess();
   });
@@ -1193,25 +1195,6 @@ export async function startPhoneHome(
           break;
         case "GET panel-state":
           result = await panels.state();
-          break;
-        // INF-5531 piece 2's phone part: a crewmate's card that reads live, a task added under it, and its end.
-        case "POST live-card":
-          result = await cardReads.card();
-          break;
-        case "POST live-card-add-task":
-          result = await cardReads.addTask();
-          break;
-        case "POST live-card-end":
-          result = await cardReads.end();
-          break;
-        case "POST live-card-beside":
-          result = await cardReads.beside();
-          break;
-        case "POST live-card-beside-end":
-          result = await cardReads.endBeside();
-          break;
-        case "POST live-card-past":
-          result = await cardReads.past();
           break;
         case "GET state":
           result = {
@@ -2208,16 +2191,12 @@ export async function startPhoneHome(
           };
           break;
         }
-        // INF-944 item 4: an Activity list longer than the screen, so scrolling it makes the tabs recede.
-        case "POST long-activity": {
-          for (let line = 1; line <= 30; line++)
-            core.services.tasks.turns.recordReport(task.id, {
-              text: `Checked the harbour chart (${line})`,
-              summary: `Checked the harbour chart (${line})`,
-            });
-          result = { newest: "Checked the harbour chart (30)" };
+        case "POST discarded-chart":
+          result = discardChart(core.services.tasks);
           break;
-        }
+        case "POST long-activity":
+          result = longActivity(core.services.tasks, task.id);
+          break;
         // INF-944 item 3: minimize the hero card on the computer, as the captain would there.
         case "POST minimize-hero":
           await core.dispatch("inf:cards:minimize", [heroId, true]);
@@ -2448,9 +2427,9 @@ export async function startPhoneHome(
           result = {
             id,
             title: shown.title,
-            chip: ENDED_CHIP_LABEL,
+            chip: englishOf(said("uiCardKindEnded")),
             close: ENDED_CLOSE_LABEL,
-            line: endedLineWords("firstmate", reason),
+            line: endedLineOf("firstmate", reason).line,
           };
           break;
         }
@@ -3182,6 +3161,10 @@ export async function startPhoneHome(
             (await secretUses.command(`${request.method} ${command}`));
           result ??= await projectFilterCommand(core, writes, until, command ?? "");
           result ??= await tasksRestCommand(core, command ?? "");
+          // INF-5531 piece 2's live card, and INF-14427's card to share, a vote and a note from its link, and its links.
+          result ??=
+            (await cardReads.command(`${request.method} ${command}`)) ??
+            (await sharing.command(`${request.method} ${command}`));
           result ??= await runCard.command(`${request.method} ${command}`);
           result ??= await launch.command(`${request.method} ${command}`, () =>
             controlBody(request),
@@ -3297,6 +3280,7 @@ export async function startPhoneHome(
       await provider.close();
       await googleStandIn.close();
       await pushRelay.close();
+      await shareStandIn.close();
       await call?.stop();
     },
   };

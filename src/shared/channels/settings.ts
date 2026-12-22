@@ -28,6 +28,7 @@ import {
   personalPanelsSchema,
   shellPreferencesSchema,
 } from "../preferences";
+import { projectPanelViewSchema } from "../projectPanels";
 import { runbookViewSchema } from "../runbooks";
 import {
   phoneDiagnosticSchema,
@@ -54,6 +55,7 @@ import {
   webSearchViewSchema,
 } from "../webSearch";
 import { type ChannelDeclaration, okSchema } from "./common";
+import { runbookFolderRequestSchema } from "./ownWindow";
 
 /** Projects and the window's settings: look, layout, panels, sharing, dictation, runbooks and notifications. */
 export const settingsChannels = {
@@ -248,7 +250,7 @@ export const settingsChannels = {
   "inf:settings:panels:set": {
     effect: "change",
     surface: "core",
-    reach: "home",
+    reach: "views",
     request: z.tuple([z.boolean()]),
     response: personalPanelsSchema,
   },
@@ -352,6 +354,24 @@ export const settingsChannels = {
     request: z.tuple([]),
     response: z.array(runbookViewSchema),
   },
+  "inf:runbooks:files": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([runbookFolderRequestSchema]),
+    response: z.array(z.string()),
+  },
+  "inf:runbooks:read": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([
+      runbookFolderRequestSchema,
+      z.string().min(1),
+      z.number().int().nonnegative(),
+    ]),
+    response: z.strictObject({ data: z.string(), size: z.number().int().nonnegative() }),
+  },
   "inf:settings:runbooks:copy": {
     effect: "change",
     surface: "core",
@@ -365,6 +385,47 @@ export const settingsChannels = {
     reach: "views",
     request: z.tuple([z.string(), z.boolean()]),
     response: z.array(runbookViewSchema),
+  },
+  /**
+   * Applies a project runbook's waiting change at the commit Settings showed,
+   * refused when the change moved since (docs/runbooks.md, "From a project").
+   */
+  "inf:settings:runbooks:apply": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string(), z.string()]),
+    response: z.array(runbookViewSchema),
+  },
+  /** The panels repositories' own folders bring, by project (docs/project-files.md, "Panels"). */
+  "inf:settings:project-panels:get": {
+    effect: "read",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([]),
+    response: z.array(projectPanelViewSchema),
+  },
+  /**
+   * A project panel's switch: off is a plain switch; on turns back on one
+   * already added in its project, or puts up its add card.
+   */
+  "inf:settings:project-panels:set": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string(), z.boolean()]),
+    response: z.array(projectPanelViewSchema),
+  },
+  /**
+   * Applies a project panel's waiting change at the commit Settings showed,
+   * or puts its add card up when the change asks for more.
+   */
+  "inf:settings:project-panels:apply": {
+    effect: "change",
+    surface: "core",
+    reach: "views",
+    request: z.tuple([z.string(), z.string()]),
+    response: z.array(projectPanelViewSchema),
   },
   /** Removes an added runbook, as the first mate's install_plugin remove does (docs/runbooks.md). */
   "inf:settings:runbooks:remove": {

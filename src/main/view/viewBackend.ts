@@ -113,6 +113,7 @@ import { OWN_LOOK, settingsNowWithLook } from "./windowLook";
 
 /** A reset of the first mate's computer asked from here (`home-reset.md`, docs/reset.md). */
 const HOME_RESET = contractChange("home-reset");
+const HOME_SETTINGS = contractChange("home-settings");
 /** The first mate takes a whole set of pictures in one message (docs/composer.md, "Paste and limits"). */
 const PICTURE_SETS = contractChange("message-picture-sets");
 /** The first mate takes any attached file up to 25 MB together in one message (docs/composer.md, "Files"). */
@@ -127,6 +128,7 @@ const PAIRED_PROJECT_EDITS = contractChange("paired-project-edits");
 const CUSTOM_ALLOWANCE_READER = contractChange("custom-allowance-reader");
 /** A home that carries a work computer's sign-in with another account there (`computer-sign-in-another.md`). */
 const COMPUTER_SIGN_IN_ANOTHER = contractChange("computer-sign-in-another");
+const MOVE_FROM_A_VIEW = contractChange("move-from-a-view");
 /** Settings -> Secrets from a view (`secrets-from-a-view.md`). */
 const SECRETS_FROM_A_VIEW = contractChange("secrets-from-a-view");
 const PAIRED_SECRET_COPY = contractChange("paired-secret-copy");
@@ -199,8 +201,12 @@ export const VIEW_PUSHES: ReadonlySet<PushChannel> = new Set<PushChannel>([
   "inf:sharing",
   // Settings -> Sharing lists the first mate's card links.
   "inf:card-links",
+  // A shared card's corner counts the votes and notes from its link.
+  "inf:card-link-input",
   "inf:devices",
   "inf:devices:addresses",
+  "inf:home-move:progress",
+  "inf:standby:views",
   "inf:devices:tailscale",
   // The first mate's computer's administrator policy, for Settings' rows Set by your organization.
   "inf:policy",
@@ -567,7 +573,10 @@ export class ViewBackend {
       hearsPolicy: () => listsChange(this.link.state().homeChanges, POLICY_LOCKED_VALUES),
       hearsHomeFirst: () => listsChange(this.link.state().homeChanges, HOME_FIRST),
     });
-    this.calls = new CallsOverLink((live) => options.broadcast("inf:call:live", live));
+    this.calls = new CallsOverLink(
+      (live) => options.broadcast("inf:call:live", live),
+      (callId) => this.link.invoke("inf:call:end", [callId]),
+    );
     const open = options.link ?? ((linkOptions) => new HomeLink(linkOptions));
     this.link = open({
       grant: options.record.grant,
@@ -686,16 +695,21 @@ export class ViewBackend {
             (asked, args) =>
               isLocalTailscaleWindowChannel(asked)
                 ? answerLocalTailscale(options.localTailscale, asked, args)
-                : asked === "inf:devices:reach"
-                  ? answerReachAsk(
-                      args,
-                      options.reachDial ?? pinnedReach,
-                      options.dialTailscale ? pinnedReachThrough(options.dialTailscale) : null,
-                      options.remoteAccessSignal,
+                : asked === "inf:devices:confirm-move"
+                  ? this.approver.confirmMove(
+                      parseInvokeRequest(asked, args)[0],
+                      options.record.grant.deviceId,
                     )
-                  : WINDOW_ONLY_CHANNELS.has(asked)
-                    ? Promise.resolve(answerKeyReminders(options.keyReminders?.(), asked, args))
-                    : this.dispatch(asked as CoreInvokeChannel, [...args]),
+                  : asked === "inf:devices:reach"
+                    ? answerReachAsk(
+                        args,
+                        options.reachDial ?? pinnedReach,
+                        options.dialTailscale ? pinnedReachThrough(options.dialTailscale) : null,
+                        options.remoteAccessSignal,
+                      )
+                    : WINDOW_ONLY_CHANNELS.has(asked)
+                      ? Promise.resolve(answerKeyReminders(options.keyReminders?.(), asked, args))
+                      : this.dispatch(asked as CoreInvokeChannel, [...args]),
             (id, answer) => this.link.invoke("inf:view:answer", [id, answer]),
           );
         // A streamed reply piece or a tool's start or end, outside the numbering.
@@ -843,7 +857,9 @@ export class ViewBackend {
       ...(homeAnswersUpdate(state.homeVersion, state.homeChanges, HOME_UPDATE_CHECKS)
         ? { homeUpdateChecks: true as const }
         : {}),
+      ...(listsChange(state.homeChanges, MOVE_FROM_A_VIEW) ? { moveFromView: true as const } : {}),
       ...(listsChange(state.homeChanges, HOME_RESET) ? { homeResets: true as const } : {}),
+      ...(listsChange(state.homeChanges, HOME_SETTINGS) ? { homeSettings: true as const } : {}),
       ...(listsChange(state.homeChanges, PICTURE_SETS) ? { pictureSets: true as const } : {}),
       ...(listsChange(state.homeChanges, ANY_FILES) ? { anyFiles: true as const } : {}),
       ...(listsChange(state.homeChanges, PANEL_SETTINGS) ? { panelSettings: true as const } : {}),
@@ -1114,7 +1130,12 @@ export class ViewBackend {
               InvokeResponse<"inf:devices:sign-ins">
             >,
         );
-        answer = await this.link.invoke(sent.channel, sent.args);
+        const ask = () => this.link.invoke(sent.channel, sent.args);
+        if (channel === "inf:home-move:start" && listsChange(homeChanges, MOVE_FROM_A_VIEW)) {
+          const [destination] = parseInvokeRequest("inf:home-move:start", args);
+          answer = await this.approver.startingMove(destination, ask);
+        } else
+          answer = channel === "inf:call:start" ? await this.calls.start(ask, viewer) : await ask();
       }
       if (
         (signedRemovals || pairedCopy || setUp) &&

@@ -17,7 +17,7 @@ source:
   "#focus-on-one-project":
     "063e21dd28f4633a"
   "#how-changes-reach-your-project":
-    "e671258aa3097ca0"
+    "6049a8fd02f8feb8"
   "#settings-from-a-projects-files":
     "082a97436fcc7e45"
   "#the-accounts-a-project-uses":
@@ -221,6 +221,9 @@ As verificações dele ainda em andamento onde o projeto fica são canceladas, e
 Quando nada está movendo um lote retido, seu imediato fica sabendo uma vez e o faz andar: cutuca o reparo, tenta o lote de novo ou diz a você o que o impede.
 Um lote espera as verificações que a própria solicitação de pull dele executa, mesmo quando o branch de cada mudança não executou nenhuma.
 Quando um lote espera duas horas sem nenhuma verificação começar, seu imediato fica sabendo uma vez e oferece uma saída, como desligar **Exigir verificações nas solicitações de pull** em um projeto cujas solicitações de pull não executam verificações.
+Quando as verificações de um lote são aprovadas, o painel **Lotes** diz **mesclando** em vez de **verificando**.
+Se a mesclagem falhar onde o projeto fica, como durante uma queda lá, o Infinitary tenta de novo a cada olhada, e os detalhes do lote dizem quantas tentativas falharam e a última resposta que recebeu.
+Quando um lote cujas verificações foram aprovadas ainda não foi mesclado meia hora depois, seu imediato fica sabendo uma vez e diz a saída que serve, como esperar, parar o lote e começá-lo de novo, ou mesclá-lo você mesmo onde o projeto fica.
 Enquanto um reparo está trabalhando ou uma correção aguarda sua aprovação, o painel **Lotes** mostra apenas o estado (com **Revisar a correção** ou **Abrir cartão** quando um cartão espera por você), e as ações manuais ficam em **Configurações → Projetos** em **Intervir você mesmo**.
 O painel diz o que está acontecendo, como **em reparo há 14 min** ou **precisa de você há 14 min**, quem tem o próximo passo e a última linha do relatório do reparo, e mostra sua barra de verificações só enquanto verificações estão rodando.
 Abaixo das mudanças em espera, uma linha conta quantas se encaixam no próximo lote, estão sendo reconstruídas, aguardam um reparo, aguardam outra mudança sobre a qual foram construídas (nomeada pela chave dela) ou ainda não foram verificadas, e nomeia a correção de um lote retido que espera ali, então os números somam as mudanças em espera.
@@ -236,13 +239,17 @@ Ao receber uma proposta de mesclagem, o modelo compara o cartão e a lista de ar
 Ele também lê o desenho de risco do cartão, então uma diretriz pode citar as avaliações dele, como “mescle sem perguntar uma mudança avaliada como baixa em tudo” ou “me pergunte antes sobre qualquer mudança avaliada como alta em Desfazer”; uma avaliação que o tripulante deixou de fora nunca conta como baixa.
 Se uma diretriz permitir a mudança, o aplicativo mescla a versão proposta e informa qual diretriz seguiu.
 Se você pediu para decidir, o cartão espera seu clique.
+Quando um reparo muda um trabalho que você já aprovou, como a correção de um lote parado refeita sobre um trabalho mais novo, o novo cartão de mesclagem é comparado às suas diretrizes da mesma forma, então uma correção que elas abrangem é mesclada sem o seu clique.
 Se nenhuma diretriz decidir, vale a configuração do projeto.
+Seu imediato também pode definir que uma tarefa seja mesclada sozinha ao começar, quando uma das suas diretrizes cita esse tipo de trabalho, como a correção de um lote parado; o cartão de mesclagem dela ainda espera o seu clique quando essa diretriz diz para perguntar sobre a mudança, as avaliações de risco dela não atendem essa diretriz ou o modelo de decisão não tem uma leitura clara dessa diretriz; depois que o cartão aparece, uma mudança posterior nessa diretriz não interrompe a mesclagem.
 Se você adicionar ou mudar uma diretriz enquanto uma mesclagem aprovada por uma delas ainda espera, o modelo lê de novo essa mesma versão: a mesclagem segue se uma diretriz ainda a permitir e, se não, espera por você, e a tarefa diz qual diretriz mudou.
 Desligue-o, e o trabalho que passa nas verificações pode ser mesclado sem perguntar a você.
 
 **Mesclagens precisam de revisão** liga sozinho quando as regras do projeto, ou a primeira solicitação de pull dele, mostram que uma mesclagem espera a revisão de uma pessoa, e você também pode ligar ou desligar.
 Enquanto está ligado, cada solicitação de pull abre como rascunho, e **Enviar para revisão** no cartão dela a marca como pronta para revisão.
 Se o serviço do projeto recusa rascunhos, a solicitação de pull não abre até você desligar esta opção.
+
+Mesmo com esta opção desativada, você pode enviar um rascunho existente da tarefa para revisão sem aprovar a mesclagem.
 
 **Cartões de decisão** decide quem responde aos cartões de decisão de um tripulante neste repositório.
 **Me perguntar**, o padrão, espera por você em cada cartão.

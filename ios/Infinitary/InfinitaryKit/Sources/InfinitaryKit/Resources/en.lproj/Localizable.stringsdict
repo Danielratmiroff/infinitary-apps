@@ -419,6 +419,22 @@
       <string>%1$ld wait for %2$@</string>
     </dict>
   </dict>
+  <key>batchesPanelStateMergeFailing</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Checks passed; merging since %3$@. The merge failed once where the project lives; the app keeps trying (%2$@)</string>
+      <key>other</key>
+      <string>Checks passed; merging since %3$@. The merge failed %1$ld times where the project lives; the app keeps trying (%2$@)</string>
+    </dict>
+  </dict>
   <key>batchesPanelStopSays</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -835,6 +851,54 @@
       <string>%1$ld other parts dropped</string>
     </dict>
   </dict>
+  <key>cardLinkNoteCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld note</string>
+      <key>other</key>
+      <string>%1$ld notes</string>
+    </dict>
+  </dict>
+  <key>cardLinkVoteCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld vote</string>
+      <key>other</key>
+      <string>%1$ld votes</string>
+    </dict>
+  </dict>
+  <key>cardLinkVotesFromLink</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld vote from the link</string>
+      <key>other</key>
+      <string>%1$ld votes from the link</string>
+    </dict>
+  </dict>
   <key>cardNoteQueued</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -1025,6 +1089,38 @@
       <string>%1$ld day</string>
       <key>other</key>
       <string>%1$ld days</string>
+    </dict>
+  </dict>
+  <key>cardShareDayCountAfterFirstWeek</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld day, after your first week</string>
+      <key>other</key>
+      <string>%1$ld days, after your first week</string>
+    </dict>
+  </dict>
+  <key>cardShareDayCountFrom</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld day, from %2$@</string>
+      <key>other</key>
+      <string>%1$ld days, from %2$@</string>
     </dict>
   </dict>
   <key>cardShareDetailCount</key>
@@ -1457,6 +1553,22 @@
       <string>%2$@ is on.</string>
       <key>other</key>
       <string>%2$@ are on.</string>
+    </dict>
+  </dict>
+  <key>keptOpenWorkParts</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>its part %2$@ is still open</string>
+      <key>other</key>
+      <string>its parts %2$@ are still open</string>
     </dict>
   </dict>
   <key>knowledgePanelAllDirections</key>
@@ -2611,6 +2723,38 @@
       <string>%1$ld open tasks join %2$@, keys kept:</string>
     </dict>
   </dict>
+  <key>projectsMovePanels</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld panel from the moving repositories' files arrives in %2$@ off; add it again there to show it.</string>
+      <key>other</key>
+      <string>%1$ld panels from the moving repositories' files arrive in %2$@ off; add each again there to show it.</string>
+    </dict>
+  </dict>
+  <key>projectsMoveRunbooks</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld runbook from the moving repositories' files arrives in %2$@ off; add it again there to use it.</string>
+      <key>other</key>
+      <string>%1$ld runbooks from the moving repositories' files arrive in %2$@ off; add each again there to use it.</string>
+    </dict>
+  </dict>
   <key>projectsPickerCount</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2641,6 +2785,38 @@
       <string>Add %1$ld project?</string>
       <key>other</key>
       <string>Add %1$ld projects?</string>
+    </dict>
+  </dict>
+  <key>projectsSetupPanels</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Its files bring %1$ld panel, which arrives off; Settings, Panels turns it on.</string>
+      <key>other</key>
+      <string>Its files bring %1$ld panels, which arrive off; Settings, Panels turns each on.</string>
+    </dict>
+  </dict>
+  <key>projectsSetupRunbooks</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>Its files bring %1$ld runbook, which arrives off; Settings, Runbooks turns it on.</string>
+      <key>other</key>
+      <string>Its files bring %1$ld runbooks, which arrive off; Settings, Runbooks turns each on.</string>
     </dict>
   </dict>
   <key>projectsTagCount</key>
@@ -3086,9 +3262,9 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>one</key>
-      <string>Allow the %1$ld exact Secrets use shown in Infinitary now and every time it is asked again.</string>
+      <string>Allow the %1$ld Secrets use shown in Infinitary now, and set its secrets to Always allowed for any program.</string>
       <key>other</key>
-      <string>Allow the %1$ld exact Secrets uses shown in Infinitary now and every time each is asked again.</string>
+      <string>Allow the %1$ld Secrets uses shown in Infinitary now, and set their secrets to Always allowed for any program.</string>
     </dict>
   </dict>
   <key>secretsRowsConfirmOnce</key>
@@ -4129,6 +4305,22 @@
       <string>%2$@ shows %1$ld number, and peak crew always leads. Press one on the picture to change it.</string>
       <key>other</key>
       <string>%2$@ shows %1$ld numbers, and peak crew always leads. Press one on the picture to change it.</string>
+    </dict>
+  </dict>
+  <key>shareNotesCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>one</key>
+      <string>%1$ld note</string>
+      <key>other</key>
+      <string>%1$ld notes</string>
     </dict>
   </dict>
   <key>shareNotesTab</key>

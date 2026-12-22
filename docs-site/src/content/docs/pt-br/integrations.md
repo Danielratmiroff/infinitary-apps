@@ -7,7 +7,7 @@ source:
   "#github-gitlab-github-enterprise-and-bitbucket":
     "236e8b2d97cc0ee8"
   "#google-gmail-calendar-drive-docs-and-sheets":
-    "8b77b7cf6949d4c9"
+    "aa0abbcc99135b0a"
   "#mcp-servers":
     "85b4183bd4e027f3"
   "#several-accounts-of-one-service":
@@ -31,7 +31,7 @@ source:
   "#what-an-integration-can-tell":
     "bd61cabcca4cb06f"
   "#the-infinitary-command":
-    "0b08355cc6ce93f7"
+    "74fcf724a8802167"
   "#private-sites":
     "2b9ff9c62d57a5ba"
   "#next":
@@ -144,6 +144,12 @@ A linha do Google diz quando a conexão precisa de você:
 Nesses dois últimos casos, você continua com o login feito, e nada precisa ser configurado de novo.
 
 No seu iPhone ou iPad, a configuração pela linha do Google é feita do mesmo jeito: você escolhe o arquivo de cliente ou cola o conteúdo dele.
+
+Para conectar outra conta do Google, aperte **Google** abaixo de **Conexões** de novo, ou **Adicionar outra conta do Google** no seu iPhone, iPad ou celular Android.
+Ela passa pela mesma configuração, com um cliente criado no próprio projeto do Google Cloud dessa conta, então faça login na página do Google com essa conta a cada vez.
+Cada conta é uma linha própria, com seu nome, suas regras e suas aprovações, e seu imediato e sua tripulação dizem qual conta usam.
+Se você fizer login numa linha com outra conta do Google, a linha continua como estava, e o Infinitary oferece adicionar essa conta como uma linha própria.
+**Sair e remover** numa linha do Google exclui o que o Infinitary salvou de todas as contas do Google, então, com outra linha do Google conectada, ele pergunta antes.
 
 Com o Google conectado, seu imediato e sua tripulação podem buscar e ler seus e-mails, salvar um anexo na pasta de uma tarefa, marcar ou arquivar uma mensagem, escrever um rascunho e enviar uma mensagem.
 A partir de 1º de fevereiro de 2027, o Google não deixa nenhum agente de IA buscar um arquivo anexado a uma mensagem; a partir daí, você mesmo o salva pelo Gmail.
@@ -426,6 +432,8 @@ Veja [Automação](/pt-br/automation/#when-it-runs).
 A caixa **Comando Infinitary** serve para programas que você roda no computador onde seu imediato mora e para seus próprios agentes de IA.
 Com um único comando, eles podem ler e agir sobre seus cartões e tarefas e falar com seu imediato em seu nome.
 Um tripulante nunca o recebe.
+Cada cartão que ele lista diz onde está: na sua frente, dentro do cartão de uma automação, deixado de lado, aguardando, ou encerrado e ainda visível até você fechá-lo, para que um programa saiba quais cartões você vê.
+Ele também pode deixar um cartão de lado, trazer um para a frente ou trazer todos de volta, como o seu próprio sinal de menos faz.
 
 Ele fica desativado até você ativá-lo.
 Depois de ativado, a caixa mostra a linha a executar, com **Copiar**, e **Vincular** oferece um nome mais curto quando possível.

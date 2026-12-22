@@ -1,5 +1,6 @@
 import { englishOf, type Said } from "@shared/i18n/said";
-import type { ModelSwitch } from "@shared/modelSwitch";
+import type { ReasoningChoice } from "@shared/modelSlots";
+import type { EffortSwitch, ModelSwitch } from "@shared/modelSwitch";
 import {
   type AwayCopy,
   type CommittedPlacement,
@@ -7,6 +8,7 @@ import {
   type HomeCopy,
   type HoursWatch,
   type LineKeep,
+  type LinePlace,
   type MoveCancel,
   type PlacementSnapshot,
   type PlacementWait,
@@ -15,6 +17,7 @@ import {
   placementSnapshotSchema,
   UNCOMPARED_WAIT,
 } from "@shared/placement";
+import type { Reasoning } from "@shared/reasoning";
 import { type HostStamp, stampOnto, type WorkShape } from "@shared/routingPolicy";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
 import { TaskGraphRefusal } from "./taskGraph";
@@ -222,6 +225,53 @@ export class TaskPlacement {
     return before;
   }
 
+  /**
+   * A change of effort waiting for its crewmate's turn to end
+   * (docs/task-record.md, "Changing a started task's effort"), or null once
+   * none waits. It replaces one already waiting. A `line` is one timeline
+   * row in the Activity tab, written as whoever acted, a feed line only
+   * with `feed`; a line with `reasoning` says what the conversation opened
+   * at, which the record's reasoning reads (`TaskDetail.reasoning`).
+   * `effort` writes the task's own effort in the same write: Keep puts back
+   * the one before, undefined clearing it.
+   */
+  setEffortSwitch(
+    id: string,
+    next: EffortSwitch | null,
+    line?: {
+      text: string;
+      said?: Said;
+      actor: "captain" | "firstmate" | "host";
+      feed?: boolean;
+      reasoning?: { model: string; reasoning: Reasoning };
+    },
+    effort?: { override_reasoning: ReasoningChoice | undefined },
+  ): void {
+    const at = this.writer.now();
+    this.writer.write(() => {
+      const record = this.writer.mustGet(id);
+      if (!record.shape?.effort_switch && !next && !effort && !line) return;
+      let shape = withShapeKey(record.shape, "effort_switch", next ?? undefined);
+      if (effort) shape = withShapeKey(shape, "override_reasoning", effort.override_reasoning);
+      this.writer.patch(id, { shape, updatedAt: at });
+      if (line)
+        this.writer.addEvent({
+          taskId: id,
+          at,
+          actor: line.actor,
+          kind: "note",
+          text: line.text,
+          data: {
+            news: line.feed === true,
+            ...(next ? { effortSwitch: next } : {}),
+            ...(line.reasoning ? { effortOpened: line.reasoning } : {}),
+            ...(line.said ? { said: line.said } : {}),
+          },
+          feed: line.feed === true,
+        });
+    })();
+  }
+
   /** Marks a move confirmed once the computer it leaves answered for it, when it is still the move `at` names. */
   confirmComputerMove(id: string, at: number): boolean {
     let confirmed = false;
@@ -270,7 +320,8 @@ export class TaskPlacement {
    * here, or none here for a computer that runs work - and the move turns
    * to removing the copy it left. Its start's placement ends: it describes
    * where the task started. Refused for a closed task or one that already
-   * runs on `deviceId`.
+   * runs on `deviceId`. Its line is a quiet timeline row, never news or a
+   * feed line: a landed move is the app's own step (INF-14952, part C).
    */
   commitComputerMove(
     id: string,
@@ -324,11 +375,11 @@ export class TaskPlacement {
         kind: "note",
         text: input.text,
         data: {
-          news: true,
+          news: false,
           computerMove: input.move,
           ...(input.said ? { said: input.said } : {}),
         },
-        feed: true,
+        feed: false,
       });
     })();
   }
@@ -413,6 +464,39 @@ export class TaskPlacement {
           },
           feed: false,
         });
+    })();
+  }
+
+  /**
+   * The task's move ended with it on `to`: every place its runs kept that no
+   * line holds yet goes to `to`'s line (`WorkShape.line_places`), a later
+   * move's end sending one not yet given to where the task runs then.
+   * Answers the places as they stand. Quiet: no timeline row.
+   */
+  linePlacesDue(id: string, to: string): LinePlace[] {
+    let due: LinePlace[] = [];
+    this.writer.write(() => {
+      const record = this.writer.store.get(id);
+      const places = record?.shape?.line_places;
+      if (!record || !places?.length) return;
+      due = places.map((place) => ({ ...place, due: to }));
+      if (places.every((place) => place.due === to)) return;
+      this.writer.patch(id, { shape: withShapeKey(record.shape, "line_places", due) });
+    })();
+    return due;
+  }
+
+  /** The line places named `ids` are held by the line they went to, so they leave the task. */
+  linePlacesGiven(id: string, ids: readonly string[]): void {
+    this.writer.write(() => {
+      const record = this.writer.store.get(id);
+      const places = record?.shape?.line_places;
+      if (!record || !places) return;
+      const left = places.filter((place) => !ids.includes(place.id));
+      if (left.length === places.length) return;
+      this.writer.patch(id, {
+        shape: withShapeKey(record.shape, "line_places", left.length ? left : undefined),
+      });
     })();
   }
 
@@ -651,6 +735,28 @@ export class TaskPlacement {
         placement: { ...record.placement, reservation: evidence },
         updatedAt: this.writer.now(),
       });
+    })();
+  }
+
+  /**
+   * The person at the computer Automatic chose said Not now to the task's
+   * start (docs/managed-policy.md, "A yes on this computer"): the choice
+   * and the computer it wrote go together, so the next start compares the
+   * computers again rather than waiting bound to one it leaves out. Only
+   * the order presented goes, and never from a task that holds a branch or
+   * a conversation, which stays where it started.
+   */
+  clearPlacement(id: string, orderId: string): void {
+    this.writer.write(() => {
+      const record = this.writer.store.get(id);
+      if (
+        !record?.placement ||
+        record.placement.snapshot.orderId !== orderId ||
+        record.branch ||
+        record.sessionFile
+      )
+        return;
+      this.writer.patch(id, { placement: null, deviceId: null, updatedAt: this.writer.now() });
     })();
   }
 

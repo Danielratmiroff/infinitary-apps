@@ -17,6 +17,7 @@ import {
   type ForgeChange,
   type ForgeCheckState,
   ForgeError,
+  ForgeMergeUnconfirmed,
   type ForgePull,
   type ForgeReadiness,
   ForgeWriteError,
@@ -241,6 +242,34 @@ describe("a merge request whose answer never came is read back before anything i
       problem: "could not reach GitHub: socket hang up",
       stop: "outcome",
     });
+    expect(putIns()).toHaveLength(1);
+  });
+});
+
+// Intent: outside issue #1941's follow-up for one change's merge: GitHub took the background
+// merge (202) and every read of its result failed with its 502, so the merge it took may still
+// land. It is never sent again at that version, under the captain's kept approval or on the
+// first mate's own merge, while the pull request still reads open there.
+describe("a merge GitHub took and could not confirm (#1941)", () => {
+  const unconfirmed = () =>
+    new ForgeMergeUnconfirmed(
+      "GitHub took the merge and its result could not be read: GitHub answered 502 to GET /repos/x/y/pulls/23/merge-async/0b9f7d3a-52c1-4e8b-9a6d-1f4c2e7b8a90: Server Error",
+    );
+
+  it("waits on the outcome under a kept approval, sending it once", async () => {
+    const { service, forge, guard, putIns } = await approved();
+    forge.fail.putIn = unconfirmed();
+    expect(await service.merges.merge("ab12cd34", guard())).toMatchObject({
+      ok: false,
+      stop: "outcome",
+    });
+    expect(putIns()).toHaveLength(1);
+  });
+
+  it("sends it once on a merge with no kept approval", async () => {
+    const { service, forge, putIns } = await approved();
+    forge.fail.putIn = unconfirmed();
+    expect(await service.merges.merge("ab12cd34")).toMatchObject({ ok: false });
     expect(putIns()).toHaveLength(1);
   });
 });
@@ -863,7 +892,7 @@ describe("a merge under the captain's kept approval (FI3-304)", () => {
     expect(taken.text).toContain("It is queued, not merged");
     expect(sends()).toBe(1);
     // The approval now stands on that wait: a later run reads the queue and sends nothing.
-    const handed = { handed: () => ({ answered: false }) };
+    const handed = { handed: () => ({ answered: false, removed: false }) };
     expect(await service.merges.merge("ab12cd34", guard(handed))).toMatchObject({
       ok: false,
       stop: "host-queue",
@@ -877,7 +906,10 @@ describe("a merge under the captain's kept approval (FI3-304)", () => {
     expect(sends()).toBe(1);
     // Its crewmate answered the removal: that version goes to the queue once more.
     expect(
-      await service.merges.merge("ab12cd34", guard({ handed: () => ({ answered: true }) })),
+      await service.merges.merge(
+        "ab12cd34",
+        guard({ handed: () => ({ answered: true, removed: true }) }),
+      ),
     ).toMatchObject({ ok: false, stop: "host-queue" });
     expect(sends()).toBe(2);
     // Removed again, the captain's own click sends it too.
@@ -886,13 +918,14 @@ describe("a merge under the captain's kept approval (FI3-304)", () => {
       await service.merges.merge("ab12cd34", guard({ ...handed, unattended: false })),
     ).toMatchObject({ ok: false, stop: "host-queue" });
     expect(sends()).toBe(3);
-    // GitHub merged it between the read of its checks and the read of its queue.
+    // GitHub merged it between the read of its checks and the read of its
+    // queue: the queue's merge of the version handed over is the app's own,
+    // not one found made (INF-15371).
     forge.queued = false;
     forge.merged = true;
-    expect(await service.merges.merge("ab12cd34", guard(handed))).toMatchObject({
-      ok: true,
-      receipt: { head: "feedbeef", sha: "squash01", already: true },
-    });
+    const merged = await service.merges.merge("ab12cd34", guard(handed));
+    expect(merged).toMatchObject({ ok: true, receipt: { head: "feedbeef", sha: "squash01" } });
+    expect(merged.receipt?.already).toBeUndefined();
     expect(sends()).toBe(3);
   });
 
@@ -1008,10 +1041,10 @@ describe("a merge under the captain's kept approval (FI3-304)", () => {
       }
     };
     const merged = await service.merges.merge("ab12cd34", guard());
-    expect(merged).toMatchObject({
-      ok: true,
-      receipt: { head: "feedbeef", sha: "squash01", already: true },
-    });
+    // Merged at the version the app sent, the merge is the app's own, not one
+    // found made (INF-15296).
+    expect(merged).toMatchObject({ ok: true, receipt: { head: "feedbeef", sha: "squash01" } });
+    expect(merged.receipt?.already).toBeUndefined();
     expect(forge.calls.filter((call) => call.startsWith("putIn"))).toHaveLength(1);
   });
 

@@ -15,7 +15,7 @@ import { changeHostOf, changePageUrl } from "@shared/forgeKinds";
 import { isForkReview, type MergeReview } from "@shared/mergeReview";
 import type { RepoKind } from "@shared/repos";
 import type { TaskPullRequest } from "@shared/tasks";
-import type { TaskDelivery, TaskRecord } from "./taskRecords";
+import type { MergeAuthorization, TaskDelivery, TaskRecord } from "./taskRecords";
 
 /**
  * What a task's delivery slot says about its changes, read as the change
@@ -556,15 +556,32 @@ function consentAt(
 
 /**
  * The merge facts a task's delivery keeps for its current change. They are
- * whole-task fields that `receiptOf` reads as that change merged, so every
- * write that moves the task to its next change clears them with its checks:
- * a merge that kept its task open never reads as the next change's.
+ * whole-task fields that `receiptOf` reads as that change merged, or for
+ * `handedToQueue` that its merge's close reads, so every write that moves
+ * the task to its next change, or its change to a new version, clears them
+ * with its checks: a merge that kept its task open never reads as the next
+ * change's.
  */
 export const MERGE_RESET = {
   mergedSha: undefined,
   landedFrom: undefined,
   mergedByApp: undefined,
+  handedToQueue: undefined,
 } satisfies Partial<TaskDelivery>;
+
+/**
+ * Whether an approval covers version `head` of its change: the head it
+ * approved, or one a repair it accepted carried it to.
+ */
+export function approvalCovers(
+  authorization: Pick<MergeAuthorization, "approvedHead" | "lineage">,
+  head: string,
+): boolean {
+  return (
+    authorization.approvedHead === head ||
+    authorization.lineage.some((step) => step.toHead === head)
+  );
+}
 
 /**
  * Where the change stands (INF-2490): merged once a merge of it is on the
@@ -620,16 +637,22 @@ function receiptOf(
       (sha && finished?.landedBy === "captain")
         ? { by: "captain" as const }
         : {}),
-      // Every merge the app made counts as the captain's for project files,
-      // whoever sent it (INF-14974): an approval's receipt, a review the app
-      // merged, a pull request merge the app sent, or a local land that
-      // brought this commit in.
-      ...(authorization?.receipt ||
-      reviewed?.by === "captain" ||
-      reviewed?.approved ||
-      (sha && finished?.mergedSha === sha && (finished.landedFrom || finished.mergedByApp))
-        ? { approved: true as const }
-        : {}),
+      // A merge the app made counts as the captain's for project files,
+      // whoever sent it (INF-14974), only when the host put in the version
+      // it was approved to merge (INF-15113): an approval's receipt the app
+      // sent, at its approved head or a repair's; a review the app merged at
+      // the version it sent; a pull request merge the app sent that put in
+      // the version it sent; or a local land that brought this commit in. A
+      // merge found already made on the host, or one that put in a push made
+      // after the approval, is none of them. Always written, so `by` never
+      // speaks for this receipt.
+      approved: Boolean(
+        (authorization?.receipt &&
+          !authorization.receipt.already &&
+          approvalCovers(authorization, authorization.receipt.head)) ||
+          (reviewed && (reviewed.approved ?? reviewed.by === "captain")) ||
+          (sha && finished?.mergedSha === sha && (finished.landedFrom || finished.mergedByApp)),
+      ),
       // A merge that kept its task open has no merging close: the reading
       // that saw it merged keeps its time, even after a later close
       // (INF-2678).
@@ -723,6 +746,25 @@ function projected(
  */
 export function otherChangeNumbers(record: TaskRecord): number[] {
   return record.delivery ? [...referencedNumbers(record.delivery, record.branch)] : [];
+}
+
+/**
+ * Whether the task's own `open_change` opened pull request `number` in the
+ * project `repoId`, or answered the one already open for the branch it
+ * named: a review the slot keeps of it says so (`MergeReview.opened`). A pull
+ * request the task only reviewed or checked was opened by someone else.
+ */
+export function openedByTask(
+  record: TaskRecord,
+  number: number,
+  repoId: string | null = record.repoId,
+): boolean {
+  return (record.delivery ? reviewsOf(record.delivery) : []).some(
+    (review) =>
+      review.opened === true &&
+      review.number === number &&
+      (review.repoId ?? record.repoId) === repoId,
+  );
 }
 
 /**
@@ -906,6 +948,31 @@ export function otherChangeRepoId(record: TaskRecord, number: number): string | 
       .filter((entry) => entry.number === number)
       .sort((a, b) => b.at - a.at)[0];
   return review?.repoId && review.repoId !== record.repoId ? review.repoId : undefined;
+}
+
+/**
+ * Whether the app itself merged pull request `number` at version `head`
+ * (outside issue #2127): the task's change for that number, in the project
+ * the task reads it in, has a receipt that says it merged at that head,
+ * approved. A merge made where the project lives, or one that put in a push
+ * made after the approval, is not the app's; nor is a receipt an app older
+ * than `approved` wrote, which reads as a merge made outside the app.
+ */
+export function appMergedAt(
+  record: TaskRecord,
+  changes: readonly ChangeRecord[],
+  number: number,
+  head: string,
+): boolean {
+  const repoId = otherChangeRepoId(record, number) ?? record.repoId;
+  return changes.some(
+    (change) =>
+      change.handle?.number === number &&
+      change.repoId === repoId &&
+      change.receipt?.outcome === "merged" &&
+      change.receipt.approved === true &&
+      change.receipt.head === head,
+  );
 }
 
 function otherBranchOf(delivery: TaskDelivery, number: number): string {

@@ -10,6 +10,8 @@ internal object PhoneHello {
         PhoneContract.secretsAsk, PhoneContract.secretsBring,
         // A picked voice from a later provider, which a computer calls no pick for a phone that does not list it.
         PhoneContract.liveVoiceSources,
+        // The call's voice moves this phone's cards and lights a button it waits on the captain's yes for.
+        PhoneContract.callVoiceMoves, PhoneContract.callVoiceHeldPresses,
         PhoneContract.crewmateTranscriptTails, // A read naming the revision it holds gets only the lines after it.
         // A past card's `carried`, the notes, pictures and files that went with its closing choice, which the computer
         // leaves out for a phone that does not list it.
@@ -18,7 +20,7 @@ internal object PhoneHello {
         PhoneContract.cardAnnotations,
         // A panel that reads the computer's settings is sent to a phone that says it reads them.
         PhoneContract.settingsCurrent,
-        PhoneGoogleWords.signInReturn,
+        PhoneGoogleWords.signInReturn, PhoneGoogleWords.accounts,
         // The look's crew grouping, which a computer leaves out of the look for a phone that does not list it, and
         // No grouping in it, which a computer sends a phone that does not list it as by computer.
         PhoneContract.crewGrouping,

@@ -272,6 +272,14 @@ The first mate hears of it once, in an `automation-looks-failing` wake naming th
 The wake's `once` names the rule's revision and place, so a restart, which starts the count again, tells nothing new about a rule that has neither changed nor moved.
 Pausing, editing, deleting or signing out ends the row.
 
+### When the host says to wait
+
+A look GitHub refuses for its rate limit, a spent hourly allowance or its secondary limit (`docs/forge.md`, "Failures are typed"), holds every rule that looks through the same connection, whatever its event (`LookHolds`, `src/core/orchestrator/lookHolds.ts`).
+No look goes through it, a look asked for at once included, before the time GitHub named, and none before a wait that starts at a minute and doubles each time a look after a wait is refused again, up to an hour (`hostWaitAfter`; INF-16087), as GitHub's rate-limit page asks: reading on while limited may get an app banned.
+A held rule's first look after the hold goes at its next cadence, and the first look that answers ends the hold.
+Each refused look counts as a failed look ("When every look fails"); a held tick sends no look, so it counts nothing.
+The hold is kept while the app runs; after a restart the rules look again at their cadence, and a new refusal starts the wait at a minute.
+
 ### The event screen
 
 An event rule may say what it waits for, in words (`waitsFor` on the event spec): the first mate passes `event_waits_for` to `schedule_prompt`, and Settings' Setup shows it as an Only if field in the When group.
@@ -313,6 +321,7 @@ A question's own fields - choices, ticks, selects, a written-in answer - are dra
 A question whose one name a typed or hidden control shares with another kind, such as a box and a typed field, keeps its own card, since the run card could neither check nor size its answer; choices of any kinds under one name stay one field.
 Each name and id becomes a short alias drawn from the row's card, the offer of it drawn and the original name, and the row's choice one from the card and offer alone (`rowAlias`), so two rows may ask alike, no name passes the wire's bound, and a draft the views restore by name reaches only the offer of the card it was made on.
 A row keeps its own card on the record, so its thread, its task's captain gate and its evidence stay that card's; the views draw it only on the run card, and only while the run card is up and lists it.
+Every read of a row's place names it `inside` the run card, with the run card's place, so a row of a run card put aside reads as put aside (`docs/card-threads.md`, "Where a card is").
 A shortcut to a row's card - a task's Waiting on you, Show the card - reaches the run card in its place: showing a card brings the run cards in step first, and a task view reads the card each row was last drawn on without redrawing any (`CardService.shownAs`).
 A later run of the rule adds its rows to the same card while the captain has not answered it.
 The first eight rows (`RUN_CARD_ROWS`) take an answer, fewer when the whole card would pass what the window's card frame opens (`cardWindowLength`, `FRAME_TEMPLATE_MAX_BYTES`) or the longest answers its fields can carry - each choice, every value a field may send with the label the frame sends beside it, each typed control at the most one value holds, since its own length limit binds neither a prefilled value nor a number field, written-in words, and the card's own field - would pass what one click may send (`CARD_MAX_ANSWERS`, `CARD_ANSWERS_MAX_BYTES`); the rest wait in a fold, named, and come up once those are answered, never dropped.

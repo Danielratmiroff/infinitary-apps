@@ -21,7 +21,10 @@ Runbook rows carry optional source and error fields (`runbookViewSchema`, `src/s
 A built-in's View button opens a fresh read-only copy in a private temporary folder, never the signed app's own files.
 Its label on pointer rest or keyboard focus tells the person to ask the first mate to customize it.
 Open folder creates the personal runbooks folder if needed and opens it through a local host request using `shell.openPath`; that request accepts only a built-in identity or the personal folder, never an arbitrary path.
-Only the computer holding the first mate's folders opens them; a controlling computer's folder row instead names that computer.
+On a controlling computer, View and Open folder instead show a read-only file list in the row (`inf:runbooks:files`) and open a selected file there (`inf:runbooks:read`), without creating a folder, opening a desktop program or running its contents.
+The first mate selects the built-in by its manifest id or uses the personal runbooks root, lists relative names, and checks each component against its directory's entries on every read.
+It skips links and sends a plain file in pieces; the window displays pictures as images and source, including HTML, as text.
+A controlling window paired with an older first mate still names the computer that can open the folder.
 Open Runbooks and Open your runbooks folder are commands without default keys.
 Make your own gives short examples of what to ask the first mate, not a hand-written format or an in-app editor.
 The first mate reads the same list and changes it through `app_state` and `app_change runbook`, an asked catalog action.
@@ -45,6 +48,24 @@ The first mate is served only first-mate sections, so it reads a runbook's crew 
 `app_state`'s named read `runbooks.crew` (`src/core/pi/appReads.ts`) answers one runbook, by id or name and whether it is on or off, through `Runbooks.crewPart`: each crew section's text with the selector that serves it, its projects list when it has one, and its skills' names.
 The `app_state` description says the reads include it; the read changes nothing and joins no context a turn builds.
 `src/core/runbooks/crewPart.test.ts` holds it.
+
+## From a project
+
+A repository's own `.infinitary/runbooks/` folder brings runbooks for the project it is in (docs/project-files.md, "Runbooks").
+`ProjectRunbooks` (`src/core/projectFiles/projectRunbooks.ts`) reads them with the project's files and keeps the switches and kept copies of those the captain added; `Runbooks.bindProjects` serves them.
+Each one's id is its folder's name and its repository's id joined by `@`, so it never shares an id with a built-in, added or personal runbook, or with another project's.
+
+Settings → Runbooks lists them under From your projects, after Yours, grouped by project, each row naming its repository and commit.
+Its switch, or the first mate's `app_change runbook`, puts up the host's add card the first time (`runbookConsentBody`, with Reaches naming the project), and turns a runbook already added in that project back on or off at once.
+A change the captain did not merge shows each changed file Before and After, with Apply, which sends the commit shown (`inf:settings:runbooks:apply`).
+The iPhone, iPad and Android Runbooks pages list the same group per project, with the switch, the waiting change's files Before and After and Apply.
+
+A project's runbook serves after every built-in, added and personal runbook, and only to tasks of its own project: crew sections and skills (`Runbooks.crew`), card sections and reader offers.
+A replacement it names, which only a built-in may be, is off for its own project's tasks while it is on, with any copy replacing that built-in; everywhere else the built-in serves as before.
+A built-in the policy locks, or one a runbook it locks on replaces, stays as the policy has it, and neither the add card nor the row says it is turned off (`Runbooks.projectMayReplace`).
+The guide index lists it last, naming its project, and `firstmate.guide` and `runbooks.crew` read it by id.
+It brings no wake or choice, which a manifest may not declare; the panels it lists are checked and shown as docs/project-files.md, "Panels" says.
+`disableRepositorySkills` serves none of them (docs/managed-policy.md).
 
 ## Adding and removing
 
@@ -90,7 +111,7 @@ The first mate's surfaces name each runbook's panel by its runbook and list the 
 A personal runbook's panel is served what its manifest asks, as your own panels are.
 An added runbook's panels are agreed on its own add card: under Shows panels the card names each panel with one line for what it reads, each integration it uses, whether it moves tasks and each setting it may change, and Add it records those grants on the runbook's record (`plugins.panels_json`).
 The exact names it reads, each integration's rule and reason, the moves and settings fine print and what each panel keeps sit under the card's Full details, as on a panel's own card.
-A panel whose files on disk ask for more than was agreed, or one with no recorded agreement, mounts nothing and says to add its runbook again.
+A panel whose files on disk ask for more than was agreed, or one with no recorded agreement, mounts nothing and says to add its runbook again; a project runbook's panel with no recorded agreement says instead that Allow on its runbook's row in Settings → Runbooks asks, as that row and the phone's Runbooks page offer it.
 Settings → Runbooks names a runbook's panels under its switch.
 An added runbook is read only under its record's id: files changed to name another runbook are listed as not available, never served under that one's agreement.
 Removing an added runbook clears every slice of saved data its id owns, whatever its files list now; asking the first mate to remove a runbook's panel answers that its runbook's switch takes it away.

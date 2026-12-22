@@ -55,6 +55,7 @@ import {
   UNDECIDED_REREAD_MS,
 } from "./changeMerge";
 import { MERGE_CHECKS_HOLD_REASON, standingAuthorization } from "./mergeAuthorization";
+import { queuedVersion } from "./mergeHostState";
 import { approvalOwner } from "./mergeIssuerWords";
 import { mergedPastRulesLine } from "./settleWords";
 import { mergesInOwnBatch, taskContributesUpstream } from "./workShape";
@@ -423,6 +424,9 @@ export class MergeReviews {
    * merge the app made, the captain's click or the app on its own, and is
    * left out for one found already merged. `from` is where the branch stood
    * before a merge that names it (`MergeAnswer.from`), kept only with `sha`.
+   * `newer` says the host put in a later push than the version the app
+   * sent, so the receipt says the merge was not approved
+   * (`MergeReview.receipt.approved`).
    */
   private storeReviewReceipt(
     taskId: string,
@@ -431,6 +435,7 @@ export class MergeReviews {
     sha?: string,
     by?: "captain" | "app",
     from?: string,
+    newer?: boolean,
   ): { head: string; sha?: string; from?: string } {
     const receipt = { head, ...(sha ? { sha } : {}), ...(sha && from ? { from } : {}) };
     const record = this.options.tasks.get(taskId);
@@ -447,7 +452,7 @@ export class MergeReviews {
                 ...(receipt.from ? { from: receipt.from } : {}),
                 at: this.context.now(),
                 ...(by === "captain" ? { by } : {}),
-                ...(by ? { approved: true as const } : {}),
+                ...(by ? { approved: !newer } : {}),
               },
             }
           : item,
@@ -906,17 +911,22 @@ export class MergeReviews {
               pull.headSha,
               candidate.headSha,
             );
+            // The version this approval handed to the host's merge queue,
+            // merged there, is the app's own merge (`queuedVersion`).
+            const own = pull.headSha === queuedVersion(guard);
             const receipt = this.storeReviewReceipt(
               taskId,
               review.id,
               pull.headSha,
               pull.mergedSha,
+              own ? (guard?.unattended ? "app" : "captain") : undefined,
+              pull.mergedFrom,
             );
             return {
               ok: true,
               text: `${label} is already merged${located.forge.place ? ` on ${located.forge.place}` : ""}.${other.told}`,
               ...other.line,
-              receipt: { ...receipt, already: true },
+              receipt: own ? receipt : { ...receipt, already: true },
             };
           }
         }
@@ -953,14 +963,18 @@ export class MergeReviews {
         ok: true,
         text: `Merged ${forge.label(change)}${forge.place ? ` on ${forge.place}` : ""}.${other.told}`,
         ...other.line,
-        receipt: this.storeReviewReceipt(
-          taskId,
-          review.id,
-          newer ?? candidate.headSha,
-          sha,
-          guard?.unattended ? "app" : "captain",
-          newer ? undefined : from,
-        ),
+        receipt: {
+          ...this.storeReviewReceipt(
+            taskId,
+            review.id,
+            newer ?? candidate.headSha,
+            sha,
+            guard?.unattended ? "app" : "captain",
+            newer ? undefined : from,
+            newer !== undefined,
+          ),
+          ...(newer ? { newer: true as const } : {}),
+        },
       };
     };
     let dispatched = false;
@@ -1027,9 +1041,12 @@ export class MergeReviews {
       const sent = dispatched && !(caught instanceof ForgeError && caught.beforeSend);
       const unbound = sent && caught instanceof ForgeWriteError && caught.outcome === "uncertain";
       if (unbound) guard?.markUnbound?.();
+      // A merge the host took and could not confirm may still land: a later run
+      // only reads it back, never sending it again at this version (#1941).
+      if (sent && caught instanceof ForgeMergeUnconfirmed) guard?.markUnconfirmed?.();
       const after = sent ? await forge.pull?.(review.number).catch(() => undefined) : undefined;
       if (after?.merged && (after.headSha === candidate.headSha || forge.mergeNamesNoVersion))
-        return merged(after.mergedSha, after.headSha);
+        return merged(after.mergedSha, after.headSha, after.mergedFrom);
       const refusal = guard
         ? await this.merges.refusalStop(forge, guard, caught, message, taskId)
         : /Head branch was modified/i.test(message)

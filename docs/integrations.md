@@ -22,7 +22,7 @@ The wire shape Settings draws and the first mate reads is `src/shared/integratio
 
 ## Which connection
 
-An id names a slot, not a connection: an MCP server's id comes from its name, and Google's and GitHub's are fixed, so a connection added after another was removed can have the same id.
+An id names a slot, not a connection: an MCP server's id comes from its name, GitHub's and the first Google account's are fixed, and each further Google account's is `google-` and its folder's name, so a connection added after another was removed can have the same id.
 The service gives each connection a reference the first time it sees it (`c-` and a random id) and keeps it in `userData/integrations/connections.json` beside the account the connection first answered for (INF-947, piece 1 of the INF-946 plan).
 A rename, a renewal, a restart or signing in again as the same account keeps the reference.
 Removing the connection through the service forgets it, so whatever comes next under that id gets a new one, and so does a connection that answers for another account than the one it was first signed in as.
@@ -36,11 +36,11 @@ Discovery gives each row's reference as `connection` (the roster, `show`), and a
 A name is how the person, the first mate and the crew reach a connection, so the service is the one owner of every name and id (INF-946, piece 2; the captain's approval extends INF-882's rule to every kind).
 Within the service, `connectionNames.ts` holds pending names, repairs clashes and compares names for lookups; connection references are reconciled by `connectionRows.ts`.
 Names compare ignoring case and surrounding spaces, and one compared form belongs to one holder: a row's name, a row's id, a name or id an addition or sign-in is waiting on, or a reserved identity's names while it is signed out.
-A kind with one connection (`IntegrationBinding.one`) may declare its identity (`IntegrationBinding.identity`): GitHub and Google do, so their id, default name and saved custom name stay theirs even while signed out.
+A kind with one connection (`IntegrationBinding.one`), or one whose first account keeps a fixed id (`identity.several`), may declare its identity (`IntegrationBinding.identity`): GitHub and Google do, so that id, default name and saved custom name stay theirs even while signed out.
 Adding, signing in, renaming and restoring a default name all run the same check, and a new name that another holds is refused in words; so is a name shaped like a reference.
 An addition holds its name, and every id its binding tries (`add`'s `claim`), before it waits on the place, and a sign-in holds the name its row will take while the browser is open; each lets go when it is published, fails or is cancelled (INF-948), so two overlapping additions never publish the same name or id.
 A name that clashes anyway - saved by an older version, or a sign-in that arrived outside the service, such as GitHub's - is repaired before any view, roster or lookup escapes, the captain's automatic distinct name with an explanation.
-An identity's names stay with it; otherwise a name stays with the row whose id sorts first and an id with its row, never with whichever row a binding lists first.
+An identity's names stay with it, except that a kind taking several accounts lets its remaining rows keep, take back or reset to its name once its first account's row is removed; otherwise a name stays with the row whose id sorts first and an id with its row, never with whichever row a binding lists first.
 The renamed row takes its kind's name after the old one when the holder is another kind (Google MCP server), or its own id in brackets when the holder is the same kind (Notes (mcp-notes-2)), with a number if that is taken too, within the published name size.
 Only the name changes: ids, references, paused state, disabled actions, keys, event rules and kept requests stay attached to the same connection.
 A lookup by reference reaches only that connection, and a reference whose connection was removed or replaced is refused, never looked up again as a name.
@@ -49,7 +49,7 @@ Anything else is a name or an id, and reaches a row only when exactly one row an
 ## Several accounts
 
 Every kind takes another connection for each account the person adds, so a second Notion workspace or Slack team is one more row with its own name, reference, rules, approvals and Automation rules (INF-14501's approved plan, part 1).
-A kind holds one connection only for a reason its binding declares (`IntegrationBinding.one`), with `until` naming the planned work that lets it take several: the inbox and the stand-in hold one for good, and GitHub and Google until each account gets its own sign-in.
+A kind holds one connection only for a reason its binding declares (`IntegrationBinding.one`), with `until` naming the planned work that lets it take several: the inbox and the stand-in hold one for good, and GitHub until each account gets its own sign-in.
 Settings stops offering a kind that declares one once it is connected, and offers every other kind always.
 A new kind takes several accounts: `src/core/integrations/bindingAccounts.contract.test.ts` builds every registered binding and fails one that holds one connection without a reason, or keeps an identity without declaring one.
 
@@ -238,7 +238,7 @@ What the fence does not close, and how each way out stands, is in [Google data f
 
 ## A reader's integrations
 
-An unsafe data reader has no shell, so it lists and calls integrations through two typed tools served to it alone, `integrations` and `use_integration` (`src/core/pi/integrationTools.ts`), on both kinds of model session (`docs/agents-reach.md`, "An unsafe data reader").
+An unsafe data reader has no shell, so it lists and calls integrations through two tools served to it alone, `integrations` and `use_integration` (`src/core/pi/integrationTools.ts`), on both kinds of model session (`docs/agents-reach.md`, "An unsafe data reader"); where the switch serves its runtime commands, it runs them as `infinitary-app-axi integrations` and `use-integration` through its command tool instead (`docs/axi-commands.md`, "With no task channel").
 They reach the same service as every task (`IntegrationsService.forReader`), with the same Off switch, input check and grants, and three rules of the reader's own:
 
 - A read runs at once only when the captain saved it at Always allow and its connection is not an MCP server, whose read-only mark is the server's own claim.
@@ -288,6 +288,7 @@ GitHub's row tells three events about GitHub Actions runs (`providers/githubRuns
 Each run event takes three filters: the repository as owner/name, which is required; the workflow, by its name, its file or its file without `.yml`, empty for every one; and the branch, empty for every one.
 A GitHub Enterprise row tells the same four events; GitLab's tells none.
 A rule on a run event looks every two minutes through the app's GitHub sign-in (`GithubGatewayService.readForLook`), the host's own read on its tick as the run watch's is, so it spends no task's or the first mate's call allowance; a look that cannot read throws, and the rule keeps its place.
+A look GitHub refuses for its rate limit throws GitHub's wait (`ForgeAllowanceSpent`), which holds every rule on that sign-in (`docs/automation.md`, "When the host says to wait").
 A repository that moved or was renamed is read at its new address: GitHub answers the old one with a redirect to the repository by its number, which the gateway does not follow but names (`ForgeMovedError`), so the look reads that repository's current owner/name and lists its runs there, telling them under the new name.
 The binding keeps where each named repository moved while the app runs, so later looks read the new address at once; the rule keeps the name it was saved with.
 Its cursor is the moment it listens from: each look lists the repository's runs created since then, and the cursor moves to the oldest matching run still going, so a run is read again until it is told, or else to the newest run listed.
@@ -382,7 +383,8 @@ A sign-in whose page never comes back, such as a place that shows an error and s
 The wait belongs to the form that connected: a card or a pick that opens the form again for another server while it waits ends that form's attempt only (`inf:integrations:sign-in-cancel` with its attempt), so the new form offers Connect and never the earlier server's page, a sign-in another window started since goes on, even for the same server, and the replaced form's late answer never closes the new form.
 A window controlling a home too old to know attempts (`thisMac.signInAttempts` absent, the `integration-sign-in-attempts` change) names none and sends no cancel on a refill: the new form still offers Connect and the earlier sign-in goes on until Cancel or its limit.
 The other way round, a home leaves the attempt out of `signingIn` for a view that does not list that change (`unreadLook`'s `signInAttempt`), since such a view reads the wait strictly.
-The first mate's `integration-add-mcp` never opens a browser: such a server is refused saying so, and `integration-add` with kind `mcp`, a name and the address puts up the captain's card, whose click opens the MCP form filled in (`settingsItem` `mcp?name=…&runs=…`).
+The first mate's `integration-add-mcp` never opens a browser: such a server is refused with words naming the `integration-add` call, with kind `mcp`, its name and its address, that puts up the captain's card, whose click opens the MCP form filled in (`settingsItem` `mcp?name=…&runs=…`).
+That offer takes every address the form signs in to: an https address, or a plain http one whose name is this computer's (`localhost`, `127.0.0.1`, `::1` or a `.localhost` name); the form's Connect then holds it to the network rules above.
 Each server's card has its own id, from a 64-bit digest of its name and address, so two servers offered in one turn keep two cards and asking again for one revises its own.
 Like every hands line's card, it goes up on an action that names a source carrying the captain's authority (`docs/task-capture.md`, "Mechanics"): a message of theirs the turn holds, read or accepted as a steer, a scheduled run they asked for, or a crewmate's report passing on the captain's words the host read where the crewmate said they were typed (`captain_words_from`).
 
@@ -519,7 +521,7 @@ A look (`IntegrationsService.look`) answers the changes since a cursor; a cursor
 
 ## Google
 
-Google is one row that signs in once for Gmail, Calendar, Drive, Docs and Sheets, asking every permission up front (the captain's q8 on INF-775), in `src/core/integrations/providers/google/`.
+Each Google account is one row that signs in once for Gmail, Calendar, Drive, Docs and Sheets, asking every permission up front (the captain's q8 on INF-775), in `src/core/integrations/providers/google/`.
 It signs in as the person's own Google client: a new sign-in needs one kept, unless the run names a client of its own (`googleSetup`, only an unpackaged run with `INFINITARY_GOOGLE_CLIENT_ID`, for development and tests).
 Infinitary ships no client of its own: a sign-in made earlier with Infinitary's retired client has nothing to renew it, so its row reads as needing a sign-in, which asks the person to set up their own client first.
 Its permissions are Gmail's `gmail.modify`, Calendar's `calendar.events`, `calendar.calendarlist.readonly` and `calendar.events.freebusy`, and Drive's `drive`, all of Drive with its folders (the captain's answer on INF-6447), which Docs and Sheets reach too (`GOOGLE_SCOPES`, `client.ts`): an installed app cannot add a permission later, and the same sign-in reaches every service.
@@ -633,6 +635,19 @@ Google's Sheets setters take no input option and both read every value as typed,
 `append_rows` is `append_values` after the last filled row of a tab's or range's table, read as typed.
 Every service shares one renewal, and each keeps its own wait: a Calendar rate limit holds Calendar alone.
 
+### Several Google accounts
+
+Each Google account is its own row with its own sign-in, client and Secrets entries (INF-14501's approved plan, part 2, `googleAccount.ts`), and the binding (`googleIntegration.ts`) routes each request to the row it was called on.
+The first account keeps its files where one account always kept them, `google.json` and `google-client.json` in `userData/integrations/`, with the id `google`, so an older build still reads it; each further account keeps the same files in a folder of its own, `userData/integrations/google-accounts/<slot>/`, with the id `google-<slot>` (`store.ts`).
+Each account goes through the own-client setup, whose first step says to sign in with the Google account that will make the client; a client file another account already uses may be dropped again, and the two accounts then share that client's secret entry, which goes only with the last account using it.
+`inf:integrations:client` and `inf:integrations:sign-in` take an optional target, `{ connection }` for one row or `{ add: true }` for another account; without one they mean the first account while it is signed in, and the next account otherwise, as before (the `google-accounts` change).
+A sign-in is bound to the client it was made with: renewal goes through the `google-sign-in` broker with the client of the row whose lasting key it carries, a refused client is marked on every row that keeps that same client, and a revoke ends only that account's grant to that client, so the app sends none while another row, or a sign-in waiting for the person's answer, holds the same account and client.
+Health, Stops on a date, Google's kept Always choices and each rule's message cursor are per row, so Automation lists the new-mail event once per account, under that row's name.
+A sign-in on a row that comes back as another account never replaces the row: its key is kept in Secrets and the app's memory for ten minutes (`GOOGLE_OTHER_ACCOUNT_WAIT_MS`), the view names it (`IntegrationsView.otherAccount`), and the row offers Add, which makes it a row of its own with a copy of that row's client record, or Not now, which revokes it unless another row holds the same grant (`inf:integrations:other-account`).
+A sign-in as an account another row already holds is refused with the account's name, keeping nothing and revoking nothing that row still uses.
+Removing one account deletes all saved Google content, as removing Google always did, so with another Google row standing Settings and the phones confirm first, saying the content read through the other accounts goes too.
+A window or phone whose hello does not list `google-accounts` is shown the first account's row alone, with no Google chip while it stands and no held sign-in (`firstGoogleOnly`, `cardCompatibility.ts`).
+
 `googleSetup` names a client only for an unpackaged run that sets `INFINITARY_GOOGLE_CLIENT_ID`; a packaged build names none.
 `googleSetup` offers Google in development and packaged builds on both stable and alpha channels, for the captain's private experimental rollout.
 Each person's own client is made in their own Google Cloud project, so Google reviews nothing of Infinitary's and the app claims no verification or assessment.
@@ -743,6 +758,9 @@ A home without this change sends no `groupRules`, and Settings then draws each a
 
 The tab sits between Automation and Devices (`IntegrationsTab.tsx`; design skill `components/integrations/IntegrationRow`), and opens from command search as Open Integrations (`settings.integrations`).
 Its boxes come in this order: Where your projects live, Connections, the Infinitary command, Private sites and Data, and each connection draws in exactly one of them (`integrationSplit.ts`).
+The tab coordinates the connection state and requests.
+Its action rules and event rows draw in `IntegrationActions.tsx`, write-only key fields in `IntegrationKeys.tsx`, and sign-in notices and return paste in `IntegrationSignInAsides.tsx`.
+`IntegrationInbox.tsx` draws the Infinitary command and its separate delete control in Data.
 
 Where your projects live holds one group per computer (`ComputerGroup.tsx`): the first mate's computer first, then each computer that runs work in the Devices order, each headed by a hairline, the computer's name as a micro label and one line.
 The first mate's computer's group holds its code-host sign-ins - GitHub, GitHub Enterprise, GitLab and Bitbucket - each the full row below, "GitHub · octo" over "clones and pushes · 12 actions", and its line says the first mate and the crew on every computer reach those hosts through it.
@@ -763,7 +781,7 @@ The Infinitary command's box, the inbox's, sits under Connections, with no row a
 The Data section closes the tab, under the inbox: Delete Google content, and Delete X content while an X row is there, one row for each kind that deletes only that kind's words, each armed on the first press and run on the second, as Purge task data is ([Task retention](task-retention.md#words-from-outside)), and, while the inbox is kept, Delete Infinitary Inbox notes, armed and run the same way, which deletes its key and log.
 Delete Google content shows whether or not Google is connected, since what the agents read can outlive a connection removed by an earlier version.
 Settings -> Projects holds no sign-in.
-A card's `open` effect that names `projects` with a forge host in `signIn` lands on this tab (`openedSection`), so older cards and the host's "Sign in to GitHub again" card still arrive where the sign-in lives, and so does one with `forgeSignInOn`, which starts that computer's own sign-in under its row; one naming GitHub by its kind, `signIn: "github"`, starts github.com's code sign-in as `github.com` does (`integrationSignIn`), and the card tool refuses a `sign_in` that names no sign-in; one with `signIn: "google"` lands here and opens Google's setup or notice as the chip does, and the notice's accept opens Google's page.
+A card's `open` effect that names `projects` with a forge host in `signIn` lands on this tab (`openedSection`), so older cards and the host's "Sign in to GitHub again" card still arrive where the sign-in lives, and so does one with `forgeSignInOn`, which starts that computer's own sign-in under its row; one naming GitHub by its kind, `signIn: "github"`, starts github.com's code sign-in as `github.com` does (`integrationSignIn`), and the card tool refuses a `sign_in` that names no sign-in; one with `signIn: "google"` lands here and opens the setup or notice for the first Google row, as that row's Sign in again does, or for a first account when none is connected, and the notice's accept opens Google's page.
 Each sign-in landing scrolls its row in the right computer's group into view, or that group's foot for a host with no row yet, and marks it as a landed Subscriptions row is marked until focus or a press leaves it (`forgeLanding.ts`).
 Like Projects, the tab shows on a paired view too, read and changed on the first mate's computer (`docs/view.md`, "Settings on a view").
 
@@ -774,13 +792,13 @@ The first mate's context block carries one `integrations` line naming each conne
 An action at Asks you needs its `reason`; the app keeps the call and raises its own card, and the first mate emits no card of its own and hears the outcome once as `write-answered` ("The rules").
 That card, or a change or send that ran, counts as what its turn did for answer delivery (`docs/task-capture.md`, "Answer delivery").
 Their words never change with what is connected, so a seat never starts over when an integration comes or goes.
-It changes them through `app_change` in the area `integrations`, the same channels the tab writes: `integration-add` hands the captain to the tab for GitHub, GitLab, GitHub Enterprise or Google, with an optional host for either server kind (a sign-in is the captain's to make), refusing a kind this build cannot sign in to, `integration-add` with kind `mcp` hands the captain the MCP form filled in for a server that asks for a sign-in, or the Slack setup for Slack's address ("Slack"), `integration-add-mcp` adds an MCP server the captain named, `integration-remove` needs the captain's own words, and `integration-settings`, `integration-check` and `integration-add-mcp` are asked actions.
+It changes them through `app_change` in the area `integrations`, the same channels the tab writes: `integration-add` hands the captain to the tab for GitHub, GitLab, GitHub Enterprise or Google, with an optional host for either server kind (a sign-in is the captain's to make), refusing a kind this build cannot sign in to, `integration-add` with kind `mcp` hands the captain the MCP form filled in for a server that asks for a sign-in, the call `integration-add-mcp`'s refusal of such a server names, or the Slack setup for Slack's address ("Slack"), `integration-add-mcp` adds an MCP server the captain named, `integration-remove` needs the captain's own words, and `integration-settings`, `integration-check` and `integration-add-mcp` are asked actions.
 On the captain’s explicit request, `integration-settings` accepts `changes.runs` alone for a local MCP server: the first mate supplies only the new program and arguments, and the app keeps the saved keys.
 
 ## How a crewmate reaches them
 
 A crewmate runs `infinitary-integrations-axi` on its task channel (`docs/axi-commands.md`, "The integrations command"): discover, then call.
-An unsafe data reader has no shell, so it reaches them through its two typed tools instead ("A reader's integrations").
+An unsafe data reader has no shell, so it reaches them through its own two tools instead, typed or through its command tool ("A reader's integrations").
 Its instructions carry one line for it (`CREWMATE_INTEGRATIONS_LINE`, `src/core/integrations/commandWords.ts`).
 A task on this Mac is granted the command whenever the host has a command process.
 

@@ -189,6 +189,15 @@ describe("a started task moves to another computer (INF-1713, real git)", {
       text: `${h.tasks.get(h.taskId)?.key} "Fix the meter" stays on ${HERE.this}.`,
     });
     h.crewmate.finishPrompt();
+    // INF-15034: the crewmate hears once, in its next turn, that the move was called off.
+    await vi.waitFor(
+      () =>
+        expect(h.crewmate.promptCalls.at(-1)).toContain(
+          `Your task's move to Kun's Mac mini was called off. It stays on ${HERE.this}`,
+        ),
+      REAL_GIT_WAIT,
+    );
+    h.crewmate.finishPrompt();
     await vi.waitFor(
       () => expect(h.supervisor.sessions.conversationBusy(h.taskId)).toBe(false),
       REAL_GIT_WAIT,
@@ -393,11 +402,24 @@ describe("a started task moves to another computer (INF-1713, real git)", {
       () => expect(h.tasks.get(h.taskId)?.shape?.computer_move).toBeUndefined(),
       REAL_GIT_WAIT,
     );
-    expect(h.retireMoved).toHaveBeenCalledWith(MINI, h.taskId);
+    expect(h.retireMoved).toHaveBeenCalledWith(MINI, h.taskId, expect.any(Number));
     expect(h.tasks.get(h.taskId)).toMatchObject({ deviceId: null, worktreeDir: h.cwd });
     expect(readFileSync(join(h.cwd, "meter.ts"), "utf8")).toBe("export const unit = 'mWh';\n");
     expect(h.tasks.timeline(h.taskId).map((event) => event.text)).toContain(
       `its move to Kun's Mac mini did not finish: the Mac mini's disk is full. It stays on ${HERE.this}`,
+    );
+    // INF-15034: the crewmate hears once, in its next turn, that the move did not finish.
+    await vi.waitFor(
+      () =>
+        expect(h.crewmate.promptCalls.at(-1)).toContain(
+          "Your task's move to Kun's Mac mini did not finish: the Mac mini's disk is full.",
+        ),
+      REAL_GIT_WAIT,
+    );
+    h.crewmate.finishPrompt();
+    await vi.waitFor(
+      () => expect(h.supervisor.sessions.conversationBusy(h.taskId)).toBe(false),
+      REAL_GIT_WAIT,
     );
     await h.supervisor.steer.steerCrewmate(h.taskId, "carry on");
     await vi.waitFor(
@@ -444,7 +466,7 @@ describe("a started task moves to another computer (INF-1713, real git)", {
     expect(readFileSync(join(work, "meter.ts"), "utf8")).toBe("export const unit = 'mWh';\n");
     expect(readFileSync(join(work, "notes.md"), "utf8")).toBe("untracked notes\n");
     expect(readFileSync(join(h.thereOf(AIR), "evidence", "before.txt"), "utf8")).toBe("evidence\n");
-    expect(h.retireMoved).toHaveBeenLastCalledWith(MINI, h.taskId);
+    expect(h.retireMoved).toHaveBeenLastCalledWith(MINI, h.taskId, expect.any(Number));
     expect(existsSync(h.thereOf(MINI))).toBe(false);
     expect(h.opened.map((spec) => spec.machine)).toEqual([MINI, AIR]);
     expect(await h.supervisor.steer.steerCrewmate(h.taskId, "Check the header too.")).toBe(

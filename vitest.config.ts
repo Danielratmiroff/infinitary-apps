@@ -62,6 +62,12 @@ const isolatedUnit = [
   "src/core/runbooks/runbooks.scanReads.test.ts",
   "src/core/tasks/keptJobs.reads.test.ts",
   "src/core/userBin.keptLookup.test.ts",
+  // Reads as Windows by mocking ../platform, which a shared worker may
+  // already hold through another file's import.
+  "src/core/claude/claudeCli.windowsHome.test.ts",
+  // Runs as Windows with its saved Path stood in for by mocking ./platform and
+  // ./windowsSavedPath, which a shared worker may already hold through hostEnv.
+  "src/core/hostEnv.windowsSavedPath.test.ts",
   // Counts the resolver's walks by mocking ../claude/claudeTranscript, which a
   // shared worker may already hold through the resolver's other importers.
   "src/core/observe/transcriptSource.test.ts",
@@ -84,6 +90,9 @@ const isolatedUnit = [
   "src/main/view/viewRecordHeld.test.ts",
   // Writes half a step-log line and fails, as on a full disk, by mocking node:fs.
   "src/core/homeMove/handOverJournal.test.ts",
+  // Holds a memory reading's append by mocking node:fs/promises, which a
+  // shared worker may already hold through the freeze recorder's importers.
+  "src/core/freeze/memoryRecorder.stop.test.ts",
   // Builds every catalog line's request from any value by mocking ../pi/appTools,
   // which a shared worker may already hold, or would leak to panelChange.test.ts.
   "src/core/personal/panelChange.place.test.ts",
@@ -114,6 +123,9 @@ const isolatedUnit = [
   "src/core/claude/claudeSession.record.test.ts",
   "src/core/claude/claudeSession.test.ts",
   "src/core/claude/claudeStoreLease.test.ts",
+  // Reads as Windows by mocking ../platform, which a shared worker may
+  // already hold through another file's import.
+  "src/core/claude/claudeQuota.windowsHome.test.ts",
   // Importing the Claude SDK writes a process environment variable.
   "src/core/claude/claudeToolValidation.test.ts",
   // Reads which Claude Code plugins are on through the Claude SDK's reader.
@@ -175,6 +187,7 @@ const isolatedUnit = [
   "src/core/pi/customApiHomeAccounts.test.ts",
   "src/core/pi/customApiHomeChecks.test.ts",
   "src/core/pi/customApiListedReasoningOwner.test.ts",
+  "src/core/pi/customApiMixedStrictTools.test.ts",
   "src/core/pi/customApiParallelChecks.test.ts",
   "src/core/pi/customApiRefusedProfileOwner.test.ts",
   "src/core/pi/customApiThinkingReplaySession.test.ts",
@@ -295,8 +308,9 @@ const isolatedUnit = [
   "src/core/orchestrator/crewSteer.frameEnvelope.test.ts",
   // Its utilityQos mock must reach the seat, and the first mate's harness loads the Claude SDK.
   "src/core/orchestrator/firstmateRunout.test.ts",
-  // It loads the Claude SDK through the first mate's harness.
+  // Each loads the Claude SDK through the first mate's harness.
   "src/core/orchestrator/firstmateAgent.appToolWords.test.ts",
+  "src/core/orchestrator/firstmateAgent.summaryPoint.test.ts",
 ];
 
 // The in-memory cohorts share one group, so one count: a worker per core but

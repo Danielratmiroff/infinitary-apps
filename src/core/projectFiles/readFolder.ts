@@ -6,7 +6,9 @@ import {
   type ProjectFileBlob,
   type ProjectFileChange,
   type ProjectSettingChange,
+  panelFolderOf,
   projectSettingChanges,
+  runbookFolderOf,
   settingsOf,
 } from "@shared/projectFiles";
 import { git } from "../workspace/git";
@@ -34,6 +36,8 @@ export async function readProjectFolder(
     const tab = entry.indexOf("\t");
     const [, type, object, size] = entry.slice(0, tab).trim().split(/\s+/);
     const path = entry.slice(tab + 1);
+    // A runbook's or panel's folder is read whole as its own (`runbookFolders.ts`), within the installer's bounds.
+    if (runbookFolderOf(path) !== undefined || panelFolderOf(path) !== undefined) continue;
     if (type !== "blob" || !object) {
       files.set(path, { notText: true });
       continue;

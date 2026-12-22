@@ -110,6 +110,15 @@ export const INTEGRATION_RUNS_AT = contractChange("integration-runs-at");
 export const INTEGRATION_USE_ON = contractChange("integration-use-on");
 /** The integrations row fields an older view without `integration-use-on` cannot read. */
 export const INTEGRATION_USE_ON_FIELDS = ["takesUseOn", "useOn", "useOnUnread", "several"] as const;
+/**
+ * Several Google accounts (`google-accounts.md`): a view without the change
+ * reads one Google row, so it gets the first account's alone.
+ */
+export const GOOGLE_ACCOUNTS = contractChange("google-accounts");
+/** What `unreadLook` names for a view without `google-accounts`. */
+export const GOOGLE_ACCOUNTS_UNREAD = "googleAccounts";
+/** The first Google account's connection id, the one an older view reads. */
+const FIRST_GOOGLE = "google";
 /** The person's own app for an MCP server's sign-in (`mcp-own-app.md`). */
 export const MCP_OWN_APPS = contractChange("mcp-own-app");
 /**
@@ -278,6 +287,9 @@ export const CARD_ANSWERED_BY_CREWMATE = contractChange("card-answered-by-crewma
 /** A card's origin line naming a reply's source card and carrying `cardId` (`card-asked-replied.md`). */
 export const CARD_ASKED_REPLIED = contractChange("card-asked-replied");
 
+/** A call's voice answering the card in front: a captain's line marked `voice` (`card-voice-presses.md`). */
+export const CARD_VOICE_PRESSES = contractChange("card-voice-presses");
+
 /** Strict older desktops need fields removed; readers without annotations keep a readable note. */
 export function threadLinesFor(
   value: unknown,
@@ -285,6 +297,8 @@ export function threadLinesFor(
     sharing: boolean;
     annotations: boolean;
     through?: boolean;
+    /** Whether the view reads a line marked as a call's voice's, not only the command's (`CARD_VOICE_PRESSES`). */
+    throughVoice?: boolean;
     skipped?: boolean;
     places?: boolean;
     sent?: boolean;
@@ -332,7 +346,9 @@ export function threadLinesFor(
       return {
         ...line,
         ...("answers" in line ? { answers: answers(line.answers) } : {}),
-        ...(reads.through && through ? { through } : {}),
+        ...(reads.through && through && (through !== "voice" || reads.throughVoice)
+          ? { through }
+          : {}),
         ...(reads.sent && sent ? { sent } : {}),
         ...(reads.sentFiles && files ? { files } : {}),
         ...(reads.sentFiles && words !== undefined ? { words } : {}),
@@ -416,9 +432,15 @@ export function lookFor(channel: string, value: unknown, unread: readonly string
     return unread.includes(SETTINGS_READ) ? panelsWithoutSettingsRead(value) : value;
   }
   if (integrationRowsRead(channel, unread)) {
-    type Listed = { integrations: object[]; signingIn?: object };
+    type Listed = {
+      integrations: object[];
+      signingIn?: object;
+      addable?: object[];
+      otherAccount?: object;
+    };
     const view = value as Partial<Listed> & { view?: Listed };
-    const strip = (listed: Listed): object => {
+    const strip = (whole: Listed): object => {
+      const listed = unread.includes(GOOGLE_ACCOUNTS_UNREAD) ? firstGoogleOnly(whole) : whole;
       const rowFields = [
         "runsRevision",
         "runsAt",
@@ -508,10 +530,37 @@ function devicesRead(channel: string, unread: readonly string[]): boolean {
   );
 }
 
+/**
+ * The integrations view as a view without `google-accounts` reads it: the
+ * first Google account's row alone, no Google chip while that row stands
+ * (as before several accounts), and no held sign-in of another account.
+ */
+function firstGoogleOnly<
+  T extends { integrations: object[]; addable?: object[]; otherAccount?: object },
+>(listed: T): T {
+  const kindOf = (entry: object) => (entry as { kind?: unknown }).kind;
+  const idOf = (entry: object) => (entry as { id?: unknown }).id;
+  const integrations = listed.integrations.filter(
+    (row) => kindOf(row) !== "google" || idOf(row) === FIRST_GOOGLE,
+  );
+  const firstStands = integrations.some((row) => idOf(row) === FIRST_GOOGLE);
+  const { otherAccount: _held, ...rest } = listed;
+  return {
+    ...rest,
+    integrations,
+    ...(listed.addable
+      ? {
+          addable: listed.addable.filter((entry) => !firstStands || kindOf(entry) !== "google"),
+        }
+      : {}),
+  } as T;
+}
+
 function integrationRowsRead(channel: string, unread: readonly string[]): boolean {
   return (
     (channel === "inf:integrations" || channel.startsWith("inf:integrations:")) &&
-    (unread.includes("runsRevision") ||
+    (unread.includes(GOOGLE_ACCOUNTS_UNREAD) ||
+      unread.includes("runsRevision") ||
       unread.includes("runsAt") ||
       unread.includes("outOfCredits") ||
       INTEGRATION_USE_ON_FIELDS.some((field) => unread.includes(field)) ||
@@ -570,6 +619,8 @@ export type CardReads = {
   /** Whether the view reads what a card file's bytes said it is (`CARD_FILE_KIND`). */
   fileKinds?: boolean;
   through: boolean;
+  /** Whether the view reads a captain's line marked `voice` (`CARD_VOICE_PRESSES`). */
+  throughVoice?: boolean;
   skipped: boolean;
   /** Whether the view reads a note's place and page (`card-note-places.md`). */
   places: boolean;
@@ -687,6 +738,7 @@ function readsEveryLineField(reads: CardReads, sharedCards: boolean): boolean {
     sharedCards &&
     reads.annotations &&
     reads.through &&
+    reads.throughVoice === true &&
     reads.skipped &&
     reads.places &&
     reads.sent &&
@@ -706,6 +758,7 @@ export function threadAnswerFor(
     sharing: sharedCards,
     annotations: reads.annotations,
     through: reads.through,
+    throughVoice: reads.throughVoice === true,
     skipped: reads.skipped,
     places: reads.places,
     sent: reads.sent,

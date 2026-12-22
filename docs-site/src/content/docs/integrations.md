@@ -108,6 +108,12 @@ In those last two, you stay signed in, and nothing needs to be set up again.
 
 On your iPhone or iPad, the Google row sets up the same way: you choose the client file, or paste what it holds.
 
+To connect another Google account, press **Google** under **Connections** again, or **Add another Google account** on your iPhone, iPad or Android phone.
+It goes through the same setup, with a client made in that account's own Google Cloud project, so sign in on Google's page with that account each time.
+Each account is a row of its own, with its own name, rules and approvals, and your first mate and crew name the account they use.
+If you sign in on a row with a different Google account, the row stays as it was, and Infinitary offers to add that account as a row of its own.
+**Sign out and remove** on a Google row deletes what Infinitary saved from every Google account, so with another Google row connected it asks first.
+
 With Google connected, your first mate and crew can search and read your mail, save an attachment into a task's folder, label or archive a message, draft a message and send one.
 From February 1, 2027, Google lets no AI agent fetch a file attached to a message, so from then on you save one from Gmail yourself.
 In Calendar they can list your calendars and events, read an event, find times when everyone is free, and create or update an event.
@@ -389,6 +395,8 @@ See [Automation](/automation/#when-it-runs).
 The **Infinitary command** box is for programs you run on the computer where your first mate lives, and for your own AI agents.
 With one command, they can read and act on your cards and tasks and talk to your first mate as you.
 A crewmate never gets it.
+Each card it lists says where it is: in front of you, inside an automation's card, put aside, waiting, or ended and still shown until you close it, so a program can tell which cards you can see.
+It can also put a card aside, bring one forward, or bring every card back, as your own minus does.
 
 It is off until you turn it on.
 Once it is on, the box shows the line to run, with **Copy**, and **Link it** offers a shorter name where it can.

@@ -397,12 +397,9 @@ struct PhoneSettingsSheet: View {
     /// The switch at the top: First mate, the computer's settings, and This phone or This iPad. The captain named the
     /// computer's side First mate rather than the computer's own name.
     private var sideSwitch: some View {
-        Picker(PhoneMessages.phoneSettingsSides(), selection: Binding(get: { side }, set: { show($0) })) {
-            Text(PhoneMessages.phoneSettingsSideFirstMate()).tag(Side.computer)
-            Text(device).tag(Side.phone)
-        }
-        .pickerStyle(.segmented).labelsHidden()
-        .accessibilityIdentifier("phone-settings-sides")
+        PhoneSegmentedControl(name: PhoneMessages.phoneSettingsSides(), choices: [PhoneMessages.phoneSettingsSideFirstMate(), device],
+                              selected: side == .computer ? 0 : 1) { show($0 == 0 ? .computer : .phone) }
+            .accessibilityIdentifier("phone-settings-sides")
     }
 
     private var rows: some View {
@@ -496,7 +493,7 @@ struct PhoneSettingsSheet: View {
         case .runbooks: settings?.runbooks?.summary ?? ""
         case .usage: settings?.usage?.summary ?? ""
         case .automation: settings?.automation?.summary ?? ""
-        case .integrations: PhoneMessages.phoneSettingsGoogleSummary(account: google?.row.map { $0.account ?? PhoneMessages.phoneSettingsGoogleSignedIn() } ?? PhoneMessages.phoneSettingsGoogleSignedOut())
+        case .integrations: PhoneMessages.phoneSettingsGoogleSummary(account: google.flatMap { $0.rows.isEmpty ? nil : PhoneFormats.list($0.rows.map { $0.account ?? PhoneMessages.phoneSettingsGoogleSignedIn() }) } ?? PhoneMessages.phoneSettingsGoogleSignedOut())
         }
     }
 

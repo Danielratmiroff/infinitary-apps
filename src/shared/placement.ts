@@ -10,6 +10,7 @@ import {
 } from "./devices";
 import { directionChangeTextSchema } from "./directionText";
 import { englishOf, type Said, type SaidPart, said, saidPart, saidPartSchema } from "./i18n/said";
+import { loadDemandSchema } from "./load";
 import { computerResourceReadingSchema, RESOURCE_READ_TIMEOUT_MS } from "./resources";
 import { computerSignInsSchema } from "./signIns";
 
@@ -556,7 +557,7 @@ const REJECTION_WORDS: Record<PlacementRejection, string> = {
   "out-of-reach": "out of reach",
   "older-firstmate": "has an older Infinitary",
   "work-disabled": "not taking work",
-  "bound-elsewhere": "the task stays on its chosen computer",
+  "bound-elsewhere": "the task can start only on another computer",
   "platform-unknown": "system or architecture unknown",
   "system-incompatible": "different required system",
   "chip-incompatible": "different required architecture",
@@ -775,6 +776,26 @@ export const moveCancelSchema = z.object({
   at: z.number(),
 });
 export type MoveCancel = z.infer<typeof moveCancelSchema>;
+
+/**
+ * A heavy run that left a computer's line waiting because its task moved,
+ * whose place the home keeps until the move ends (docs/heavy-runs.md, "A task
+ * that moves"): its first join time on the home's clock, absent when that
+ * line never saved one, and the passing window it had used. `due` names the
+ * computer the task continues on once its move ended, `this-mac` for the
+ * home's own, and the place goes to that computer's line until it answers
+ * that it holds it, when the entry goes. Written only by the host.
+ */
+export const linePlaceSchema = z.object({
+  id: z.string().uuid(),
+  demand: loadDemandSchema,
+  joined: z.number().optional(),
+  windowUsedMs: z.number().int().nonnegative().optional(),
+  /** When the home heard it left, on the home's clock: a move's end names the runs that left since it was asked. */
+  left: z.number(),
+  due: z.string().min(1).optional(),
+});
+export type LinePlace = z.infer<typeof linePlaceSchema>;
 
 /**
  * The commit this Mac last brought home of the branch of a task that runs

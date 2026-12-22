@@ -138,7 +138,8 @@ public struct PhoneCard: Decodable, Identifiable, Sendable {
     /// A button's label in the phone's language when the body carries the fact it was saved from, as the Mac's
     /// `wordedCardText`; nil for a button that has none.
     public func label(of action: PhoneJSON) -> String? {
-        action["label"].text.map { PhoneWords.cardText($0, body: value["body"].text) }
+        if action["confirmDiscard"].flag { return PhoneMessages.cardMergeDiscard() }
+        return action["label"].text.map { PhoneWords.cardText($0, body: value["body"].text) }
     }
     /// A live note's one button, Done or Got it, and its rest words, in the phone's language from the facts the computer
     /// sent beside them, as the Mac's `wordedNoteDone`; the words as sent by a computer from before those facts. Nil on a
@@ -146,12 +147,21 @@ public struct PhoneCard: Decodable, Identifiable, Sendable {
     public var noteDone: (label: String, rest: String)? {
         let done = value["noteDone"]
         guard let label = done["label"].text else { return nil }
-        func worded(_ text: String, _ said: PhoneJSON) -> String {
-            guard said != .null, let data = try? JSONEncoder().encode(said),
-                  let fact = try? JSONDecoder().decode(PhoneSaid.self, from: data) else { return text }
-            return PhoneWords.word(fact) ?? text
-        }
-        return (worded(label, done["said"]["label"]), worded(done["restWords"].text ?? "", done["said"]["restWords"]))
+        return (Self.worded(label, done["said"]["label"]), Self.worded(done["restWords"].text ?? "", done["said"]["restWords"]))
+    }
+    /// The computer's line on a card its author ended (INF-3071), in the phone's language from the fact saved beside it,
+    /// as the Mac's `endedLineWords`; the English as saved on a card ended before that fact. Nil on a card not ended.
+    public var endedLine: String? {
+        let ended = value["ended"]
+        guard let line = ended["line"].text else { return nil }
+        return Self.worded(line, ended["said"])
+    }
+    /// Words the computer sent beside the fact they were worded from, in the phone's language; the words as sent when
+    /// there is no fact or the phone's catalog cannot word it.
+    private static func worded(_ text: String, _ said: PhoneJSON) -> String {
+        guard said != .null, let data = try? JSONEncoder().encode(said),
+              let fact = try? JSONDecoder().decode(PhoneSaid.self, from: data) else { return text }
+        return PhoneWords.word(fact) ?? text
     }
     public var author: String { value["author"].text! }
     public var meta: String? { value["meta"].text }
