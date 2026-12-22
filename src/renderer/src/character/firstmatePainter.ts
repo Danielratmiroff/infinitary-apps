@@ -8,6 +8,7 @@ import {
   placeBlackholeVertices,
 } from "./blackhole";
 import {
+  CALM,
   CALM_REST,
   type CalmLights,
   createCalmLights,
@@ -57,6 +58,7 @@ import {
 } from "./face";
 import { FLICKER_TUNING, filamentWaver, flickerEnvelope } from "./flicker";
 import { drawGalaxyUnder, GALAXY, placeGalaxyVertices } from "./galaxy";
+import { birdPose, LISTEN_SETTLE_S, paintGlasswing } from "./glasswing";
 import {
   compositeNeonHalo,
   ensureGlowBuffers,
@@ -65,7 +67,12 @@ import {
   type GlowBuffers,
   warmNeonHalo,
 } from "./glow";
-import type { FidgetVariant, FirstmateState, MachineSnapshot } from "./machine";
+import {
+  EMOTE_DURATION_MS,
+  type FidgetVariant,
+  type FirstmateState,
+  type MachineSnapshot,
+} from "./machine";
 import {
   drawMeteorStormGlints,
   isMeteor,
@@ -102,15 +109,15 @@ import {
   warpPose,
 } from "./warp";
 
-// The Firstmate: a 4D tesseract projection of lines and dots with a pair of
+// The Firstmate: Glasswing (./glasswing) in idle, listening, working and greet,
+// dissolving into the effects rig below for every other effect: a 4D tesseract
+// projection of lines and dots with a pair of
 // soft-light eyes in the inner cell - the captain-approved character design
 // (spec and review record: firstmate/data/fm3000-character-animation-
 // prototypes-s1/report.md). An explicit state machine (./machine) drives it:
-// idle = near-still drift with wandering gaze and occasional fidgets;
-// listening = the shapeshift flat into two hexagons (the inner square's
-// vertices sink away - captain's call) standing still in the app icon's pose
-// while their light breathes slowly (./calm); working = fast double rotation +
-// shimmer with wires heated to ember. Heat rides the machine's busy
+// idle = near-still drift, subtle gaze tilt and occasional fidgets;
+// listening = the bird settles in 350 ms, then only its light breathes (./calm);
+// working = wing lift and travelling rim lights. Heat rides the machine's busy
 // parameter rather than the state, so listening or an emote mid-turn runs
 // hot and cools in place when the turn ends. One-shot emotes (greet, celebrate, ponder,
 // confused, and a fidget pool: roll, yawn, orbit, the five sky fidgets of
@@ -429,7 +436,12 @@ export type Sim = {
   meteorFollow: number;
   /** The rings' slow breath while listening (./calm). */
   calm: CalmLights;
+  /** Glasswing (./glasswing): how much of the bird shows, its own clock, and its listening and working postures. */
+  bird: BirdMotion;
 };
+
+/** The bird's eased postures; the tesseract's effects take over by dissolving it (`show`). */
+export type BirdMotion = { show: number; time: number; listen: number; work: number };
 
 /** Each vertex's winding rank, inner square first: the order the storm's points come home in (./meteors). */
 export const FM_WINDING_RANK: readonly number[] = BH_RANK;
@@ -486,6 +498,7 @@ export function createSim(
     stormHome: new Float64Array(32),
     meteorFollow: 0,
     calm: createCalmLights(),
+    bird: { show: 1, time: 0, listen: 0, work: 0 },
   };
 }
 
@@ -654,7 +667,10 @@ export function drawFrame(
     sim.bgRgb = fmRgb(sim.bg || "#05070d");
     sim.lastRead = real;
   }
-  const dt = Math.min((now - sim.last) / 1000, 0.05);
+  const elapsed = Math.max(0, (now - sim.last) / 1000);
+  const dt = Math.min(elapsed, 0.05);
+  // A slow frame caps the simulation step, not the listening deadline on the stage clock.
+  const listenStep = elapsed / LISTEN_SETTLE_S;
   sim.last = now;
   const eyeDt = Math.min(Math.max(0, real - sim.lastReal) / 1000, 0.05);
   sim.lastReal = real;
@@ -699,7 +715,7 @@ export function drawFrame(
         )
       : null;
   // Algol's eclipse dims the whole character's light (./algol).
-  const dim = alg > 0.001 ? algolDim(alg, et) : 1;
+  const algDim = alg > 0.001 ? algolDim(alg, et) : 1;
   const t = FM_STATES[state] ?? (FM_STATES.idle as StateTargets);
   // Crystal activation is a parameter over working: it eases in only while the
   // character is working, so attention and emotes unfold the crystal and it
@@ -708,6 +724,7 @@ export function drawFrame(
   // snaps to the pose rather than catching the first frame of the ease.
   const reduced = prefersReducedMotion();
   const crystalTarget = snap.crystalActive && state === "working" ? 1 : 0;
+  const crystalBefore = sim.crystal;
   sim.crystal = reduced
     ? crystalTarget
     : sim.crystal + (crystalTarget - sim.crystal) * Math.min(dt * 3, 1);
@@ -716,6 +733,9 @@ export function drawFrame(
     if (snap.crystalActive) sim.crystalAt = now;
     else sim.answerAt = now;
   }
+  // As the cinch, the crystal's moving edges and band finish fading by listening's 350 ms.
+  if (!reduced && state === "listening")
+    sim.crystal = Math.max(0, Math.min(sim.crystal, crystalBefore - listenStep));
   const ck = sim.crystal;
   const cur = sim.cur;
   for (const k of Object.keys(cur) as (keyof StateTargets)[]) {
@@ -725,20 +745,53 @@ export function drawFrame(
   }
   // The ember rides the machine's busy parameter, easing so a turn ending
   // mid-listening cools the character in place without a state change.
-  sim.heat += ((snap.busy ? 1 : 0) - sim.heat) * Math.min(dt * 3, 1);
+  sim.heat += ((snap.busy ? 1 : 0) - sim.heat) * (reduced ? 1 : Math.min(dt * 3, 1));
   // The cinch (./cinch) is a parameter over working like the crystal:
   // attention and emotes ease it out, and it comes back while the
   // shortening still runs. A reduced-motion still stands in the tight pose.
   const cinchF = reduced ? cinchStill(snap.folding) : sim.cinch.frame(now);
   const cinchTarget = state === "working" ? 1 : 0;
+  const cinchGateBefore = sim.cinchGate;
   sim.cinchGate = reduced
     ? cinchTarget
     : sim.cinchGate + (cinchTarget - sim.cinchGate) * Math.min(dt * 3, 1);
+  // Cinch motes and crystal edges must be gone when listening settles.
+  if (!reduced && state === "listening")
+    sim.cinchGate = Math.max(0, Math.min(sim.cinchGate, cinchGateBefore - listenStep));
   const cinchK = cinchF ? cinchF.k * sim.cinchGate : 0;
   const cinchB = cinchBody(cinchK);
   const cinchKz = clamp01(cinchK);
   const cinchLift = cinchF ? cinchF.lift * sim.cinchGate : 0;
   const cinchFlight = cinchF && !reduced ? cinchMotes(cinchF) : { motes: [], arrival: 0 };
+  // Glasswing is the body in idle, listening, working and hello. Every other pose and effect is
+  // the tesseract's own, and the bird dissolves into it (and back) rather than being redrawn per effect.
+  const bird = sim.bird;
+  const birdTarget =
+    (state === "idle" || state === "listening" || state === "working" || state === "greet") &&
+    // Only working unfolds the crystal (crystalTarget), so a raw flag outside working never hides the bird.
+    crystalTarget === 0 &&
+    // A cinch still easing out must not hold the bird back once listening begins: the cinch is working-only.
+    (state === "listening" || cinchK < 0.02)
+      ? 1
+      : 0;
+  const showBefore = bird.show;
+  bird.show = reduced ? birdTarget : bird.show + (birdTarget - bird.show) * Math.min(dt * 4, 1);
+  // An exponential return alone would leave a quarter of an interrupted effect visible at the deadline.
+  if (!reduced && state === "listening" && birdTarget === 1)
+    bird.show = Math.min(1, Math.max(bird.show, showBefore + listenStep));
+  bird.listen = reduced
+    ? state === "listening"
+      ? 1
+      : 0
+    : Math.max(0, Math.min(1, bird.listen + (state === "listening" ? listenStep : -listenStep)));
+  bird.work = reduced
+    ? state === "working"
+      ? 1
+      : 0
+    : bird.work + ((state === "working" ? 1 : 0) - bird.work) * Math.min(dt * 3, 1);
+  // The bird's own clock stops while it listens, so the mesh and wake hold still.
+  if (!reduced) bird.time += dt * (1 - bird.listen);
+  const dim = algDim * (1 - bird.show);
   // The token flicker (./flicker): a completed request's usage lands as a
   // brightness wave on the wires - fast rise, damped waver, gone. It never
   // changes the state, and a reduced-motion still never catches one.
@@ -906,7 +959,8 @@ export function drawFrame(
   const receive = receiveFrame(now - sim.receiveAt);
   // Ambient glow - pulses gently while listening.
   const glowA =
-    dim *
+    algDim *
+    (1 - 0.85 * bird.show) *
     (snB?.glow ?? 1) *
     // The hush sinks the glow; a meteor's light on the frame lifts it.
     (1 - 0.7 * mtHush) *
@@ -928,6 +982,33 @@ export function drawFrame(
   g.addColorStop(1, fmRgba(glowCol, 0));
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
+
+  // Glasswing, the body of the idle, listening, working and hello poses (./glasswing). Heat is the
+  // machine's busy light and tints the rim in any pose; only working lifts the wing.
+  if (bird.show > 0.003) {
+    const warm = fmMixRgb(hotRgb, lightBg ? [0, 0, 0] : [255, 255, 255], lightBg ? 0.3 : 0.28);
+    const calmLit = reduced ? 0 : Math.min(1, ringLight(sim.calm, 0) / CALM.breathMax);
+    paintGlasswing(
+      ctx,
+      c,
+      c,
+      size,
+      birdPose({
+        time: bird.time,
+        listen: bird.listen,
+        work: bird.work,
+        hello: !reduced && state === "greet" ? et * (EMOTE_DURATION_MS.greet / 1000) : null,
+        lit: calmLit,
+        gaze: reduced ? { x: 0, y: 0 } : sim.eye,
+        clock: reduced ? 0 : tSec,
+        flick,
+      }),
+      { ink: lightBg ? [34, 71, 97] : [255, 255, 255], warm, light: lightBg },
+      heat,
+      bird.show * algDim,
+      reduced ? 0 : tSec,
+    );
+  }
 
   // Rotate xw and yz, project 4D -> 3D -> 2D. Confusion adds a stutter to the
   // xw spin and a positional jitter; the roll fidget adds one full inversion.
@@ -1098,7 +1179,7 @@ export function drawFrame(
     }
     if (FM_RINGEDGE[i] && f > 0.01) {
       // The slow breath lifts the rings' own wires.
-      const L = ringLight(sim.calm, (FM_FLAT[p] as FlatSlot).ri) * f;
+      const L = ringLight(sim.calm, (FM_FLAT[p] as FlatSlot).ri) * f * (1 - bird.show);
       if (L > 0.01) {
         edgeMix[i] = Math.min(1, (edgeMix[i] as number) + L);
         edgeAlpha[i] = Math.min(1, (edgeAlpha[i] as number) * (1 + 0.6 * L));
@@ -1156,7 +1237,7 @@ export function drawFrame(
       dotCoreAlpha[i] = Math.max(dotCoreAlpha[i] as number, white * fade * dim);
     }
     if (slot.ri < 2 && f > 0.01 && !lightBg) {
-      const L = ringLight(sim.calm, slot.ri) * f;
+      const L = ringLight(sim.calm, slot.ri) * f * (1 - bird.show);
       if (L > 0.01) {
         dotCore[i] = 1;
         dotCoreAlpha[i] = Math.max(dotCoreAlpha[i] as number, Math.min(1, 0.85 * L));
@@ -1233,7 +1314,7 @@ export function drawFrame(
   // The halo takes the stronger of the ember and the crystal's cool light;
   // a flicker is a filament on the wires, so only a whisper of it spills
   // here (./flicker `glowSpill`).
-  const halo = Math.min(1.6, (Math.max(neon, ck * 0.55) + spill) * sim.haloBoost);
+  const halo = Math.min(1.6, (Math.max(neon, ck * 0.55) + spill) * sim.haloBoost) * (1 - bird.show);
   if (halo > 0.02) {
     // The halo: every glow-contributing primitive into one mask, blurred
     // once, composited under the geometry. See ./glow for why this
@@ -1258,13 +1339,13 @@ export function drawFrame(
     1,
   );
   ctx.globalAlpha = 1;
-  if (f > 0.01) {
+  if (f > 0.01 && bird.show < 0.99) {
     drawRingLight(
       ctx,
       sim.calm,
       [FM_RINGS[0] as number[], FM_RINGS[1] as number[]],
       pts,
-      f,
+      f * (1 - bird.show),
       lightBg ? accRgb : coolRgb,
       lightBg ? accRgb : coolCoreRgb,
       size / 280,
@@ -1380,7 +1461,7 @@ export function drawFrame(
     const light = e.alpha * dim;
     // Socket haze in the app background grounds the eye against the wires.
     const sg = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, rw * 3.2);
-    sg.addColorStop(0, fmRgbaOf(bgRgb, 0.75));
+    sg.addColorStop(0, fmRgbaOf(bgRgb, 0.75 * (1 - bird.show)));
     sg.addColorStop(1, fmRgbaOf(bgRgb, 0));
     ctx.fillStyle = sg;
     ctx.beginPath();
@@ -1426,7 +1507,8 @@ export function drawFrame(
   // side, the wound wires, the escaping quanta. The eyes stay on top, as in
   // every other state.
   if (bhEnv) drawBlackholeOver(bhEnv);
-  for (const e of eyes) drawEye(e);
+  // The bird has no eyes: they open only as it dissolves into a pose that has them.
+  if (bird.show < 0.99) for (const e of eyes) drawEye(e);
   ctx.globalAlpha = 1;
   if (reply && isReplyEmote(state)) {
     drawReplyGarnish({

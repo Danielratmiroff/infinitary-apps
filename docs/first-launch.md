@@ -218,11 +218,11 @@ The captain's call of 2026-11-20 (task INF-5532, on a reviewed plan): the moment
 So when a new person's first crewmate starts, the app shows one note, once per profile, titled “A crewmate is on it”.
 Everything in it is app copy in `src/shared/firstCrewmateNote.ts`, never a model's, and no model is asked.
 
-The body says the ask went to a crewmate that works in the background and can take a while, then draws two panels side by side: Now, “A crewmate works” and “No need to watch it”, beside the crewmate's tetrahedron in ember; Later, “A card comes back here” and “An answer or a choice”, beside a card in `--accent`.
+The body says the ask went to a crewmate that works in the background and can take a while, then draws two panels side by side: Now, “A crewmate works” and “No need to watch it”, beside the crewmate, a tiny bird in ember on the desktop (the phones still draw its earlier tetrahedron); Later, “A card comes back here” and “An answer or a choice”, beside a card in `--accent`.
 Under them it says that an answer or a choice comes back as a card like this one and that cards are the only part that needs the person, and that the card can be put away while the work goes on.
 The panels are boxes of text that wrap, not a drawing, so every language fits; on a narrow card the second panel moves under the first.
 Between the first sentence and the panels, a send-off stage 180 px wide shows the real first mate sending a crewmate off into its orbit, as the center does when a crewmate starts, and Now's crewmate is the real one, 40 px, working (INF-5609).
-Both are the app's own stage part (`docs/card-authoring.md`, "The app's own stage"), in the calm motion the welcome uses; a reader without the part shows no stage and Now's still tetrahedron.
+Both are the app's own stage part (`docs/card-authoring.md`, "The app's own stage"), in the calm motion the welcome uses; a reader without the part shows no stage and Now's still crewmate.
 Every run of words is a saved fact (`saidMark`) and the title's fact rides `cardWordsMark` (docs/i18n.md, "Saved facts"), so the window and the phone word the note in their own language when they draw it.
 Its record keeps the note's sentences in English as its answer, without the panels.
 

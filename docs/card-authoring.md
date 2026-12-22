@@ -589,9 +589,10 @@ The frame does, and only the frame (`docs/live-prototype-security.md` is the sec
 - **The app's own stage.**
   One part, `stage`, is the app's own and only the app's own cards name it (`APP_ONLY_PARTS`): the card checks refuse it in any other card, and it is never offered to a runbook.
   It draws the center's real first mate and crewmates, smaller, with the center's own painters (`src/renderer/src/character/firstmatePainter.ts`, `drawCrewmate`, `CrewOrbit`), so the welcome and the first crewmate's note show the same character as the window (`docs/first-launch.md`).
-  `node scripts/generate-runbook-parts.ts` bundles it from `src/renderer/src/character/stage/` into the same generated parts file, so every reader fills it as any part.
+  `node scripts/generate-runbook-parts.ts` bundles it from `src/renderer/src/character/stage/` into the same generated parts file, so the window and a view of another computer fill it as any part.
+  The phone card host keeps the stage's earlier drawing until the phones' own port of the birds: `scripts/generate-phone-cards.ts` bundles it with the stage held in `scripts/phone-stage-held.json` in place of the live one.
   The part draws into each element marked `data-inf-stage` - `firstmate`, `crewmate` or `sendoff`, the first mate sending a crewmate off into its orbit - and hides each element marked `data-inf-stage-still`, the still drawing a reader without the part shows instead; its canvases are hidden from screen readers and from Tab.
-  Its motion is calm: the first mate drifts and blinks and the crew orbit and spin, with no greeting, fidget or turn toward the pointer.
+  Its motion is calm: the first mate, the dotted Glasswing bird with no eyes, drifts, each working crewmate lifts its wing on its beat, and the crew orbit, with no greeting, fidget or turn toward the pointer.
   It follows the theme through `inf.onTheme`, draws only what is on screen, and under reduced motion draws one settled frame.
   Its reference sits inside a `<figure>`, so a card that names it stays prose (Scripting, above).
   A drawing opened as a picture shows its stills, since the live drawing beside it does not travel with the copy (`framePictureScript.ts`).

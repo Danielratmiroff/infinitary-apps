@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { catchUp } from "./catchUp";
 import {
   CrewOrbit,
   DEFAULT_ORBIT,
@@ -185,6 +186,47 @@ describe("CrewOrbit", () => {
     const rw = Math.hypot(working.crew[0]?.x ?? 0, (working.crew[0]?.y ?? 0) / DEFAULT_ORBIT.tilt);
     const ri = Math.hypot(idle.crew[0]?.x ?? 0, (idle.crew[0]?.y ?? 0) / DEFAULT_ORBIT.tilt);
     expect(ri).toBeGreaterThan(rw * 1.03);
+  });
+
+  it("carries the wing lift on a working crewmate's frame and none on an idle or settled one", () => {
+    const m = orbit();
+    m.spawn("a", "working", 0);
+    run(m, 0, 3000);
+    // One 900 ms tick holds a lift for 270 ms of it; sampling every 16 ms must meet both halves.
+    const lifts: number[] = [];
+    for (let t = 3016; t < 3016 + 900; t += 16) lifts.push(m.update(t).crew[0]?.lift ?? 0);
+    expect(Math.max(...lifts)).toBeGreaterThan(0.9);
+    expect(lifts.filter((l) => l === 0).length).toBeGreaterThan(lifts.length * 0.6);
+    const settled = new CrewOrbit(0, { ...DEFAULT_ORBIT }, seeded());
+    settled.spawn("a", "working", 0);
+    expect(run(settled, 0, 3000, true).crew[0]?.lift).toBeUndefined();
+    m.setStatus("a", "idle");
+    const idle = run(m, 4000, 9000);
+    expect(idle.crew[0]?.lift).toBeUndefined();
+  });
+
+  it("settles a bird to its wait ring from the first frame shown after the stage was hidden mid-lift", () => {
+    const m = orbit();
+    m.spawn("a", "working", 0);
+    run(m, 0, 3000);
+    // Stop drawing in the middle of a lift, as a card scrolled out of view does: one 900 ms beat holds a lift.
+    let stood = 0;
+    let peak = 0;
+    for (let t = 3016; t < 3016 + 900 && peak < 0.6; t += 16) {
+      peak = m.update(t).crew[0]?.lift ?? 0;
+      stood = t;
+    }
+    expect(peak, "a lifted frame to hide the stage in").toBeGreaterThanOrEqual(0.6);
+    // The worker turned into a wait while hidden; the loop resumes a minute later and catches the model up first.
+    m.setWait("a", "checks");
+    const now = stood + 60_000;
+    expect(catchUp(m, stood, now, () => 0)).toBe(true);
+    const resumed: OrbitFrame[] = [];
+    for (let u = now; u < now + 1000; u += 16) resumed.push(m.update(u));
+    const shown = resumed.map((f) => f.crew[0]);
+    expect(shown[0]?.wait ?? 0).toBeGreaterThan(0.95);
+    expect(shown.every((c) => (c?.lift ?? 0) === 0)).toBe(true);
+    expect(shown.every((c) => (c?.job ?? 0) === 0)).toBe(true);
   });
 
   it("carries a report packet inward and a steer outward", () => {

@@ -59,12 +59,12 @@ export type FirstmateProps = {
   hidden?: boolean;
   /** Canvas size in px. Null state is 280-320; docked is 56-72. */
   size?: number;
-  /** 0-1 live voice level; the listening rings stand still, so it draws nothing today. */
+  /** 0-1 live voice level; the listening bird holds still, so it draws nothing today. */
   level?: number;
   /**
    * Monotonic counter of keystrokes. A reader is called on each drawing frame
    * instead, so a keystroke reaches the painter without rendering the
-   * character again (INF-1073); the listening rings stand still, so it draws
+   * character again (INF-1073); the listening bird holds still, so it draws
    * nothing today.
    */
   kick?: number | (() => number);
@@ -141,7 +141,7 @@ export function Firstmate({
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
-    // A tap on the character fidgets when idle; the listening rings stand still, so any other tap draws nothing new.
+    // A tap on the character fidgets when idle; the listening bird holds still, so any other tap draws nothing new.
     const onPointerDown = () => {
       machineRef.current?.tap(stageNow());
     };
@@ -310,7 +310,8 @@ export function Firstmate({
       );
       pictureRef.current = true;
     },
-    size,
+    // A reduced-motion frame has no next tick to pick up a change in posture or heat.
+    prefersReducedMotion() ? `${size}:${listening}:${busy}:${crystalActive}:${folding}` : size,
     { followsCards: true },
   );
 

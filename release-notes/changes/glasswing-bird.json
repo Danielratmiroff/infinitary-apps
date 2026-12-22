@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "glasswing-bird",
+      "kind": "improvement",
+      "area": "firstmate",
+      "title": "The first mate and crew are now birds on desktop",
+      "body": "The first mate hops and bows to say hello, then holds still while listening. Little birds glide around it, lifting a wing as they work. Point at a bird or focus it with the keyboard to see its model tier inside the wing. A dashed ring means the bird is waiting: cyan for checks, orange for local work.",
+      "picture": {
+        "dark": "glasswing-bird-dark.webp",
+        "light": "glasswing-bird-light.webp",
+        "alt": "Four small birds surround the dotted first mate on Home. The top bird glows orange as it works."
+      },
+      "noDocsSite": "The docs site does not describe how the first mate or the crew are drawn.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

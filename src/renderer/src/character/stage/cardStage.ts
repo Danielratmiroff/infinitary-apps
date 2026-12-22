@@ -1,3 +1,4 @@
+import { wingLift } from "../crew/crewLift";
 import { type CrewColors, drawCrewmate, type Rgb } from "../crew/crewmate";
 import { type CrewmateFrame, CrewOrbit, DEFAULT_ORBIT, PLANES_GLYPH_PX } from "../crew/orbit";
 import { GROWING_RING } from "../crew/orbitalPlanes";
@@ -23,17 +24,17 @@ import { prefersReducedMotion } from "../reducedMotion";
 // A body marks where the stage draws, and the part fills each mark with
 // canvases sized to the mark's width:
 // - `data-inf-stage="firstmate"`: the first mate, the mark's width square.
-// - `data-inf-stage="crewmate"`: one working crewmate turning in place.
+// - `data-inf-stage="crewmate"`: one working bird lifting its wing in place.
 // - `data-inf-stage="sendoff"`: the first mate sending one crewmate out to its
 //   orbit, once, as the center does when work starts; the crewmate then orbits.
 // Elements marked `data-inf-stage-still` are the drawings a reader without
 // the part shows instead, and the part hides them; a mark that is `hidden`
 // until then is shown.
 //
-// The captain chose calm motion for these cards: drift and blinks only, so
-// the words stay the focus. The first mate here has no state machine - no
-// greeting, fidgets or reply emotes - and its eyes do not follow the pointer
-// or answer a press. Reduced motion draws one settled frame, the crewmate
+// The captain chose calm motion for these cards: the Glasswing bird's drift and
+// breath only, so the words stay the focus. The first mate here has no state
+// machine - no greeting, fidgets or reply emotes - and nothing follows the pointer
+// or answers a press. Reduced motion draws one settled frame, the crewmate
 // already on its orbit. Every mark redraws in the new colors when the theme
 // changes, and nothing draws while its mark is out of view or hidden.
 
@@ -53,10 +54,10 @@ export const CARD_STAGE = {
   workingSpin: 1.5,
 } as const;
 
-/** The calm first mate's eyes look where its own gaze wanders, never at the pointer. */
+/** The calm first mate takes no pointer: its gaze, where it shows, wanders on its own. */
 const CALM_POINTER = resolvePointerSetup(false);
 
-/** The first mate at rest: idle, no emote, no turn. Its own drift and blinks run on. */
+/** The first mate at rest: idle, no emote, no turn. Its own drift and breath run on. */
 function calmSnapshot(phase: number): MachineSnapshot {
   return {
     state: "idle",
@@ -95,6 +96,8 @@ function crewColors(element: Element, was?: CrewColors): CrewColors {
     ),
     quiet: parseRgb(cs.getPropertyValue("--fg-3"), was?.quiet ?? [148, 156, 168]),
     boost: Number.parseFloat(cs.getPropertyValue("--wire-boost")) || 1,
+    // The bird's ink follows the stage's background: white on dark, a contrasting ink on light.
+    bg: parseRgb(cs.getPropertyValue("--bg-0"), was?.bg ?? [5, 7, 13]),
   };
 }
 
@@ -183,7 +186,7 @@ function firstmateMark(host: HTMLElement): Mark {
   };
 }
 
-/** A lone working crewmate, the solid the center draws, turning in place. */
+/** A lone working crewmate, the bird the center draws with its solid turning in the wing and the wing lifting on the beat. */
 function crewmateMark(host: HTMLElement): Mark {
   const canvas = layer(host, 0);
   const seed = Math.random() * 1000;
@@ -205,7 +208,14 @@ function crewmateMark(host: HTMLElement): Mark {
         spin += CARD_STAGE.workingSpin * Math.min((now - last) / 1000, 0.05);
       }
       last = now;
-      drawCrewmate(ctx, crewmateAt(0, 0, glyph, spin, seed), side / 2, side / 2, colors, now);
+      drawCrewmate(
+        ctx,
+        crewmateAt(0, 0, glyph, spin, seed, settled ? undefined : now),
+        side / 2,
+        side / 2,
+        colors,
+        now,
+      );
     },
     restyle() {
       colors = crewColors(host, colors ?? undefined);
@@ -214,7 +224,14 @@ function crewmateMark(host: HTMLElement): Mark {
 }
 
 /** A whole, working crewmate frame at a place, for the lone crewmate. */
-function crewmateAt(x: number, y: number, size: number, spin: number, seed: number): CrewmateFrame {
+function crewmateAt(
+  x: number,
+  y: number,
+  size: number,
+  spin: number,
+  seed: number,
+  liftAt?: number,
+): CrewmateFrame {
   return {
     id: "crewmate",
     status: "working",
@@ -234,6 +251,7 @@ function crewmateAt(x: number, y: number, size: number, spin: number, seed: numb
     flash: 0,
     flicker: 0,
     seed,
+    ...(liftAt === undefined ? {} : { lift: wingLift(1, seed, liftAt) }),
   };
 }
 

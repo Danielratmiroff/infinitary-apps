@@ -123,41 +123,36 @@ export function crewSummary(page: Page) {
 }
 
 /**
- * The stage as painted: the ember crewmate's ink, and how much accent ink
- * lies in a band round it where the wait ring is drawn (INF-676, INF-1777).
- * The first mate's own accent wires sit far inside the orbit, outside the band.
+ * The Glasswing local job (INF-1777) has an ember ring as well as an ember bird.
+ * Look for outer ink on all four sides: a radial count alone includes the long raised tip.
  */
 export async function emberRing(page: Page): Promise<{ ember: number; ring: number }> {
   return page.evaluate(() => {
-    const pixels: { x: number; y: number; ember: boolean }[] = [];
-    let scale = 1;
+    const embers: { x: number; y: number }[] = [];
     for (const layer of ["far", "near"]) {
       const canvas = document.querySelector<HTMLCanvasElement>(
         `canvas[data-crew-layer="${layer}"]`,
       );
       const ctx = canvas?.getContext("2d");
       if (!canvas || !ctx) throw new Error(`crew ${layer} layer missing`);
-      scale = canvas.width / Math.max(1, canvas.clientWidth);
+      const scale = canvas.width / Math.max(1, canvas.clientWidth);
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       for (let i = 0; i < data.length; i += 4) {
         const [r = 0, g = 0, b = 0, a = 0] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
-        if (a < 40) continue;
-        const ember = r - b > 90 && r > g;
-        const accent = b - r > 60;
-        if (!ember && !accent) continue;
+        if (a < 40 || !(r - b > 90 && r > g)) continue;
         const p = i / 4;
-        pixels.push({ x: p % canvas.width, y: Math.floor(p / canvas.width), ember });
+        embers.push({ x: (p % canvas.width) / scale, y: Math.floor(p / canvas.width) / scale });
       }
     }
-    const embers = pixels.filter((p) => p.ember);
     if (embers.length === 0) return { ember: 0, ring: 0 };
     const cx = embers.reduce((sum, p) => sum + p.x, 0) / embers.length;
     const cy = embers.reduce((sum, p) => sum + p.y, 0) / embers.length;
-    const ring = pixels.filter((p) => {
-      const d = Math.hypot(p.x - cx, p.y - cy) / scale;
-      return !p.ember && d > 12 && d < 34;
-    }).length;
-    return { ember: embers.length, ring };
+    // The solid bird holds most of the ink. Its median radius follows the orbit's depth cue.
+    const radii = embers.map((p) => Math.hypot(p.x - cx, p.y - cy)).sort((a, b) => a - b);
+    const body = radii[Math.floor(radii.length / 2)] ?? 0;
+    const ring = embers.filter((p) => Math.hypot(p.x - cx, p.y - cy) > 1.5 * body);
+    const quadrants = new Set(ring.map((p) => (p.x > cx ? 1 : 0) + (p.y > cy ? 2 : 0)));
+    return { ember: embers.length, ring: quadrants.size === 4 ? ring.length : 0 };
   });
 }
 

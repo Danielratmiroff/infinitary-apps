@@ -21,12 +21,28 @@ function keep(name: string, contents: string | Buffer, into = directory) {
     if (!readFileSync(path).equals(bytes)) throw staleGeneratedFile(relative(REPO_ROOT, path), "node scripts/generate-phone-cards.ts");
   } else { mkdirSync(into, { recursive: true }); writeFileSync(path, bytes); }
 }
+/**
+ * The phones keep the home stage's earlier drawing until their own port of the Glasswing birds: the card host reads the app's parts
+ * from src/shared/appParts.generated.json, so a phone bundle takes every part from it except the stage, which stays as it was
+ * in scripts/phone-stage-held.json. The port deletes this plugin and that file.
+ */
+function heldStagePlugin() {
+  return {
+    name: "phone-held-stage",
+    enforce: "pre" as const,
+    transform(code: string, name: string) {
+      if (!name.endsWith("appParts.generated.json")) return null;
+      const held = JSON.parse(readFileSync(join(REPO_ROOT, "scripts/phone-stage-held.json"), "utf8"));
+      return `${JSON.stringify({ ...JSON.parse(code), ...held }, null, 2)}\n`;
+    },
+  };
+}
 /** One parent page's script, bundled from its entry as one readable classic script. */
 async function bundle(entry: string, name: string, file: string, target = "safari18", into = directory) {
   const result = await build({
     configFile: false, root: REPO_ROOT, logLevel: "error",
     // A host words every language at once from one script, so it bundles the catalog whole (docs/i18n.md, "The catalog").
-    plugins: [inlineCatalogPlugin(REPO_ROOT)],
+    plugins: [inlineCatalogPlugin(REPO_ROOT), heldStagePlugin()],
     resolve: { alias: { "@shared": join(REPO_ROOT, "src/shared") } },
     build: { write: false, minify: false, target, lib: {
       entry: join(REPO_ROOT, "ios/Infinitary/CardRuntime", entry), name, formats: ["iife"],
