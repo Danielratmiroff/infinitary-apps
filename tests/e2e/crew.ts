@@ -124,7 +124,7 @@ export function crewSummary(page: Page) {
 
 /**
  * The Glasswing local job (INF-1777) has an ember ring as well as an ember bird.
- * Measure the ring above and below the body: a radial band alone includes the long raised tip.
+ * Look for outer ink on all four sides: a radial count alone includes the long raised tip.
  */
 export async function emberRing(page: Page): Promise<{ ember: number; ring: number }> {
   return page.evaluate(() => {
@@ -147,15 +147,12 @@ export async function emberRing(page: Page): Promise<{ ember: number; ring: numb
     if (embers.length === 0) return { ember: 0, ring: 0 };
     const cx = embers.reduce((sum, p) => sum + p.x, 0) / embers.length;
     const cy = embers.reduce((sum, p) => sum + p.y, 0) / embers.length;
-    // In the single-job scene the bird itself reaches about 12 CSS px above and below center.
-    const band = embers.filter(
-      (p) => Math.abs(p.y - cy) > 13 && Math.hypot(p.x - cx, p.y - cy) < 34,
-    );
-    const surrounds =
-      embers.some((p) => Math.hypot(p.x - cx, p.y - cy) < 8) &&
-      band.some((p) => p.y < cy) &&
-      band.some((p) => p.y > cy);
-    return { ember: embers.length, ring: surrounds ? band.length : 0 };
+    // The solid bird holds most of the ink. Its median radius follows the orbit's depth cue.
+    const radii = embers.map((p) => Math.hypot(p.x - cx, p.y - cy)).sort((a, b) => a - b);
+    const body = radii[Math.floor(radii.length / 2)] ?? 0;
+    const ring = embers.filter((p) => Math.hypot(p.x - cx, p.y - cy) > 1.5 * body);
+    const quadrants = new Set(ring.map((p) => (p.x > cx ? 1 : 0) + (p.y > cy ? 2 : 0)));
+    return { ember: embers.length, ring: quadrants.size === 4 ? ring.length : 0 };
   });
 }
 
