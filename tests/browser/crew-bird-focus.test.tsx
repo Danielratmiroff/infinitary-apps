@@ -1,5 +1,5 @@
 import { SMALLEST_WINDOW } from "@shared/smallestWindow";
-import { expect, test } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 import { commands, page, userEvent } from "vitest/browser";
 import { fakeBridge } from "./bridge";
 import { crewPlaneCounts, nearCrew, pointAtCrewmate } from "./crew";
@@ -40,8 +40,22 @@ test("under reduced motion the crowded orbit's still follows the inspected bird 
   expect(inspecting()).toBeNull();
   const rest = paint();
 
+  // React commits the inspection before its effect schedules the one still. Both layers paint
+  // synchronously after this clear, so a frame count from the pointer event is not a paint signal.
+  const context = nearCrew().getContext("2d");
+  if (!context) throw new Error("The near crew layer has no 2D context");
+  let painted: string | null | undefined;
+  const clear = context.clearRect.bind(context);
+  const draw = vi.spyOn(context, "clearRect").mockImplementation((...args) => {
+    painted = inspecting();
+    clear(...args);
+  });
+  onTestFinished(() => {
+    draw.mockRestore();
+  });
+
   const first = await pointAtCrewmate();
-  await nextFrame();
+  await expect.poll(() => painted).toBe(first.id);
   const onFirst = paint();
   expect(inspecting()).toBe(first.id);
   // Inspecting a bird draws its tier solid larger, so the still differs from the one at rest.
@@ -59,12 +73,14 @@ test("under reduced motion the crowded orbit's still follows the inspected bird 
     if (now && now !== first.id) second = now;
   }
   expect(second, "the pointer found a second bird").not.toBeNull();
+  await expect.poll(() => painted).toBe(second);
+  expect(inspecting()).toBe(second);
   const onSecond = paint();
   expect(onSecond.digest).not.toBe(onFirst.digest);
   expect(onSecond.digest).not.toBe(rest.digest);
 
   await userEvent.hover(document.documentElement, { position: { x: 2, y: 2 }, force: true });
-  await nextFrame();
+  await expect.poll(() => painted).toBeNull();
   expect(inspecting()).toBeNull();
   const after = paint();
   // Released: the still is redrawn without the second bird's enlarged solid, not left as it was.
