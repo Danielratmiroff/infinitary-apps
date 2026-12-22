@@ -50,9 +50,10 @@ const CHECKS = "The pull request checks are still running.";
 /**
  * Glasswing keeps the idle bird white. The decision adds a cyan beacon to a white bird
  * (INF-1543); the checks wait has both bird and ring in cyan (INF-676, INF-1777).
- * Compare the 90th percentile ink radii in CSS px only when all three states are present.
+ * A ring is as tall as it is wide and a bare bird is about two thirds as tall. The shape holds at
+ * every size, while a radius does not: the orbit's depth cue draws a near bird over a third larger.
  */
-async function birdSpreads(page: Page): Promise<number[]> {
+async function birdRings(page: Page): Promise<("bare" | "ringed")[]> {
   return page.evaluate(() => {
     const groups: {
       seed: { x: number; y: number };
@@ -89,10 +90,10 @@ async function birdSpreads(page: Page): Promise<number[]> {
     const checks = groups.find((g) => g.cyan === g.points.length);
     if (groups.length !== 3 || !idle || !decision || !checks) return [];
     return [idle, decision, checks].map(({ points }) => {
-      const cx = points.reduce((sum, p) => sum + p.x, 0) / points.length;
-      const cy = points.reduce((sum, p) => sum + p.y, 0) / points.length;
-      const d = points.map((p) => Math.hypot(p.x - cx, p.y - cy)).sort((m, n) => m - n);
-      return d[Math.floor(d.length * 0.9)] ?? 0;
+      const span = (at: number[]) =>
+        at.reduce((m, n) => Math.max(m, n)) - at.reduce((m, n) => Math.min(m, n));
+      const shape = span(points.map((p) => p.y)) / span(points.map((p) => p.x));
+      return shape > 0.8 ? "ringed" : "bare";
     });
   });
 }
@@ -240,11 +241,8 @@ test("a cardless wait opens its record with the reported reason, while a real ch
       "waiting",
     );
     await expect
-      .poll(async () => {
-        const [idle, decision, checks] = await birdSpreads(page);
-        return idle && decision && checks ? Math.min(decision, checks) / idle : 0;
-      })
-      .toBeGreaterThan(1.5);
+      .poll(() => birdRings(page), { message: "the idle, decision and checks birds" })
+      .toEqual(["bare", "ringed", "ringed"]);
     expect((await emberRing(page)).ember).toBe(0);
     const dir = process.env.FM_WAIT_PICTURES;
     if (dir) {
