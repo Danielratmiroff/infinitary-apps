@@ -16,6 +16,7 @@
 // This module is DOM-free and time-injected so it unit-tests in node.
 
 import type { FidgetVariant } from "@shared/emotes";
+import { BIRD_TRICK_MS } from "./glasswingTricks";
 import { METEORS } from "./meteors";
 import { isReplyEmote, REPLY_DURATION_MS, type ReplyEmote } from "./replies";
 import { SUPERNOVA } from "./supernova";
@@ -81,6 +82,8 @@ export const FIDGET_DURATION_MS: Record<FidgetVariant, number> = {
   shower: METEORS.shower.durationMs,
   storm: METEORS.storm.durationMs,
   fireball: METEORS.fireball.durationMs,
+  // Glasswing's own tricks (./glasswingTricks).
+  ...BIRD_TRICK_MS,
   // Last on purpose: the pool draws by key order, and the black hole's e2e
   // picks "the last variant" with a deterministic draw.
   blackhole: 5600,
@@ -130,6 +133,9 @@ export const CLIP_BLEND_MS: Record<string, number> = {
   shower: 250,
   storm: 250,
   fireball: 250,
+  fold: 250,
+  catchstar: 250,
+  ribbon: 250,
   blackhole: 250,
 };
 

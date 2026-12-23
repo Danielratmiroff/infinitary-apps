@@ -57,6 +57,10 @@ export type FidgetVariant =
   | "shower"
   | "storm"
   | "fireball"
+  // Glasswing's tricks (renderer character/glasswingTricks.ts), drawn on the computer only.
+  | "fold"
+  | "catchstar"
+  | "ribbon"
   | "blackhole";
 
 /**

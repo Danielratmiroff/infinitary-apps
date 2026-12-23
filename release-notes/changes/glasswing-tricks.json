@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "glasswing-tricks",
+      "kind": "improvement",
+      "area": "firstmate",
+      "title": "The first mate's bird has three new tricks",
+      "body": "While idle on your computer, the bird now sometimes gathers into a cube of light, catches a falling star, or flies two loops that draw the infinity sign.",
+      "picture": {
+        "dark": "glasswing-tricks-dark.png",
+        "light": "glasswing-tricks-light.png",
+        "alt": "The dotted bird flies small across the middle of a glowing infinity sign."
+      },
+      "noDocsSite": "The docs site does not describe how the first mate is drawn or what it does while idle.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}
