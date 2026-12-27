@@ -351,7 +351,7 @@ test("reduced motion draws no trick", () => {
 });
 
 // The desktop bird design keeps the dotted bird for replies, short fidgets and the feather burst.
-// A real frame midway through any of them used to have handed the entire stage to the cube.
+// Read a real frame midway through each: handing the stage to the cube drops the bird's show.
 test("the bird owns the chosen moments, but not the existing space shows", () => {
   const plays: MachineSnapshot[] = [
     ...(["celebrate", "ponder", "confused", "nod", "salute", "tick", "tuck", "aww"] as const).map(
@@ -370,7 +370,7 @@ test("the bird owns the chosen moments, but not the existing space shows", () =>
   expect(foldThenListen(0, { ...folding, variant: "orion" }).sim.bird.show).toBeLessThan(0.05);
 });
 
-// Shortening and consultation use the puffball and egg, not the old wire-frame body.
+// Shortening and consultation draw the puffball and the egg on the bird, not on the wire-frame rig.
 test("the bird painter keeps both work forms through the working hold", () => {
   for (const [name, effects] of FROM_WORK) {
     expect(workThenListenWith(effects, []).workingBody, name).toBeGreaterThan(0.99);

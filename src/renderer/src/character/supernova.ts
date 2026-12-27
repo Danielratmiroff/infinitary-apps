@@ -12,10 +12,11 @@ import { band, clamp01, easeInOut, noise1, pulse, TAU } from "./face";
 // (Approve and build): six seconds, full flash, 80 sparks, the pulsar on,
 // a 40 px kick on the crew, and the blast reaching through the crew.
 //
-// The phone generator uses the original vertex and eye tracks below.
-// On desktop Glasswing puffs up and its feathers follow the shard tracks. The blast itself (the flash,
-// the rays, the afterglow, the pulsar's beams, the shards and the sparks) is
-// painted on the crew's far canvas (./crew/CrewOrbit.tsx), so it reaches
+// The phone generator reads the vertex and eye tracks below; the desktop
+// draws neither. There Glasswing puffs up and its feathers follow the shard
+// tracks. The blast itself (the flash, the rays, the afterglow, the pulsar's
+// beams, the shards and the sparks) is painted on the crew's far canvas
+// (./crew/CrewOrbit.tsx), so it reaches
 // through the crew's orbits and passes behind every crewmate and the
 // character; the crew's kick is ./crew/supernova.ts.
 //
@@ -339,52 +340,6 @@ const rgba = (c: Rgb, a: number): string =>
 /** A light run toward white-hot. On a light background white would vanish, so it keeps its own ink. */
 export const snBlaze = (col: SnColors, k: number): Rgb =>
   col.bg[0] + col.bg[1] + col.bg[2] > 380 ? col.wire : mixRgb(col.wire, WHITE, k);
-
-/**
- * The remnant's own soft light behind the eyes, painted on the first mate's
- * canvas under the wires.
- */
-export function drawSupernovaRemnant(
-  ctx: CanvasRenderingContext2D,
-  et: number,
-  c: number,
-  R: number,
-  col: SnColors,
-): void {
-  const k = band(et, S.bounceAt + 0.04, 0.08, S.returnAt, 0.14);
-  if (k <= 0.01) return;
-  const g = ctx.createRadialGradient(c, c, 0, c, c, R * 0.75);
-  g.addColorStop(0, rgba(snBlaze(col, 0.5), 0.3 * k * col.boost));
-  g.addColorStop(1, rgba(col.wire, 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(c, c, R * 0.75, 0, TAU);
-  ctx.fill();
-}
-
-/** Each flying vertex's tail of light, back toward the center, under the wires. */
-export function drawSupernovaTrails(
-  ctx: CanvasRenderingContext2D,
-  trails: readonly SnTrail[],
-  R: number,
-  col: SnColors,
-): void {
-  ctx.lineCap = "round";
-  ctx.lineWidth = 1.6;
-  for (const t of trails) {
-    const len = R * 0.9 * t.k;
-    const ex = t.x - Math.cos(t.a) * len;
-    const ey = t.y - Math.sin(t.a) * len;
-    const g = ctx.createLinearGradient(t.x, t.y, ex, ey);
-    g.addColorStop(0, rgba(snBlaze(col, 0.5), 0.7 * t.k * col.boost));
-    g.addColorStop(1, rgba(col.wire, 0));
-    ctx.strokeStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(t.x, t.y);
-    ctx.lineTo(ex, ey);
-    ctx.stroke();
-  }
-}
 
 /** One supernova on the crew's canvas this frame (./crew/supernova.ts). */
 export type SupernovaFrame = {

@@ -50,7 +50,7 @@ export type FirstmateProps = {
   listening?: boolean;
   /** The Firstmate agent's own turn is running - drives the ember. */
   busy?: boolean;
-  /** The preserved consultation signal now holds the egg while working. */
+  /** The preserved consultation signal: it holds the egg while working. */
   crystalActive?: boolean;
   /** The first mate is shortening its conversation: the cinch over working (./cinch). */
   folding?: boolean;
