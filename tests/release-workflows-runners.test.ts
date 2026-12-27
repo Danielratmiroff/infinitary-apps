@@ -706,8 +706,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // image's KVM, and the release runs it on the signed bundle off the fleet.
     "android-release-launch.yml:build",
     "android-release-launch.yml:launch",
-    // A fork's own Android app file (docs/android-build.md, "A fork's own app file"): its emulator needs the hosted
-    // image's KVM, and its publishing job's token alone may write.
+    // A fork's own Android app file (docs/android-build.md, "A fork's own app file"): built as the Android check
+    // builds, and its publishing job's token alone may write.
     "android-publish.yml:build",
     "android-publish.yml:publish",
     "batch-checks.yml:android-paths",

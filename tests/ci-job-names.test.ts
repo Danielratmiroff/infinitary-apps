@@ -308,7 +308,7 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger,
     scenario: {
       github: { event_name, ref: "refs/heads/main", repository: "someone/infinitary-apps" },
-      needs: { build: { result: "success" } },
+      needs: { build: { result: "success" }, launch: { result: "success" } },
     },
   })),
   // The Android app's Play release (android-release.yml, docs/android.md "Releases on Google Play"): an upload, whose

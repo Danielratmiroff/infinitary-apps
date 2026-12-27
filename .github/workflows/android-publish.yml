@@ -16,13 +16,13 @@ permissions:
 
 # One release at a time, in the order of the pushes: GitHub marks the release created last as the latest.
 concurrency:
-  group: android-publish
+  group: android-publish-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
     if: ${{ github.repository != 'infinitary-labs/infinitary-apps' }}
-    name: ${{ github.event_name == 'push' && 'Main push' || 'Manual request' }} · Build and start the Android app file (Linux)
+    name: ${{ github.event_name == 'push' && 'Main push' || 'Manual request' }} · Build the Android app file (Linux)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -73,33 +73,6 @@ jobs:
           "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --print-certs "$RUNNER_TEMP/app-file/infinitary-android.apk"
       - name: Check every native library loads on 16 KB pages
         run: node scripts/android-alignment.ts "$RUNNER_TEMP/app-file/infinitary-android.apk"
-      - name: Let the emulator use KVM
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Install the emulator's SDK packages
-        run: node scripts/android-sdk-install.ts
-      - id: emulator
-        name: Install the file, walk the sample and hold that the app keeps running
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
-        with:
-          api-level: 36
-          target: google_apis
-          arch: x86_64
-          avd-name: test
-          force-avd-creation: true
-          disable-animations: true
-          script: node scripts/android-release-launch.ts "$RUNNER_TEMP/app-file/infinitary-android.apk" "$RUNNER_TEMP/bundletool.jar" "$RUNNER_TEMP/release-launch"; launch=$?; node scripts/android-emulator-stop.ts; exit $launch
-      - name: Keep what the launch showed and logged
-        if: ${{ always() && (steps.emulator.outcome == 'success' || steps.emulator.outcome == 'failure') }}
-        timeout-minutes: 5
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: android-app-file-launch
-          path: ${{ runner.temp }}/release-launch/
-          retention-days: 3
-          if-no-files-found: ignore
       - name: Keep the app file
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -108,8 +81,19 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  publish:
+  # The release launch check installs and starts the very APK the next job publishes. A skipped build skips it.
+  launch:
     needs: build
+    name: ${{ github.event_name == 'push' && 'Main push' || 'Manual request' }} · Start the Android app file
+    uses: ./.github/workflows/android-release-launch.yml
+    with:
+      ref: ${{ github.sha }}
+      trigger: ${{ github.event_name == 'push' && 'Main push' || 'Manual request' }}
+      bundle: android-app-file
+      file: infinitary-android.apk
+
+  publish:
+    needs: [build, launch]
     if: ${{ github.ref == 'refs/heads/main' }}
     name: ${{ github.event_name == 'push' && 'Main push' || 'Manual request' }} · Publish the Android app file as a release
     runs-on: ubuntu-24.04
@@ -124,12 +108,17 @@ jobs:
           path: ${{ runner.temp }}/app-file
       # Not android-v<version>, which names a Google Play release's source (android-release.yml). A rerun finds its
       # release there and fails, so published bytes never change.
+      # GitHub refuses this token a release cut at a commit whose workflow files differ from main's, as they do once
+      # main changes one while the run builds or waits; the tag then goes on main, and the notes name the built commit.
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "android-app-$GITHUB_RUN_NUMBER" \
-            "$RUNNER_TEMP/app-file/infinitary-android.apk" "$RUNNER_TEMP/app-file/infinitary-android.apk.sha256" \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "Android app 0.0.$GITHUB_RUN_NUMBER" \
-            --notes "Built from $GITHUB_SHA. On the phone, download infinitary-android.apk and open it. Signed with the project's public debug key, so take it only from this page."
+          publish() {
+            gh release create "android-app-$GITHUB_RUN_NUMBER" \
+              "$RUNNER_TEMP/app-file/infinitary-android.apk" "$RUNNER_TEMP/app-file/infinitary-android.apk.sha256" \
+              --repo "$GITHUB_REPOSITORY" --target "$1" --latest \
+              --title "Android app 0.0.$GITHUB_RUN_NUMBER" \
+              --notes "Built from $GITHUB_SHA. On the phone, download infinitary-android.apk and open it. Signed with the project's public debug key, so take it only from this page."
+          }
+          publish "$GITHUB_SHA" || publish main
