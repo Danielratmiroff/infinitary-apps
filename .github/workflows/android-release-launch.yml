@@ -4,7 +4,8 @@ name: Android release launch
 # with its names kept; this one installs a release bundle, shrunk by R8 in full mode with the rules the libraries ship,
 # as Play would split it for an emulator, walks the sample's first steps and holds that the app keeps running.
 # android.yml calls it with no bundle, so it builds an unsigned one at the version checked; android-release.yml calls
-# it with the signed bundle it is about to upload, so the upload waits for that bundle's launch.
+# it with the signed bundle it is about to upload, so the upload waits for that bundle's launch; android-publish.yml
+# calls it with the APK it is about to publish.
 on:
   workflow_call:
     inputs:
@@ -20,6 +21,10 @@ on:
         description: The artifact holding the release bundle, app-release.aab; empty builds an unsigned bundle at ref
         type: string
         default: ''
+      file:
+        description: The file in that artifact to start, a release bundle or an APK
+        type: string
+        default: app-release.aab
 
 permissions:
   contents: read
@@ -106,6 +111,8 @@ jobs:
       - id: emulator
         name: Install the release bundle, walk the sample and hold that the app keeps running
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        env:
+          FILE: ${{ inputs.file }}
         with:
           api-level: 36
           target: google_apis
@@ -113,7 +120,7 @@ jobs:
           avd-name: test
           force-avd-creation: true
           disable-animations: true
-          script: node scripts/android-release-launch.ts "$RUNNER_TEMP/release-bundle/app-release.aab" "$RUNNER_TEMP/bundletool.jar" "$RUNNER_TEMP/release-launch"; launch=$?; node scripts/android-emulator-stop.ts; exit $launch
+          script: node scripts/android-release-launch.ts "$RUNNER_TEMP/release-bundle/$FILE" "$RUNNER_TEMP/bundletool.jar" "$RUNNER_TEMP/release-launch"; launch=$?; node scripts/android-emulator-stop.ts; exit $launch
       - name: Keep what the launch showed and logged
         if: ${{ always() && (steps.emulator.outcome == 'success' || steps.emulator.outcome == 'failure') }}
         timeout-minutes: 5

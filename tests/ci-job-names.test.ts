@@ -297,6 +297,20 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
     trigger: "Manual request",
     scenario: { github: { event_name: "workflow_dispatch" }, inputs: { parts: "play-listing" } },
   },
+  // A fork's own Android app file (android-publish.yml), after a merge and by hand.
+  ...(
+    [
+      ["Main push", "push"],
+      ["Manual request", "workflow_dispatch"],
+    ] as const
+  ).map(([trigger, event_name]) => ({
+    file: "android-publish.yml",
+    trigger,
+    scenario: {
+      github: { event_name, ref: "refs/heads/main", repository: "someone/infinitary-apps" },
+      needs: { build: { result: "success" }, launch: { result: "success" } },
+    },
+  })),
   // The Android app's Play release (android-release.yml, docs/android.md "Releases on Google Play"): an upload, whose
   // call of android.yml runs every journey part, and a move.
   {

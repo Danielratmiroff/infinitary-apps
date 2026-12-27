@@ -1,0 +1,124 @@
+name: Android app file
+
+# A fork's own Android app, published as a release on the fork (docs/android-build.md, "A fork's own app file").
+# The original project gives the app out through Google Play alone (android-release.yml), so no job here runs there.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    # The generated files all sit under android/.
+    paths:
+      - "android/**"
+      - ".github/workflows/android-publish.yml"
+
+permissions:
+  contents: read
+
+# One release at a time, in the order of the pushes: GitHub marks the release created last as the latest.
+concurrency:
+  group: android-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ github.repository != 'infinitary-labs/infinitary-apps' }}
+    name: ${{ github.event_name == 'push' && 'Main push' || 'Manual request' }} · Build the Android app file (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      # The bundletool android-release-launch.yml pins.
+      BUNDLETOOL: https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+      BUNDLETOOL_SHA256: a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c
+        with:
+          cache-read-only: true
+      # The same patience as android.yml's Gradle jobs, for the same reason (android.yml, the checks job).
+      - name: Give a refused download minutes to recover
+        env:
+          MAX_TENTATIVES: 7
+          INITIAL_BACKOFF_MS: 5000
+        run: |
+          home="${GRADLE_USER_HOME:-$HOME/.gradle}"
+          mkdir -p "$home"
+          printf 'systemProp.org.gradle.internal.repository.%s\n' \
+            "max.tentatives=$MAX_TENTATIVES" "initial.backoff=$INITIAL_BACKOFF_MS" >> "$home/gradle.properties"
+      - uses: ./.github/actions/android-tailscale
+      # No upload key is laid out, so the bundle is unsigned; bundletool signs the APK below.
+      - name: Build the release bundle
+        working-directory: android
+        run: ./gradlew --stacktrace :app:bundleRelease "-Pinfinitary.versionCode=$GITHUB_RUN_NUMBER" "-Pinfinitary.versionName=0.0.$GITHUB_RUN_NUMBER"
+      # One APK for every phone, signed with the committed debug key: Google's messaging accepts that certificate
+      # (docs/android.md, "Card alerts"), and a phone installs it over an earlier file signed the same way.
+      - name: Pack one installable APK
+        run: |
+          curl --fail --silent --show-error --location --retry 5 --retry-all-errors --output "$RUNNER_TEMP/bundletool.jar" "$BUNDLETOOL"
+          echo "$BUNDLETOOL_SHA256  $RUNNER_TEMP/bundletool.jar" | sha256sum --check
+          java -jar "$RUNNER_TEMP/bundletool.jar" build-apks --mode=universal \
+            --bundle=android/app/build/outputs/bundle/release/app-release.aab --output="$RUNNER_TEMP/universal.apks" \
+            --ks=android/app/debug.keystore --ks-pass=pass:android --ks-key-alias=androiddebugkey --key-pass=pass:android
+          mkdir -p "$RUNNER_TEMP/app-file"
+          unzip -p "$RUNNER_TEMP/universal.apks" universal.apk > "$RUNNER_TEMP/app-file/infinitary-android.apk"
+          (cd "$RUNNER_TEMP/app-file" && sha256sum infinitary-android.apk > infinitary-android.apk.sha256)
+          "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)/apksigner" verify --print-certs "$RUNNER_TEMP/app-file/infinitary-android.apk"
+      - name: Check every native library loads on 16 KB pages
+        run: node scripts/android-alignment.ts "$RUNNER_TEMP/app-file/infinitary-android.apk"
+      - name: Keep the app file
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: android-app-file
+          path: ${{ runner.temp }}/app-file/
+          retention-days: 3
+          if-no-files-found: error
+
+  # The release launch check installs and starts the very APK the next job publishes. A skipped build skips it.
+  launch:
+    needs: build
+    name: ${{ github.event_name == 'push' && 'Main push' || 'Manual request' }} · Start the Android app file
+    uses: ./.github/workflows/android-release-launch.yml
+    with:
+      ref: ${{ github.sha }}
+      trigger: ${{ github.event_name == 'push' && 'Main push' || 'Manual request' }}
+      bundle: android-app-file
+      file: infinitary-android.apk
+
+  publish:
+    needs: [build, launch]
+    if: ${{ github.ref == 'refs/heads/main' }}
+    name: ${{ github.event_name == 'push' && 'Main push' || 'Manual request' }} · Publish the Android app file as a release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # The one job whose token may write, and it runs no project code.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: android-app-file
+          path: ${{ runner.temp }}/app-file
+      # Not android-v<version>, which names a Google Play release's source (android-release.yml). A rerun finds its
+      # release there and fails, so published bytes never change.
+      # GitHub refuses this token a release cut at a commit whose workflow files differ from main's, as they do once
+      # main changes one while the run builds or waits; the tag then goes on main, and the notes name the built commit.
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          publish() {
+            gh release create "android-app-$GITHUB_RUN_NUMBER" \
+              "$RUNNER_TEMP/app-file/infinitary-android.apk" "$RUNNER_TEMP/app-file/infinitary-android.apk.sha256" \
+              --repo "$GITHUB_REPOSITORY" --target "$1" --latest \
+              --title "Android app 0.0.$GITHUB_RUN_NUMBER" \
+              --notes "Built from $GITHUB_SHA. On the phone, download infinitary-android.apk and open it. Signed with the project's public debug key, so take it only from this page."
+          }
+          publish "$GITHUB_SHA" || publish main
