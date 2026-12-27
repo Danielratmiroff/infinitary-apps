@@ -92,6 +92,15 @@ Its artifact keeps the screen and window after each step, the reading it judged 
 The Android check runs it wherever it runs the journeys, on a bundle it builds unsigned (`android.yml`, the `release-launch` job).
 A release runs it again on the signed bundle the bundle job keeps, in a job with no key or Play credential, and the upload to Play's internal track waits for it (`android-release.yml`; `docs/android.md`, "Releases on Google Play").
 
+## A fork's own app file
+
+The original project gives the app out through Google Play alone (`docs/android.md`, "Releases on Google Play"), so `android-publish.yml` lets a fork publish its own.
+It runs by hand, and after a push to the fork's `main` that changes `android/` or the workflow; no job of it runs on the original project.
+It builds the release bundle with the run number as `versionCode` and `0.0.<run number>` as `versionName`, and bundletool packs one universal APK signed with `android/app/debug.keystore`, which Google's messaging accepts (`docs/android.md`, "Card alerts").
+The APK passes the 16 KB page check, then the release launch check installs it on an emulator.
+Only a run on `main` publishes: a release tagged `android-app-<run number>` holding `infinitary-android.apk` and its SHA-256, so `https://github.com/<owner>/<repository>/releases/latest/download/infinitary-android.apk` always names the newest file.
+The debug key is public, so a file is as trustworthy as the page it came from; moving to the Google Play app later means uninstalling and joining again.
+
 ## Frame timing
 
 `android/benchmark` holds the app's Macrobenchmark journeys and the generator of its Baseline Profile.

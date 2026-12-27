@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "android-fork-app-file",
+      "reason": "Internal: a release workflow that only a fork of the project runs, publishing the fork's own Android app file; nothing in the app a person runs changes."
+    }
+  ]
+}
