@@ -48,16 +48,20 @@ describe("the Android app file's workflow", () => {
     writeFileSync(join(work, "gh"), `#!/bin/sh\nprintf '%s\\n' "$@" > '${said}'\n`);
     chmodSync(join(work, "gh"), 0o755);
     const step = publish.steps.find((each) => each.run);
-    const ran = spawnSync("bash", ["--noprofile", "--norc", "-e", "-o", "pipefail", "-c", step?.run ?? ""], {
-      env: {
-        PATH: `${work}:${process.env.PATH}`,
-        RUNNER_TEMP: "/runner",
-        GITHUB_RUN_NUMBER: "7",
-        GITHUB_REPOSITORY: "someone/infinitary-apps",
-        GITHUB_SHA: "2238bb7a4",
+    const ran = spawnSync(
+      "bash",
+      ["--noprofile", "--norc", "-e", "-o", "pipefail", "-c", step?.run ?? ""],
+      {
+        env: {
+          PATH: `${work}:${process.env.PATH}`,
+          RUNNER_TEMP: "/runner",
+          GITHUB_RUN_NUMBER: "7",
+          GITHUB_REPOSITORY: "someone/infinitary-apps",
+          GITHUB_SHA: "2238bb7a4",
+        },
+        encoding: "utf8",
       },
-      encoding: "utf8",
-    });
+    );
     expect(ran.status, ran.stderr).toBe(0);
     const args = readFileSync(said, "utf8").split("\n");
     expect(args.slice(0, 5)).toEqual([
