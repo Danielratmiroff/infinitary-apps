@@ -4,6 +4,7 @@ import type React from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { useThemeColorsDrawn } from "../app/colorTheme";
 import { readLiveVoiceLevel } from "../voice/liveVoiceLevel";
+import { crewFlock } from "./crew/flock";
 import { crewMeteors } from "./crew/meteors";
 import { crewRush } from "./crew/rush";
 import { crewSupernova } from "./crew/supernova";
@@ -49,7 +50,7 @@ export type FirstmateProps = {
   listening?: boolean;
   /** The Firstmate agent's own turn is running - drives the ember. */
   busy?: boolean;
-  /** Preserved animation input that folds the working form into the crystal. */
+  /** The preserved consultation signal: it holds the egg while working. */
   crystalActive?: boolean;
   /** The first mate is shortening its conversation: the cinch over working (./cinch). */
   folding?: boolean;
@@ -314,6 +315,8 @@ export function Firstmate({
         drawn.kick,
         pointerSetupRef.current,
       );
+      const play = simRef.current.bird.trick;
+      crewFlock.current = play?.variant === "murmuration" ? { p: play.p, k: play.k, size } : null;
       pictureRef.current = true;
     },
     // A reduced-motion frame has no next tick to pick up a change in posture or heat.
@@ -338,6 +341,7 @@ export function Firstmate({
     const off = onCharacterRequest(step);
     return () => {
       off();
+      crewFlock.current = null;
       window.clearTimeout(nextChangeRef.current);
     };
   }, [step]);

@@ -233,6 +233,10 @@ describe("FirstmateMachine fidget pool", () => {
       "fold",
       "catchstar",
       "ribbon",
+      // The desktop bird design adds three shows without displacing the last draw.
+      "cygnus",
+      "murmuration",
+      "preen",
       "blackhole",
     ]);
     for (const sky of ["orion", "dipper", "saturn", "galaxy", "algol"] as const) {

@@ -263,12 +263,13 @@ function workThenListenWith(effects: Effects, listenFrames: readonly number[]) {
   for (let i = 0; i < 240; i++) draw("working");
   const read = () => ctx.getImageData(0, 0, canvas.width, canvas.height).data;
   const worked = read();
+  const workingBody = sim.bird.show;
   const listened: Uint8ClampedArray[] = [];
   for (let i = 1; i <= Math.max(...listenFrames); i++) {
     draw("listening");
     if (listenFrames.includes(i)) listened.push(read());
   }
-  return { sim, worked, listened };
+  return { sim, worked, workingBody, listened };
 }
 
 /** Pixels that differ clearly between two canvases of the same size, anywhere on the stage. */
@@ -347,4 +348,31 @@ test("an interrupted trick fades out by the 350 ms listening deadline", () => {
 test("reduced motion draws no trick", () => {
   simulateReducedMotion(true);
   expect(foldThenListen(0).held).toBeNull();
+});
+
+// The desktop bird design keeps the dotted bird for replies, short fidgets and the feather burst.
+// Read a real frame midway through each: handing the stage to the cube drops the bird's show.
+test("the bird owns the chosen moments, but not the existing space shows", () => {
+  const plays: MachineSnapshot[] = [
+    ...(["celebrate", "ponder", "confused", "nod", "salute", "tick", "tuck", "aww"] as const).map(
+      snap,
+    ),
+    ...(["roll", "yawn", "orbit", "supernova", "cygnus", "murmuration", "preen"] as const).map(
+      (variant) => ({ ...snap("fidget"), variant }),
+    ),
+  ];
+  for (const play of plays) {
+    const name = play.variant ?? play.state;
+    const { sim, held } = foldThenListen(0, { ...play, emoteT: 0.5 });
+    expect(sim.bird.show, name).toBeGreaterThan(0.99);
+    expect(held, name).toMatchObject({ variant: name, k: 1 });
+  }
+  expect(foldThenListen(0, { ...folding, variant: "orion" }).sim.bird.show).toBeLessThan(0.05);
+});
+
+// Shortening and consultation draw the puffball and the egg on the bird, not on the wire-frame rig.
+test("the bird painter keeps both work forms through the working hold", () => {
+  for (const [name, effects] of FROM_WORK) {
+    expect(workThenListenWith(effects, []).workingBody, name).toBeGreaterThan(0.99);
+  }
 });

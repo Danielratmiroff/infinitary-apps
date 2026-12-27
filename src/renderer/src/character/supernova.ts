@@ -12,11 +12,11 @@ import { band, clamp01, easeInOut, noise1, pulse, TAU } from "./face";
 // (Approve and build): six seconds, full flash, 80 sparks, the pulsar on,
 // a 40 px kick on the crew, and the blast reaching through the crew.
 //
-// The first mate's own part - the collapse, the 16 vertices flung out and
-// falling home, the eyes, the remnant's light - is drawn by
-// firstmatePainter.ts from the helpers here. The blast itself (the flash,
-// the rays, the afterglow, the pulsar's beams, the shards and the sparks) is
-// painted on the crew's far canvas (./crew/CrewOrbit.tsx), so it reaches
+// The phone generator reads the vertex and eye tracks below; the desktop
+// draws neither. There Glasswing puffs up and its feathers follow the shard
+// tracks. The blast itself (the flash, the rays, the afterglow, the pulsar's
+// beams, the shards and the sparks) is painted on the crew's far canvas
+// (./crew/CrewOrbit.tsx), so it reaches
 // through the crew's orbits and passes behind every crewmate and the
 // character; the crew's kick is ./crew/supernova.ts.
 //
@@ -341,52 +341,6 @@ const rgba = (c: Rgb, a: number): string =>
 export const snBlaze = (col: SnColors, k: number): Rgb =>
   col.bg[0] + col.bg[1] + col.bg[2] > 380 ? col.wire : mixRgb(col.wire, WHITE, k);
 
-/**
- * The remnant's own soft light behind the eyes, painted on the first mate's
- * canvas under the wires.
- */
-export function drawSupernovaRemnant(
-  ctx: CanvasRenderingContext2D,
-  et: number,
-  c: number,
-  R: number,
-  col: SnColors,
-): void {
-  const k = band(et, S.bounceAt + 0.04, 0.08, S.returnAt, 0.14);
-  if (k <= 0.01) return;
-  const g = ctx.createRadialGradient(c, c, 0, c, c, R * 0.75);
-  g.addColorStop(0, rgba(snBlaze(col, 0.5), 0.3 * k * col.boost));
-  g.addColorStop(1, rgba(col.wire, 0));
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(c, c, R * 0.75, 0, TAU);
-  ctx.fill();
-}
-
-/** Each flying vertex's tail of light, back toward the center, under the wires. */
-export function drawSupernovaTrails(
-  ctx: CanvasRenderingContext2D,
-  trails: readonly SnTrail[],
-  R: number,
-  col: SnColors,
-): void {
-  ctx.lineCap = "round";
-  ctx.lineWidth = 1.6;
-  for (const t of trails) {
-    const len = R * 0.9 * t.k;
-    const ex = t.x - Math.cos(t.a) * len;
-    const ey = t.y - Math.sin(t.a) * len;
-    const g = ctx.createLinearGradient(t.x, t.y, ex, ey);
-    g.addColorStop(0, rgba(snBlaze(col, 0.5), 0.7 * t.k * col.boost));
-    g.addColorStop(1, rgba(col.wire, 0));
-    ctx.strokeStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(t.x, t.y);
-    ctx.lineTo(ex, ey);
-    ctx.stroke();
-  }
-}
-
 /** One supernova on the crew's canvas this frame (./crew/supernova.ts). */
 export type SupernovaFrame = {
   /** Progress through the fidget, 0..1, held where a cut-short one stopped. */
@@ -475,23 +429,17 @@ export function drawSupernovaBlast(
   ctx.fill();
   const secs = (et - S.bounceAt) * (SUPERNOVA.durationMs / 1000);
   if (SUPERNOVA.pulsar) drawPulsar(ctx, f, cx, cy, front, bright, wire, col.boost);
-  // The shards: the frame's 32 wires, broken off and tumbling outward.
-  const shardA = fade * clamp01(1 - (et - S.fadeAt + 0.1) / 0.2);
-  if (shardA > 0.01) {
-    ctx.lineWidth = 1.3;
-    const shardCol = snBlaze(col, 0.5 * (1 - clamp01(secs / 0.5)));
-    for (const s of SN_SHARDS) {
-      const r = front * s.r;
-      const turn = s.turn + s.spin * (1 - Math.exp(-secs * 1.4));
-      const half = R * (0.2 - 0.07 * snFront(et)) * s.half;
-      const x = cx + Math.cos(s.a) * r;
-      const y = cy + Math.sin(s.a) * r;
-      ctx.strokeStyle = rgba(shardCol, shardA * s.alpha);
-      ctx.beginPath();
-      ctx.moveTo(x - Math.cos(turn) * half, y - Math.sin(turn) * half);
-      ctx.lineTo(x + Math.cos(turn) * half, y + Math.sin(turn) * half);
-      ctx.stroke();
-    }
+  // The returning feathers follow the same bearings back to the bird.
+  const back = easeInOut(clamp01((et - S.fadeAt) / S.fadeFor));
+  for (const s of SN_SHARDS) {
+    const r = front * s.r * (1 - back);
+    const turn = s.turn + s.spin * (1 - Math.exp(-secs * 1.4));
+    const half = R * 0.2 * s.half;
+    const x = cx + Math.cos(s.a) * r;
+    const y = cy + Math.sin(s.a) * r;
+    ctx.strokeStyle = rgba(bright, fade * s.alpha);
+    ctx.lineWidth = 1.1;
+    drawFeather(ctx, x, y, turn, half);
   }
   for (const [k, spark] of SN_SPARKS.entries()) {
     const { r, tail } = snSparkAt(spark, et, reach);
@@ -568,4 +516,24 @@ function drawPulsar(
     ctx.lineTo(tx - Math.cos(d + Math.PI / 2) * w, ty - Math.sin(d + Math.PI / 2) * w);
     ctx.fill();
   }
+}
+
+/** A curved quill with two tapered vanes, in the caller's stroke and units. */
+export function drawFeather(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  turn: number,
+  half: number,
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  ctx.beginPath();
+  ctx.moveTo(-half, half * 0.23);
+  ctx.quadraticCurveTo(0, -half * 0.23, half, 0);
+  ctx.bezierCurveTo(half * 0.4, -half * 0.41, -half * 0.4, -half * 0.51, -half * 0.66, half * 0.09);
+  ctx.bezierCurveTo(-half * 0.24, half * 0.36, half * 0.51, half * 0.28, half, 0);
+  ctx.stroke();
+  ctx.restore();
 }

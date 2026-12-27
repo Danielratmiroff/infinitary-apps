@@ -16,6 +16,7 @@ import {
   HOME_GROUP,
   PROJECT_GROUP,
 } from "./crewGroups";
+import type { FlockFrame } from "./flock";
 import {
   CrewOrbit,
   type CrewStatus,
@@ -720,13 +721,14 @@ export class ComputerOrbits extends CrewOrbit {
     warp: WarpFrame | null = null,
     supernova: SupernovaFrame | null = null,
     meteors: MeteorFrame | null = null,
+    flock: FlockFrame | null = null,
   ): OrbitFrame {
     const dt = Math.min(Math.max(0, now - this.clock) / 1000, 0.05);
     this.clock = now;
     // A crewmate arriving or gone can change the middle project, and with it others' groups.
     if (this.grouping?.grouping === "project" && this.present().join() !== this.rosterKey)
       this.regroup();
-    const legacy = super.update(now, settled, rush, warp, supernova, meteors);
+    const legacy = super.update(now, settled, rush, warp, supernova, meteors, flock);
     this.settleSeats(dt, settled);
     const clusters = this.clusters();
     this.positions = new Map(clusters.map((c) => [c.id, c]));

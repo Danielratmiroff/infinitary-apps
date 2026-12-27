@@ -136,6 +136,9 @@ export const CLIP_BLEND_MS: Record<string, number> = {
   fold: 250,
   catchstar: 250,
   ribbon: 250,
+  cygnus: 250,
+  murmuration: 250,
+  preen: 250,
   blackhole: 250,
 };
 

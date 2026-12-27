@@ -60,6 +60,7 @@ import { type CircleBase, companionTargets, seatParts, withReviewCues } from "./
 import { type Program, programShare, runningParts } from "./constellation";
 import { wingLift } from "./crewLift";
 import { FIXED_STARS, skyPlaces, twinkleOf } from "./fixedStars";
+import { type FlockFrame, gatherCrewmate } from "./flock";
 import { type ArmSeat, armOf, FleetLook } from "./largeFleet";
 import { lightCrewmate, meteorCrewLights } from "./meteors";
 import {
@@ -1021,6 +1022,7 @@ export class CrewOrbit {
     warp: WarpFrame | null = null,
     supernova: SupernovaFrame | null = null,
     meteors: MeteorFrame | null = null,
+    flock: FlockFrame | null = null,
   ): OrbitFrame {
     this.frameFallback.clear();
     const originalSeats = new Map(this.roster().map((c) => [c.id, c.planeSlot]));
@@ -1036,6 +1038,7 @@ export class CrewOrbit {
         warp,
         settled || this.projection ? null : supernova,
         settled || this.projection ? null : meteors,
+        settled || this.projection ? null : flock,
       );
       if (this.seatsChanged) {
         const resolved = this.offMain;
@@ -1061,6 +1064,7 @@ export class CrewOrbit {
     warp: WarpFrame | null,
     supernova: SupernovaFrame | null,
     meteors: MeteorFrame | null,
+    flock: FlockFrame | null,
   ): OrbitFrame {
     const dt = Math.min(Math.max(0, now - this.last) / 1000, 0.05);
     this.last = now;
@@ -1378,12 +1382,13 @@ export class CrewOrbit {
     if (ended.length > 0) this.bump();
     // The warp's riders: every orbiting crewmate not circling a program's mark.
     // The supernova lights and kicks the same riders, and meteors light them.
-    if (w || supernova || meteors) {
+    if (w || supernova || meteors || flock) {
       const riders = crewFrames.filter(
         (f) => f.phase === "orbiting" && !seats.has(f.id) && (f.star ?? 0) < 0.5,
       );
       const lights = meteors ? meteorCrewLights(meteors) : [];
       for (const [i, f] of riders.entries()) {
+        if (flock) gatherCrewmate(f, i, riders.length, flock);
         if (w) warpCrewmate(f, i, riders.length, w);
         if (supernova) kickCrewmate(f, supernova);
         if (meteors) lightCrewmate(f, meteors, lights);

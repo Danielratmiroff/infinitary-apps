@@ -1,23 +1,20 @@
 import { clamp01, easeInOut } from "./face";
 
-// The preserved crystal animation: the character lifts the
-// listening form's two hexagon rings - the app icon's geometry - into a
-// standing hexagonal bipyramid. The outer ring becomes the equator, the inner
-// ring a twisted ring inside it, two of the retired square's vertices become
-// the apexes and the other two sink away. While the crystal waits, a band of
-// cool light climbs every edge from the lower apex to the upper; on the
-// answer one band comes back down while the form unfolds.
+// The crystal parameter: the first mate asks a stronger model. On desktop the
+// bird draws it as an egg (./glasswingMoments), which reads this module's
+// climbing band and the length of its answer. The hidden rig still takes the
+// crystal's pose below: the two hexagon rings stood up as a hexagonal
+// bipyramid, the outer ring its equator, two vertices of the retired square
+// its apexes and the other two sunk away.
 //
 // Crystal is a PARAMETER over the working state, like busy - never a state
 // (the machine carries it and never acts on it). firstmatePainter.ts owns the
-// easing (`k`), the tesseract projection and the halo; this module owns the
-// crystal's geometry, its edges and its light, and hands the host the
-// restyle it needs. The light is cool white (accent mixed toward white) and
-// the ember is banked, not mixed: the crystal's wires take the cool family
-// outright and the eyes and cores keep half the heat, so the wires never
-// pass through the gray midpoint of cyan and ember.
+// easing (`k`). The light is cool white (accent mixed toward white) and the
+// ember is banked, not mixed: the wires take the cool family outright and the
+// eyes and cores keep half the heat, so the wires never pass through the gray
+// midpoint of cyan and ember.
 //
-// Everything is DOM-free apart from the CanvasRenderingContext2D it paints.
+// Everything is DOM-free.
 
 /** Projected vertex: screen x, screen y, depth scale, 4D w. */
 export type CrPt = [number, number, number, number];
@@ -186,93 +183,4 @@ export function answerBand(sinceAnswerMs: number): number | null {
 export function bandLight(h: number, band: number): number {
   const d = ((h - band) * 2 * CR.apex) / CR.bandWidth;
   return Math.exp(-d * d);
-}
-
-export type CrEnv = {
-  ctx: CanvasRenderingContext2D;
-  k: number;
-  layout: CrLayout;
-  edges: readonly [number, number][];
-  pts: CrPt[];
-  depth: Float64Array;
-  /** Seconds since the crystal began (the climbing cadence). */
-  ageSec: number;
-  /** Ms since the crystal ended, or +Infinity while none has. */
-  sinceAnswerMs: number;
-  colors: { dim: Rgb; cool: Rgb; coolCore: Rgb; boost: number };
-};
-
-const SEGMENTS = 8;
-
-/**
- * The form's 24 edges under the eyes, with depth-graded alpha, and the band
- * of light travelling them - climbing while the crystal waits, descending
- * once on the answer. Heights come from the crystal pose, not the screen, so
- * the band follows the form's own vertical axis through the tilt.
- */
-export function drawCrystalUnder(env: CrEnv): void {
-  const { ctx, k, pts, depth, colors } = env;
-  if (k <= 0.01) return;
-  const form = easeInOut(clamp01(k));
-  const climbing = climbingBand(env.ageSec);
-  const answer = answerBand(env.sinceAnswerMs);
-  // The height of a screen point along the form's axis: the apexes' screen
-  // positions bound it, whatever the pose is doing.
-  const top = pts[env.layout.apexes[0]] as CrPt;
-  const bottom = pts[env.layout.apexes[1]] as CrPt;
-  const span = bottom[1] - top[1] || 1;
-  ctx.save();
-  ctx.lineCap = "round";
-  for (const [p, q] of env.edges) {
-    const P = pts[p] as CrPt;
-    const Q = pts[q] as CrPt;
-    const dn = ((depth[p] ?? 0.5) + (depth[q] ?? 0.5)) / 2;
-    // The form's own edges sit a step below the light so the band reads.
-    const alpha = (0.24 + 0.56 * dn) * form * colors.boost;
-    const t = 0.2 + 0.6 * dn;
-    ctx.strokeStyle = rgbaOf(mixRgb(colors.dim, colors.cool, t), Math.min(1, alpha));
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(P[0], P[1]);
-    ctx.lineTo(Q[0], Q[1]);
-    ctx.stroke();
-    // The band: short segments lit by their height along the axis, a soft
-    // wide stroke under a bright core.
-    for (let s = 0; s < SEGMENTS; s++) {
-      const u0 = s / SEGMENTS;
-      const u1 = (s + 1) / SEGMENTS;
-      const my = P[1] + (Q[1] - P[1]) * ((u0 + u1) / 2);
-      const h = clamp01((bottom[1] - my) / span);
-      // The answer's band replaces the climbing one: the question went up,
-      // the answer comes down.
-      const light = answer === null ? bandLight(h, climbing) : bandLight(h, answer);
-      const a = light * CR.bandGain * form * (0.55 + 0.45 * dn);
-      if (a < 0.02) continue;
-      const x0 = P[0] + (Q[0] - P[0]) * u0;
-      const y0 = P[1] + (Q[1] - P[1]) * u0;
-      const x1 = P[0] + (Q[0] - P[0]) * u1;
-      const y1 = P[1] + (Q[1] - P[1]) * u1;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = rgbaOf(colors.cool, Math.min(1, a * 0.35));
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.stroke();
-      ctx.lineWidth = 1.3;
-      ctx.strokeStyle = rgbaOf(colors.coolCore, Math.min(1, a));
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-}
-
-function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
-  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-}
-
-function rgbaOf(col: Rgb, alpha: number): string {
-  return `rgba(${Math.round(col[0])},${Math.round(col[1])},${Math.round(col[2])},${alpha})`;
 }

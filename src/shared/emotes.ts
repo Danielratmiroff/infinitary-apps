@@ -61,6 +61,9 @@ export type FidgetVariant =
   | "fold"
   | "catchstar"
   | "ribbon"
+  | "cygnus"
+  | "murmuration"
+  | "preen"
   | "blackhole";
 
 /**

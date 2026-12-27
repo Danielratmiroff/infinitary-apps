@@ -47,6 +47,7 @@ import {
   drawStarJoin,
   type Rgb,
 } from "./crewmate";
+import { crewFlock } from "./flock";
 import { type FocusLightInput, type FocusLightState, lightFrame, restedLight } from "./focusLight";
 import {
   type Box,
@@ -1064,10 +1065,11 @@ export function CrewOrbit({
       const light = lightRef.current;
       light.duration ??= motionToken(document.documentElement, "--dur-med");
       const warp = reducedMotion ? null : crewWarp.frame(now);
+      const flock = reducedMotion ? null : crewFlock.current;
       const supernova = reducedMotion ? null : crewSupernova.frame(now);
       const meteors = reducedMotion ? null : crewMeteors.frame(now);
       const frame = lightFrame(
-        model.update(now, reducedMotion, crewRush.level(now), warp, supernova, meteors),
+        model.update(now, reducedMotion, crewRush.level(now), warp, supernova, meteors, flock),
         focusRef.current,
         light.state,
         light.at === 0 ? 0 : real - light.at,
@@ -1141,7 +1143,7 @@ export function CrewOrbit({
       // A scene that mounts mid-warp still takes a first reach to open at.
       const wrapNow = wrapRef.current;
       if (wrapNow) {
-        if (!warp || !wrapNow.hasAttribute("data-crew-reach-glides")) {
+        if ((!warp && !flock) || !wrapNow.hasAttribute("data-crew-reach-glides")) {
           const reach = sceneReach(frame);
           writeStyle(wrapNow, "--crew-reach-left", `${reach.left}px`);
           writeStyle(wrapNow, "--crew-reach-right", `${reach.right}px`);
@@ -1275,7 +1277,12 @@ export function CrewOrbit({
           delete element.dataset.crewComputer;
         const hidden = cm.unfold <= 0.01;
         if (element.hidden !== hidden) element.hidden = hidden;
-        const opacity = String(cm.alpha * cm.unfold);
+        // The wing is too small for every name. Keep the inspected rider readable
+        // and keyboard reachable without putting invisible buttons over the bird.
+        const nameLight = inspected === cm.id ? 1 : Math.max(0, 1 - 4 * (cm.flock ?? 0));
+        const events = interactiveRef.current && nameLight > 0 ? "auto" : "none";
+        if (element.style.pointerEvents !== events) element.style.pointerEvents = events;
+        const opacity = String(cm.alpha * cm.unfold * nameLight);
         if (element.parentElement?.style.opacity !== opacity)
           element.parentElement?.style.setProperty("opacity", opacity);
       }
@@ -1380,11 +1387,12 @@ export function CrewOrbit({
         ariaRef.current = label;
         nearRef.current?.setAttribute("aria-label", label);
       }
-      // With nobody out, a warp still paints its wormhole: the first mate travels alone.
+      // The blast and the wormhole use this canvas even with nobody out.
       const empty =
         frame.crew.length === 0 &&
         frame.packets.length === 0 &&
         frame.programs.length === 0 &&
+        !supernova &&
         !warp;
       if (empty && !paintedRef.current) return;
       paintedRef.current = !empty;
