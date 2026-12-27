@@ -45,6 +45,11 @@
   cursor: pointer;
   animation: fm-crew-model-name-in var(--dur-med) var(--ease-out);
 }
+/* Let feathers cross behind names without drawing through the letters. */
+[data-crew-supernova] ~ .fm-crew-model-names .fm-crew-model-name {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px var(--bg-0);
+}
 @keyframes fm-crew-model-name-in {
   from {
     opacity: 0;

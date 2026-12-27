@@ -1,15 +1,18 @@
-// Glasswing's three idle tricks, drawn from the captain-approved player of the flock design: the
-// fold into the tesseract, the caught star and the ribbon flight. Each is a pure function of the
-// seconds into the trick, in the art units of ./glasswingData. This module owns their timings,
-// their poses and what they draw beside the bird; ./glasswing paints the bird itself and
-// ./machine draws the tricks from the idle fidget pool.
-//
-// Every pose returns to rest before its trick ends, so the bird is whole again with no handover.
+// Only desktop tricks belong in this table: the phone generator omits them.
+// The original three run in seconds; the others share the emotes' normalized
+// clock in glasswingMoments so interruptions can freeze any of them mid-pose.
 
 import { tesseract } from "./tesseract";
 
 /** The tricks' lengths. Last in the pool stays the black hole's (./machine). */
-export const BIRD_TRICK_MS = { fold: 4800, catchstar: 5400, ribbon: 6200 } as const;
+export const BIRD_TRICK_MS = {
+  fold: 4800,
+  catchstar: 5400,
+  ribbon: 6200,
+  cygnus: 5400,
+  murmuration: 6200,
+  preen: 2300,
+} as const;
 
 export type BirdTrick = keyof typeof BIRD_TRICK_MS;
 
@@ -29,7 +32,7 @@ export const smooth = (a: number, b: number, t: number): number => {
 };
 export const bell = (a: number, b: number, t: number): number =>
   Math.sin(Math.PI * clamp((t - a) / (b - a))) ** 2;
-const span = (a: number, b: number, c: number, d: number, t: number): number =>
+export const span = (a: number, b: number, c: number, d: number, t: number): number =>
   smooth(a, b, t) * (1 - smooth(c, d, t));
 
 /** What a trick adds to the bird's pose. All zero (and scale 1) is no trick. */
@@ -79,6 +82,7 @@ export function trickPose(play: TrickPlay | null, wing: number): TrickPose {
       wing: k * (1.02 * bounce + 0.42 * star),
     };
   }
+  if (play.variant !== "ribbon") return NO_TRICK;
   // Eased into and out of the loops, so the bird neither jumps off the perch nor stops dead.
   const p = clamp((t - 0.36) / 4.43);
   const u = p < 0.12 ? (p * p) / 0.24 : p > 0.88 ? 0.88 - (1 - p) ** 2 / 0.24 : p - 0.06;
@@ -95,7 +99,7 @@ export function trickPose(play: TrickPlay | null, wing: number): TrickPose {
   };
 }
 
-const rgb = (c: readonly number[], a = 1): string =>
+export const rgb = (c: readonly number[], a = 1): string =>
   `rgba(${Math.round(c[0] as number)},${Math.round(c[1] as number)},${Math.round(c[2] as number)},${clamp(a)})`;
 
 export function dot(d: Path2D, x: number, y: number, r: number): void {

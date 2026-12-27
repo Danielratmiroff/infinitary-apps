@@ -668,6 +668,13 @@ The near crew canvas publishes the warp it draws as `data-crew-warp`, compare-be
 
 `crew/warp.test.ts` covers each warp's ride: the home crew move, the riders end on their own seats, a remote cluster keeps its pace, and a cut warp lets go; on the phone, `PhoneWarpTests` holds the same promises for its scene.
 
+## The desktop murmuration
+
+The home crew that ride a warp also join Glasswing’s murmuration.
+`Firstmate.tsx` shares the visible pose with `crew/flock.ts` so the riders and the cloud meet on the same outline, including the crescent’s single wingbeat.
+Their labels fade before the riders converge, and their seats keep moving underneath so the riders can fly straight back even when listening interrupts the show.
+Reduced motion leaves the riders in orbit.
+
 ## The supernova
 
 Captain's ask: "one more fidget animation added to the pool for the first mate character that's somewhat like a supernova explosion"; the approved preview reaches through the crew.

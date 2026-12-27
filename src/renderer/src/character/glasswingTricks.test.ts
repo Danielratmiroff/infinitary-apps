@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CrewOrbit } from "./crew/orbit";
 import {
   BIRD_TRICK_MS,
   type BirdTrick,
@@ -10,12 +11,19 @@ import {
   trickPose,
 } from "./glasswingTricks";
 
-// The accepted Glasswing card's three idle tricks. Its lengths and moments are typed from that card.
+// The desktop bird previews specify how long each trick plays and when it lands.
 const at = (variant: BirdTrick, t: number) => trickPose({ variant, t, k: 1 }, 0);
 
 describe("Glasswing tricks", () => {
-  it("runs the fold, the star catch and the ribbon flight for the card's lengths", () => {
-    expect(BIRD_TRICK_MS).toEqual({ fold: 4800, catchstar: 5400, ribbon: 6200 });
+  it("runs each desktop trick for its preview length", () => {
+    expect(BIRD_TRICK_MS).toEqual({
+      fold: 4800,
+      catchstar: 5400,
+      ribbon: 6200,
+      cygnus: 5400,
+      murmuration: 6200,
+      preen: 2300,
+    });
   });
 
   it("holds the whole tesseract of 16 vertices from 1.76 to 3.04 s and is the bird again by 4.8 s", () => {
@@ -60,4 +68,25 @@ describe("Glasswing tricks", () => {
       expect(pose[key], key).toBeCloseTo(0, 6);
     expect(pose.scale).toBe(1);
   });
+});
+
+// The murmuration preview puts the crew on one bird for a single wingbeat.
+it("lifts the wing rider, leaves the rim in place and releases every rider to its own orbit", () => {
+  const orbit = new CrewOrbit(0, undefined, () => 0.5);
+  for (const id of ["layout", "calendar", "search", "notes"]) orbit.spawn(id, "working", 0);
+  for (let t = 0; t <= 4000; t += 16) orbit.update(t);
+  const positions = (p: number, k = 1, settled = false) =>
+    orbit
+      .update(4000, settled, 0, null, null, null, { p, k, size: 300 })
+      .crew.map(({ x, y }) => [x, y]);
+  const seats = positions(0);
+  const down = positions(0.39);
+  const up = positions(0.52);
+  expect(up).toHaveLength(4);
+  expect(up[0]?.[1]).toBeLessThan(down[0]?.[1] as number);
+  expect(up.slice(1)).toEqual(down.slice(1));
+  expect(positions(0.66)).toEqual(down);
+  expect(positions(1)).toEqual(seats);
+  expect(positions(0.52, 0)).toEqual(seats);
+  expect(positions(0.52, 1, true)).toEqual(positions(0, 1, true));
 });

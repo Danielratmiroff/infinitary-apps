@@ -1,36 +1,10 @@
-// Reply emotes: short one-shot reactions the Firstmate performs for the
-// trivial replies that carry no card - the steer it passed on, the work it
-// sent out, the setting it changed, the note it kept, the thanks it
-// received. Each is the character acknowledging the captain in its own body
-// language, built from the same parts as the shipped emotes: a pose baked
-// into the projected points (so the glow mask and the crisp pass stay
-// consistent), a look and lid for the eyes, and line-art garnish in the
-// glow color. No new color, no new primitive kind. Captain's board verdict
-// (2026-09-22, fm-homes/mini-default/data/fm3000-emote-prototypes-s1/
-// report.md): these five ship; the machine plays one asked for during the
-// Firstmate's own turn as that turn ends (./machine).
-//
-// - nod    "Got it."        two nods (a real 3D pitch plus a dip), eyes
-//                            squeezed into happy arcs.
-// - salute "On it."         revs up: a wind-up squash with narrowed,
-//                            determined eyes, then a snapped quarter turn
-//                            (the tesseract maps onto itself) with two
-//                            motion arcs, landing tall and wide-eyed.
-// - tick   "All set."       a light leaves the inner cell and draws a
-//                            check beside the structure; the eyes watch it,
-//                            then smile.
-// - tuck   "Noted."         a loose dot appears above, the eyes find it,
-//                            it swoops into the inner cell; a ring closes
-//                            in behind it (the notice ring, reversed) and
-//                            the eyes give one slow, content blink.
-// - aww    "Any time."      bashful: happy eyes glancing down and away,
-//                            a shy shrink and sway, line-art blush marks.
-//
-// DOM-free and time-injected apart from the canvas it paints, like
-// ./blackhole and ./notice.
+// The reply clips share timing with the original rig. The spring still steers
+// the bird's tilt; the garnish uses the dotted bird's own frame so the pen
+// leaves its raised tip and the tucked light lands inside its moving wing.
 
 import { isReplyEmote, REPLY_EMOTES, type ReplyEmote } from "@shared/emotes";
 import { band, clamp01, easeInOut, easeOut, pulse, TAU } from "./face";
+import { rgb as rgba } from "./glasswingTricks";
 
 export { isReplyEmote, REPLY_EMOTES, type ReplyEmote };
 
@@ -110,7 +84,8 @@ export function saluteWind(et: number): number {
 }
 
 // ---- the tick's path, in units of R from the character's center ----
-// The check sits low and to the right of the structure, clear of its wires.
+// The phone scene reads the original gaze tracks. Move only the desktop
+// pen and light into the bird's frame, not the points its eyes would follow.
 const TICK_ANCHOR = { x: 1.12, y: 0.74 };
 const TICK_SIZE = 0.44;
 const TICK_POINTS: ReadonlyArray<{ x: number; y: number }> = [
@@ -118,7 +93,6 @@ const TICK_POINTS: ReadonlyArray<{ x: number; y: number }> = [
   { x: -0.14, y: 0.36 },
   { x: 0.6, y: -0.52 },
 ];
-/** Where the pen leaves from: the inner cell, between the eyes. */
 const TICK_ORIGIN = { x: 0, y: -0.1 };
 const TICK_DRAW = { from: 0.17, to: 0.43 };
 
@@ -153,7 +127,7 @@ function alongTick(d: number): { x: number; y: number } {
 }
 
 /** The pen: out of the inner cell to the check's start, then along it. */
-function tickPen(et: number): { x: number; y: number } | null {
+function tickPen(et: number, origin = TICK_ORIGIN): { x: number; y: number } | null {
   if (et < 0.06 || et > TICK_DRAW.to + 0.04) return null;
   if (et < TICK_DRAW.from) {
     const k = easeInOut(clamp01((et - 0.06) / (TICK_DRAW.from - 0.06)));
@@ -161,8 +135,8 @@ function tickPen(et: number): { x: number; y: number } | null {
     // A slight downward arc on the way out, so it reads as thrown, not slid.
     const sag = Math.sin(k * Math.PI) * 0.12;
     return {
-      x: TICK_ORIGIN.x + (a.x - TICK_ORIGIN.x) * k,
-      y: TICK_ORIGIN.y + (a.y - TICK_ORIGIN.y) * k + sag,
+      x: origin.x + (a.x - origin.x) * k,
+      y: origin.y + (a.y - origin.y) * k + sag,
     };
   }
   return alongTick(tickDrawn(et));
@@ -306,33 +280,15 @@ export function replyFrame(emote: ReplyEmote, et: number): ReplyFrame {
   }
 }
 
-export type ReplyGarnishEnv = {
-  ctx: CanvasRenderingContext2D;
-  emote: ReplyEmote;
-  et: number;
-  c: number;
-  R: number;
-  size: number;
-  /** The glow color the garnishes share with the rest of the character. */
-  col: [number, number, number];
-  /** Where the eyes were drawn this frame, and their radius. */
-  eyes: ReadonlyArray<{ x: number; y: number }>;
-  eyeR: number;
-  /** Maps a point through this frame's pose, like the wires. */
-  pose: (x: number, y: number) => [number, number];
-};
-
-const rgba = (c: [number, number, number], a: number): string =>
-  `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${Math.max(0, Math.min(1, a))})`;
-
-/**
- * Line-art garnish over the finished frame - the check, the tucked dot and
- * its closing ring, the blush marks - painted after the eyes like every
- * other garnish, in the shared glow color.
- */
-export function drawReplyGarnish(env: ReplyGarnishEnv): void {
-  const { ctx, emote, et, c, R, size, col } = env;
-  const px = size / 280;
+export function drawReplyGarnish(
+  ctx: CanvasRenderingContext2D,
+  emote: ReplyEmote,
+  et: number,
+  col: readonly number[],
+): void {
+  // The tip is 229 art units left of the centre, about 78 px on the home stage.
+  const R = 229;
+  const px = 3;
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -341,7 +297,6 @@ export function drawReplyGarnish(env: ReplyGarnishEnv): void {
     const k = pulse(et, 0.18, 0.34);
     if (k > 0.01) {
       const sweep = saluteSnap(et);
-      const [cx, cy] = env.pose(c, c);
       ctx.lineWidth = 1.4 * px;
       for (const base of [-2.2, 0.94]) {
         const a1 = base + sweep * 0.9;
@@ -352,18 +307,20 @@ export function drawReplyGarnish(env: ReplyGarnishEnv): void {
           const to = a1 - (len * j) / 3;
           ctx.strokeStyle = rgba(col, 0.8 * k * (1 - j * 0.3));
           ctx.beginPath();
-          ctx.arc(cx, cy, R * 1.22, from, to);
+          ctx.arc(0, 0, R * 1.06, from, to);
           ctx.stroke();
         }
       }
     }
   } else if (emote === "tick") {
+    const offset = { x: -1.02 - TICK_ANCHOR.x, y: 0.56 - TICK_ANCHOR.y };
+    ctx.translate(offset.x * R, offset.y * R);
     const drawn = tickDrawn(et);
     const fade = 1 - clamp01((et - 0.64) / 0.22);
     const flash = pulse(et, 0.41, 0.2);
     if (drawn > 0 && fade > 0) {
       const { a, b, c: end, l1, total } = TICK_SEGMENTS;
-      const toXY = (p: { x: number; y: number }): [number, number] => [c + p.x * R, c + p.y * R];
+      const toXY = (p: { x: number; y: number }): [number, number] => [p.x * R, p.y * R];
       const head = alongTick(drawn);
       const path = (): void => {
         ctx.beginPath();
@@ -400,10 +357,9 @@ export function drawReplyGarnish(env: ReplyGarnishEnv): void {
         }
       }
     }
-    const pen = tickPen(et);
+    const pen = tickPen(et, { x: -1 - offset.x, y: -111 / R - offset.y });
     if (pen) {
-      // The pen is a loose dot, like the orbit fidget's, with a short trail.
-      const [x, y] = [c + pen.x * R, c + pen.y * R];
+      const [x, y] = [pen.x * R, pen.y * R];
       const out = clamp01((et - 0.06) / 0.04);
       ctx.fillStyle = rgba(col, 0.95 * out);
       ctx.beginPath();
@@ -411,22 +367,21 @@ export function drawReplyGarnish(env: ReplyGarnishEnv): void {
       ctx.fill();
     }
   } else if (emote === "tuck") {
+    ctx.translate(46 - TUCK_HOME.x * R, 55 - TUCK_HOME.y * R);
     const dot = tuckDot(et);
     if (dot) {
-      const [x, y] = env.pose(c + dot.x * R, c + dot.y * R);
+      const [x, y] = [dot.x * R, dot.y * R];
       if (et >= TUCK_SWOOP.from) {
         for (let g = 1; g <= 2; g++) {
           const back = tuckDot(Math.max(TUCK_SWOOP.from, et - g * 0.025));
           if (!back) continue;
-          const [bx, by] = env.pose(c + back.x * R, c + back.y * R);
+          const [bx, by] = [back.x * R, back.y * R];
           ctx.fillStyle = rgba(col, 0.5 - g * 0.18);
           ctx.beginPath();
           ctx.arc(bx, by, (2.4 - g * 0.5) * back.r * px, 0, TAU);
           ctx.fill();
         }
       }
-      // The kept thing is a small light, so it carries a soft halo like the
-      // eyes do; the core is a dot like every loose dot.
       const hr = 9 * dot.r * px;
       const halo = ctx.createRadialGradient(x, y, 0, x, y, hr);
       halo.addColorStop(0, rgba(col, 0.45 * dot.alpha));
@@ -443,31 +398,24 @@ export function drawReplyGarnish(env: ReplyGarnishEnv): void {
     const ring = tuckRing(et);
     if (ring) {
       // The notice ring, reversed: it closes in on what was just kept.
-      const [x, y] = env.pose(c + TUCK_HOME.x * R, c + TUCK_HOME.y * R);
+      const [x, y] = [TUCK_HOME.x * R, TUCK_HOME.y * R];
       ctx.strokeStyle = rgba(col, 0.55 * ring.strength);
       ctx.lineWidth = 1.4 * px;
       ctx.beginPath();
-      ctx.arc(x, y, Math.max(1, R * (1.15 - 0.95 * ring.spread)), 0, TAU);
+      ctx.arc(x, y, Math.max(1, R * (0.32 - 0.29 * ring.spread)), 0, TAU);
       ctx.stroke();
     }
   } else if (emote === "aww") {
     const k = band(et, 0.12, 0.1, 0.78, 0.14);
     if (k > 0.01) {
-      // Blush, in line-art: three short slanted strokes under each eye.
       ctx.strokeStyle = rgba(col, 0.75 * k);
       ctx.lineWidth = 1.3 * px;
-      const r = env.eyeR * 1.2;
-      for (const e of env.eyes) {
-        const side = e.x < c ? -1 : 1;
-        const bx = e.x + side * r * 0.9;
-        const by = e.y + r * 2.1;
-        for (let i = -1; i <= 1; i++) {
-          const x0 = bx + i * r * 0.85;
-          ctx.beginPath();
-          ctx.moveTo(x0 - r * 0.28, by + r * 0.42);
-          ctx.lineTo(x0 + r * 0.28, by - r * 0.42);
-          ctx.stroke();
-        }
+      for (let i = -1; i <= 1; i++) {
+        const x = -46 + i * 14;
+        ctx.beginPath();
+        ctx.moveTo(x - 5, -17);
+        ctx.lineTo(x + 5, -33);
+        ctx.stroke();
       }
     }
   }

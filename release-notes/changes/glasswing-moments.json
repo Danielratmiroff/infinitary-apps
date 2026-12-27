@@ -1,0 +1,19 @@
+{
+  "entries": [
+    {
+      "id": "glasswing-moments",
+      "kind": "improvement",
+      "area": "firstmate",
+      "title": "The first mate answers with a wing salute or a nod",
+      "body": "On your computer, the bird now draws a check mark when a change is all set. While idle it can preen, turn into the Swan constellation, gather the crew into one giant bird or burst into feathers.",
+      "picture": {
+        "dark": "glasswing-moments-dark.webp",
+        "light": "glasswing-moments-light.webp",
+        "alt": "The dotted bird draws a glowing check mark below its raised tip."
+      },
+      "noDocsSite": "The docs site does not describe the first mate’s appearance or animations.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}

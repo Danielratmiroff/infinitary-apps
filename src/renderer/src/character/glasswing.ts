@@ -14,6 +14,18 @@ import {
   WISP_STARTS,
 } from "./glasswingData";
 import {
+  type BirdCues,
+  type BirdPlay,
+  FLOCK_SCALE,
+  flockWing,
+  momentPose,
+  paintEgg,
+  paintMoment,
+  paintSwan,
+  SWAN,
+} from "./glasswingMoments";
+import {
+  BIRD_TRICK_MS,
   bell,
   type CubePoint,
   dot,
@@ -21,10 +33,12 @@ import {
   foldCube,
   glint,
   haze,
+  isBirdTrick,
   type Pt,
   paintFallingStar,
   paintFoldCube,
   paintRibbon,
+  rgb,
   ribbonBird,
   smooth,
   type TrickPlay,
@@ -248,7 +262,10 @@ export type BirdPose = {
   work: number;
   /** The token flicker's strength, 0..1+: the mesh threads and beads waver white-hot on their own phases. */
   flick: number;
-  /** The idle trick being played (./glasswingTricks), and its share of the pose above. */
+  /** The held clock and its share of the pose above, including the fade into listening. */
+  moment: BirdPlay | null;
+  motion: ReturnType<typeof momentPose>;
+  cues?: BirdCues;
   play: TrickPlay | null;
   trick: TrickPose;
 };
@@ -269,12 +286,14 @@ export function birdPose(i: {
   gaze: { x: number; y: number };
   clock: number;
   flick?: number;
-  trick?: TrickPlay | null;
+  moment?: BirdPlay | null;
+  cues?: BirdCues;
 }): BirdPose {
   const { listen: L, hello, clock: t } = i;
   // Work motion ends by the listening deadline: whatever of the working posture is left fades
   // with the 350 ms settle, so the clock-driven lift and travelling lights never ride into listening.
-  const W = i.work * (1 - L);
+  const puff = clamp(i.cues?.cinch ?? 0);
+  const W = i.work * (1 - L) * (1 - puff) * (1 - (i.cues?.egg ?? 0));
   const breath = Math.sin((i.time * Math.PI * 2) / 4.8);
   const rest = 1 - L;
   let wing = breath * 0.11;
@@ -294,14 +313,26 @@ export function birdPose(i: {
     wing += jump * 1.26 - 0.26 * bow;
     sy -= 0.07 * bow;
   }
-  const play = i.trick ?? null;
+  const moment = i.moment ?? null;
+  const motion = momentPose(moment, i.cues);
+  const play =
+    moment && isBirdTrick(moment.variant)
+      ? {
+          variant: moment.variant,
+          t: (moment.p * BIRD_TRICK_MS[moment.variant]) / 1000,
+          k: moment.k,
+        }
+      : null;
   const trick = trickPose(play, wing);
   return {
     time: i.time,
-    wing: wing + trick.wing,
-    ty: ty + trick.ty,
-    theta: theta + trick.theta,
-    sy,
+    motion,
+    moment,
+    cues: i.cues,
+    wing: wing + trick.wing + motion.wing,
+    ty: ty + trick.ty + motion.y,
+    theta: theta + trick.theta + motion.theta,
+    sy: sy * motion.stretch,
     lit: i.lit,
     work: W,
     flick: i.flick ?? 0,
@@ -319,8 +350,6 @@ export type BirdColors = {
   accent: readonly number[];
 };
 
-const rgb = (c: readonly number[], a = 1): string =>
-  `rgba(${Math.round(c[0] as number)},${Math.round(c[1] as number)},${Math.round(c[2] as number)},${clamp(a)})`;
 const mixRgb = (a: readonly number[], b: readonly number[], t: number): number[] =>
   [0, 1, 2].map((i) => mixN(a[i] as number, b[i] as number, t));
 
@@ -342,12 +371,54 @@ function paintBird(
   cube: readonly CubePoint[] | null,
 ): void {
   const sw = pose.wing;
-  const { fold } = pose.trick;
+  const { cygnus, ruffle, preen, salute, gape } = pose.motion;
+  const puff = clamp(pose.cues?.cinch ?? 0);
+  const fold = Math.max(pose.trick.fold, cygnus);
   // The mesh and outline give way first; the beads stay until they have reached the vertices.
   const dissolve = 1 - smooth(0.02, 0.84, fold);
   const t = pose.time;
   const compact = z < 0.46;
-  const ring: Pt[][] = [SHELL, sw ? HOLE.map(([x, y]) => wingPoint(x, y, sw)) : HOLE];
+  // The clipped mesh, its edge fans and every bead must follow the same deformation.
+  const turn = -2.55 * preen;
+  const cos = Math.cos(turn);
+  const sin = Math.sin(turn);
+  const rim = (x: number, y: number, j: number): Pt => {
+    if (puff > 0) {
+      const a = (j / SHELL.length) * Math.PI * 2 - 2.64;
+      const radius = 73 + 3 * Math.sin(16 * a + t * 3) + 2 * Math.sin(25 * a);
+      x = mixN(x, 512 + radius * Math.cos(a), puff);
+      y = mixN(y, 233 + radius * Math.sin(a), puff);
+    }
+    if (preen > 0 && x < 424) {
+      // Pivot the point towards the crescent; keep its base joined to the breast.
+      const u = smooth(0, 26, 424 - x);
+      const dx = (x - 420) * (1 - 0.32 * preen);
+      const dy = (y - 206) * (1 - 0.32 * preen);
+      x = mixN(x, 420 + cos * dx - sin * dy, u);
+      y = mixN(y, 206 + sin * dx + cos * dy, u);
+    }
+    if (ruffle > 0) {
+      x += ruffle * 8 * Math.sin(j * 0.16 + t * 9);
+      y += ruffle * 7 * Math.cos(j * 0.12 + t * 7);
+    }
+    return [x, y];
+  };
+  const crescent = (x: number, y: number): Pt => {
+    const [a, b] = wingPoint(x, y, sw);
+    if (puff > 0)
+      return [mixN(a, 512 + (a - 558) * 0.46, puff), mixN(b, 253 + (b - 288) * 0.46, puff)];
+    if (salute > 0)
+      return [
+        mixN(a, 504 + (x - 558) * 0.55 + (y - 288) * 0.47, salute),
+        mixN(b, 174 + (x - 558) * 0.58 - (y - 288) * 0.47, salute),
+      ];
+    return [a + (a - 558) * 0.21 * gape, b];
+  };
+  const changed = puff > 0 || ruffle > 0 || preen > 0;
+  const ring: Pt[][] = [
+    changed ? SHELL.map(([x, y], j) => rim(x, y, j)) : SHELL,
+    sw || puff || salute || gape ? HOLE.map(([x, y]) => crescent(x, y)) : HOLE,
+  ];
   const l = STARS.map(
     ([x, y], i): Pt => [
       x + (Math.sin(t * 0.84 + i * 3) - Math.sin(i * 3)) * 2.5,
@@ -422,7 +493,8 @@ function paintBird(
       const bead = group[i] as Bead;
       let x = bead[0];
       let y = bead[1];
-      if (n && sw) [x, y] = wingPoint(x, y, sw);
+      if (n) [x, y] = crescent(x, y);
+      else if (changed) [x, y] = rim(x, y, bead[4]);
       const b = bead[4] * 0.895 + i;
       x += (Math.sin(b + t * 1.5) - Math.sin(b)) * 0.61;
       y += (Math.cos(b + t * 2) - Math.cos(b)) * 0.69;
@@ -454,7 +526,7 @@ function paintBird(
     ctx.fill(d);
   });
 
-  if (pose.work > 0.01) {
+  if (pose.work > 0.01 && fold < 0.01) {
     for (let i = 0; i < 7; i++) {
       const j = Math.floor(((((i / 7 + clock * 0.18) % 1) + 1) % 1) * SHELL.length);
       const [x, y] = SHELL[j] as Pt;
@@ -509,7 +581,7 @@ function paintWake(
 }
 
 /** The art's frame for a canvas of `size` px: pixels per art unit. */
-function birdScale(size: number): number {
+export function birdScale(size: number): number {
   return (size / GLASSWING.stageUnits) * GLASSWING_UNIT;
 }
 
@@ -536,32 +608,83 @@ export function paintGlasswing(
   ctx.translate(cx, cy);
   ctx.scale(z, z);
   ctx.translate(-GLASSWING.center[0], -GLASSWING.center[1]);
-  const { fold, travel, phase, star, scale } = pose.trick;
+  const { travel, phase, star } = pose.trick;
+  const { cygnus, hide, flock, flight } = pose.motion;
+  const fold = Math.max(pose.trick.fold, cygnus);
+  const scale = pose.trick.scale * pose.motion.scale;
+  const puff = clamp(pose.cues?.cinch ?? 0);
+  const egg = pose.cues?.egg ?? 0;
+  const accent = mixRgb(colors.accent, colors.warm, clamp(heat));
   const play = pose.play;
-  paintWake(ctx, pose.time, ink, z, GLASSWING.center[0] - cx / z, (1 - fold) * (1 - travel));
+  paintWake(
+    ctx,
+    pose.time,
+    ink,
+    z,
+    GLASSWING.center[0] - cx / z,
+    (1 - fold) * (1 - travel) * (1 - flight) * (1 - puff) * (1 - egg) * (1 - hide) * (1 - flock),
+  );
+  if (egg > 0.001 && pose.cues) {
+    ctx.globalAlpha = alpha * egg;
+    paintEgg(ctx, pose.cues, ink, colors.accent);
+  }
+  ctx.globalAlpha = alpha * (1 - egg) * (1 - hide);
+  if (flock > 0 && pose.moment) paintFlock(ctx, pose.moment.p, flock, ink, accent);
   let at: Pt = GLASSWING.center;
   if (play?.variant === "ribbon") {
     paintRibbon(ctx, play, phase, ink, colors.light, z);
     at = ribbonBird(travel, phase);
   }
-  // The held tesseract stands square: the bird's drift and tilt leave it as it gathers.
-  const still = 1 - fold;
-  ctx.translate(at[0], at[1] + pose.ty * still);
+  // Hold the figure steady where its moving lights and riders meet it.
+  const still = (1 - fold) * (1 - flock) * (1 - puff);
+  ctx.translate(at[0] + pose.motion.x, at[1] + pose.ty * still);
   ctx.rotate(pose.theta * still);
-  ctx.scale(scale, scale * mixN(pose.sy, 1, fold));
+  ctx.scale(scale, scale * mixN(1, pose.sy, still));
   ctx.translate(-GLASSWING.center[0], -GLASSWING.center[1]);
   const cube = play?.variant === "fold" && fold > 0 ? foldCube(play.t) : null;
   if (fold < 0.999) {
     // Heat can stay on while listening, without replacing the independent breath.
     const glow = 0.1 * pose.work + 0.08 * pose.lit + 0.05 * heat;
     haze(ctx, 546, 211, 247, colors.light ? colors.warm : ink, glow * still);
-    paintBird(ctx, pose, ink, z * scale, clock, cube);
+    paintBird(ctx, pose, ink, z * scale, clock, cygnus > 0 ? SWAN : cube);
   }
   if (cube && play) {
-    const cubeInk = mixRgb(colors.accent, colors.warm, clamp(heat));
     const eyes = colors.light ? [24, 57, 83] : [255, 248, 235];
-    paintFoldCube(ctx, cube, fold, cubeInk, eyes, z);
+    paintFoldCube(ctx, cube, fold, accent, eyes, z);
   }
+  if (cygnus > 0) paintSwan(ctx, cygnus, accent, colors.light);
+  if (pose.moment || pose.cues) paintMoment(ctx, pose.moment, pose.cues, ink, accent);
   if (play?.variant === "catchstar") paintFallingStar(ctx, play, star, colors.light);
   ctx.restore();
+}
+
+/** The cloud and the crew share a perch on the measured outline or its moving crescent. */
+export function flockPoint(u: number, wing: boolean, p: number): Pt {
+  const border = wing ? HOLE : SHELL;
+  const point = border[Math.floor(u * border.length)] as Pt;
+  const [x, y] = wing ? wingPoint(...point, flockWing(p)) : point;
+  return [(x - 512) * FLOCK_SCALE, (y - 233) * FLOCK_SCALE];
+}
+
+function paintFlock(
+  ctx: CanvasRenderingContext2D,
+  p: number,
+  k: number,
+  ink: readonly number[],
+  accent: readonly number[],
+) {
+  const motes = [new Path2D(), new Path2D()];
+  for (let i = 0; i < 320; i++) {
+    const [x, y] = flockPoint((i * 0.618034) % 1, i % 4 === 0, p);
+    const q = smooth(0.06, 0.94, k + ((i % 7) - 3) * 0.055);
+    const a = 2.4 * i + 3 * q;
+    const r = (1 - q) * (330 + 72 * Math.cos(8 * i));
+    const dx = Math.cos(a) * r + 8 * Math.sin(i * 42 + p * 14);
+    const dy = Math.sin(a) * r + 9 * Math.sin(i * 13 + p * 16);
+    dot(motes[i % 3 === 0 ? 1 : 0] as Path2D, 512 + x * q + dx, 233 + y * q + dy, 1.8 + (i % 4));
+  }
+  motes.forEach((path, i) => {
+    ctx.fillStyle = rgb(i ? accent : ink, k * 0.82);
+    ctx.fill(path);
+  });
 }
