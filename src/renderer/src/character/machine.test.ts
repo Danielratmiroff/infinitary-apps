@@ -427,6 +427,44 @@ describe("FirstmateMachine last-card fidget (the captain's ask: close the last c
   });
 });
 
+describe("FirstmateMachine at rest under reduced motion", () => {
+  const off = { listening: false, busy: false };
+  const turn = { listening: false, busy: true };
+
+  it("ends a playing emote at once, in the turn when one runs", () => {
+    const idle = machine();
+    idle.requestEmote("greet", 0);
+    idle.rest(10);
+    expect(idle.update(10).state).toBe("idle");
+
+    const working = machine();
+    working.setInputs(turn, 0);
+    working.requestEmote("celebrate", 0);
+    working.rest(10);
+    expect(working.update(10).state).toBe("working");
+  });
+
+  it("drops a held reply, a held stage-cleared fidget and a submit's grace", () => {
+    const m = machine();
+    m.setInputs(turn, 0);
+    m.requestEmote("tick", 10);
+    m.requestEmote("celebrate", 20);
+    m.stageCleared(30);
+    m.noteSubmit(40);
+    m.rest(50);
+    m.setInputs(off, 50);
+    expect(m.update(50).state).toBe("idle");
+    expect(m.nextChangeAt()).toBeNull();
+  });
+
+  it("starts no idle fidget however long the last frame was ago", () => {
+    const m = machine(() => 0);
+    m.setInputs(off, 0);
+    m.rest(60_000);
+    expect(m.update(60_000).state).toBe("idle");
+  });
+});
+
 describe("FirstmateMachine review aids", () => {
   it("fires a named fidget variant on request and remembers it as the last pick", () => {
     const m = machine(() => 0);

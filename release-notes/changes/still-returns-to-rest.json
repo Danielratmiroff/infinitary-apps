@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "still-returns-to-rest",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "With reduced motion on, the first mate no longer stays stuck on a reaction",
+      "body": "After a reply, or right after the app opened, the still first mate kept the name of a reaction that was already over, and screen readers read that name out. It now stands at rest and holds that one picture while you type and while it works. The words above the message box still say when it is working.",
+      "noPicture": "The bird left after a reply looked almost the same as at rest; what was wrong was the state name screen readers read out.",
+      "provenance": { "origin": "change" }
+    }
+  ],
+  "exclusions": []
+}
