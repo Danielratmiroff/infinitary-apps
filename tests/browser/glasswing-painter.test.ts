@@ -407,6 +407,7 @@ function playThrough(play: Play, until: number, listenFrames: number) {
   if (!ctx) throw new Error("No 2D canvas");
   return {
     sim,
+    canvas,
     held,
     least,
     reach,
@@ -449,6 +450,21 @@ test("listening has an interrupted Flight show back to the resting bird by its 3
     expect(cut.sim.bird.trick, variant).toBeNull();
     expect(differing(cut.drawn, rested.drawn), variant).toBeLessThan(40);
   }
+});
+
+// The careful review's case for the approved shows: a card covers the stage during one and is put away, and no sky is
+// left over. Nothing draws under a card, so the first frame back carries the whole time covered.
+test("a Flight show that ended while nothing was drawn does not come back, and one cut short on screen fades", () => {
+  const backAfter = (gapMs: number) => {
+    const { sim, canvas } = playThrough({ state: "fidget", variant: "saturn" }, 0.5, 0);
+    const t = sim.last + gapMs;
+    drawFrame(sim, canvas, t, t, snap("idle"), 0, 0, resolvePointerSetup(false));
+    return sim.bird.trick;
+  };
+  expect(backAfter(4000)).toBeNull();
+  const onScreen = backAfter(FRAME_MS)?.k;
+  expect(onScreen).toBeGreaterThan(0.9);
+  expect(onScreen).toBeLessThan(1);
 });
 
 // Shortening and consultation draw the puffball and the egg on the bird, not on the wire-frame rig.

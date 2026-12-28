@@ -660,8 +660,9 @@ export function drawFrame(
   if (reduced) bird.trick = null;
   else if (trick) bird.trick = { variant: trick, p: et, k: 1 };
   else if (bird.trick) {
-    // Cut short, the trick fades where it stands, and listening has it gone by its 350 ms.
-    const k = bird.trick.k - (state === "listening" ? listenStep : dt * 4);
+    // Cut short, the trick fades where it stands, and listening has it gone by its 350 ms. Uncapped time
+    // measures the fade, so a trick that ended behind a card or a hidden window does not come back.
+    const k = bird.trick.k - (state === "listening" ? listenStep : elapsed * 4);
     // The frame steps add up to the deadline only to within rounding.
     bird.trick = k > 1e-6 ? { ...bird.trick, k } : null;
   }

@@ -159,7 +159,11 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   the ribbon flight (6.2 s) flies two loops,
   closes the infinity sign at 4.79 s and gathers its trail as it lands.
   In Cygnus (5.4 s) the same 16 clusters trace the Swan with a gold and blue Albireo; in the murmuration (6.2 s) the home crew and motes form one giant bird; in preen (2.3 s) the point dips to the wing and shakes lights loose.
-  Each pose is a pure function of the seconds into the trick and is back at rest when it ends; an interrupted trick fades where it stands, gone by listening's 350 ms, and reduced motion draws none.
+  Each pose is a pure function of the seconds into the trick and is back at rest when it ends;
+  an interrupted trick fades where it stands,
+  gone by listening's 350 ms,
+  one that ended behind a card or a hidden window does not come back,
+  and reduced motion draws none.
   These six tricks are drawn on the computer only: the phones have no Glasswing body, so `scripts/generate-phone-scene.ts` leaves them out of the phones' pool.
   The phones keep their earlier drawing until their own port.
   Each crewmate (`crew/crewmate.ts`, "The crew") is a tiny solid bird with its tier solid inside the open wing; an active worker's frame carries `lift` from `crew/crewLift.ts`, a 270 ms eased wing lift, tip and rise on each seeded 900 ms tick, and idle birds glide.
