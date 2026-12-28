@@ -1,11 +1,13 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
+import { computeNextFire } from "@core/orchestrator/scheduleTimes";
 import type { AutomationList } from "@shared/automation";
 import type { RunbookView } from "@shared/runbooks";
 import { expect, test, vi } from "vitest";
 import { startPhoneHome } from "./helpers/phoneHome";
 import {
+  morningSpec,
   PHONE_PROJECT_RUNBOOKS,
   PHONE_SETTINGS_ACCOUNTS,
   PHONE_SETTINGS_PROJECTS,
@@ -58,6 +60,7 @@ type PhoneRule = {
   history: { runs: { prompt: string }[] };
 };
 type PhoneUsage = {
+  summary: string;
   empty?: unknown;
   readouts: { value: string }[];
   daily: { bars: unknown[] };
@@ -135,6 +138,7 @@ test("the phone's Settings pages say what the computer holds, in the computer's 
       return {
         books,
         rules,
+        usage,
         intelligence: page<PhoneIntelligence>("intelligence", {
           accounts: await read("inf:accounts:list"),
           snapshot: await read("inf:quota:snapshot"),
@@ -259,6 +263,12 @@ test("the phone's Settings pages say what the computer holds, in the computer's 
       asks: { asksFirst: true, fixed: false },
       // Every project starts at Ask me (the approved plan for issue #287).
       decisionCards: { value: "ask" },
+      // On until a person turns it off, its tooltip saying both (the approved plan for issue #1391).
+      mergeNotes: {
+        title: "Show a note when work merges on its own",
+        info: "On, work that merges on its own leaves you a note about what changed. Off, it leaves none: the merge shows in Activity and on its task. Anything that fails or needs you comes as a card either way.",
+        on: true,
+      },
       rigor: { value: "standard" },
       cost: { value: "follow" },
     });
@@ -303,8 +313,30 @@ test("the phone's Settings pages say what the computer holds, in the computer's 
     });
     expect(review).toMatchObject({ id: PHONE_PROJECT_RUNBOOKS.review, enabled: false });
     expect(review).not.toHaveProperty("apply");
+
+    // INF-17593's goal: in Arabic the app's own lines read right to left even when they open with a
+    // Latin word. iOS gives a line the direction of its first letter, here the M of 19.00M, so the
+    // script leads the line with a right-to-left mark; a figure with no Arabic in it takes none.
+    vm.runInContext('PhoneSettingsWords.language("ar")', context);
+    const arabic = page<PhoneUsage>("usage", { summary: pages.usage, unit: "tokens", home: HOME });
+    expect(arabic.summary).toBe("\u200F19.00M رمز · آخر 30 يومًا");
+    expect(arabic.readouts[0]?.value).toBe("19.00M");
   } finally {
     await home.close();
     vi.unstubAllEnvs();
   }
 }, 20_000);
+
+test("the Morning summary's next run is at least three hours off, whenever the home starts", () => {
+  const HOUR = 3_600_000;
+  // A winter and a summer day, so Los Angeles' daylight saving time is covered, every five minutes.
+  for (const day of [Date.UTC(2026, 11, 26), Date.UTC(2027, 6, 1)]) {
+    for (let now = day; now < day + 24 * HOUR; now += 5 * 60_000) {
+      const spec = morningSpec(now);
+      expect(spec).toMatchObject({ hour: 8, minute: 0 });
+      expect(computeNextFire(spec, now) - now, new Date(now).toISOString()).toBeGreaterThanOrEqual(
+        3 * HOUR,
+      );
+    }
+  }
+});

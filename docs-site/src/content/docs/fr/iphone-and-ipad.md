@@ -1,45 +1,4 @@
 ---
-source:
-  start:
-    "335b5731a5818aed"
-  "#getting-it":
-    "bdcf9aaa5370aeb3"
-  "#join-your-computer":
-    "cab3b9b0fefecd83"
-  "#look-around-a-sample":
-    "1b8a8ac29e9d0ee5"
-  "#more-than-one-computer":
-    "3a759e701433a8cc"
-  "#what-it-shows":
-    "d1dac04ffb8c65a6"
-  "#swipe-to-decide":
-    "e09f1059c2e57852"
-  "#open-a-cards-files":
-    "97fd70c6ffe7b5f2"
-  "#a-tasks-files-in-one-place":
-    "d9a763349f0e0c7a"
-  "#where-a-tasks-time-went":
-    "f7785ecd38503d70"
-  "#your-phones-own-theme":
-    "30937530742d2a87"
-  "#group-the-crew-animation":
-    "7716df78f3cf8f4c"
-  "#read-a-card-on-an-open-foldable-iphone":
-    "9259d8f54a0ee6a1"
-  "#talk-to-your-first-mate":
-    "de2a4bfff31ed2f5"
-  "#infinitary-on-your-home-screen":
-    "b204efba7410bbd9"
-  "#shortcuts-and-siri":
-    "87b7285fd69ba52f"
-  "#settings-on-the-phone":
-    "554e13f8183ecd46"
-  "#when-your-computer-is-out-of-reach":
-    "cf4c2031d74d70f7"
-  "#tailscale-in-this-app":
-    "12d0371968b9a16a"
-  "#leave-or-remove":
-    "3c0511c00174cc33"
 title: iPhone et iPad
 description: Téléchargez Infinitary pour iPhone et iPad dans l’App Store, puis rejoignez votre ordinateur pour lire les cartes et envoyer des messages.
 ---
@@ -55,7 +14,6 @@ Il nécessite iOS 18 ou une version ultérieure.
 ## L’obtenir {#getting-it}
 
 Téléchargez Infinitary pour iPhone et iPad dans l’[App Store](https://apps.apple.com/app/infinitary/id6838484382).
-Pour essayer les nouvelles versions en avance, [écrivez à help@getinfinitary.com pour rejoindre TestFlight](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
 
 ## Rejoindre votre ordinateur {#join-your-computer}
 
@@ -112,6 +70,17 @@ Les boutons d'un panneau y fonctionnent aussi, comme **Démarrer maintenant** et
 Depuis votre téléphone, un panneau ne peut pas changer l'apparence propre de votre ordinateur, comme son thème.
 Tant que **Filtre** concentre votre téléphone sur un projet, un panneau que vous affichez seulement dans d'autres projets quitte **Panneaux**, et **Tous les projets** le remet à la même place ; voir [Afficher un panneau seulement dans certains projets](/fr/panels/#show-a-panel-only-in-some-projects).
 
+## Lire une carte avec plus de place {#read-a-card-with-more-room}
+
+Sur un iPhone tenu droit ou de côté, quand **Accueil** affiche une carte, le sélecteur de cartes se place en bas à gauche, à côté d’une zone de message plus courte qui indique **Demandez au second** ; sur iPad aussi, tant que la fenêtre d’Infinitary est étroite.
+Touchez la zone pour écrire : elle prend toute la ligne, et le bouton des photos et vos derniers messages reviennent.
+Faites défiler une longue carte vers le bas : la barre du haut, le sélecteur, la zone de message et les boutons au pied de la carte s’écartent, et la carte remplit l’écran tandis que les mots que vous lisez restent à leur place.
+Près de la fin de la carte, ses boutons et la zone de message reviennent avec votre défilement.
+Remontez un peu, touchez la ligne de titre de la carte, déplacez le focus du clavier ou atteignez sa fin, et ils reviennent.
+Tant qu’ils sont écartés, la ligne de titre de la carte indique la carte où vous êtes.
+Avec VoiceOver ou Contrôle de sélection activé, ou pendant un appel, ils restent en place.
+**Panneaux** écarte sa barre du haut de la même façon quand vous faites défiler ; **Tâches** et **Activité** gardent la leur.
+
 ## Balayer pour décider {#swipe-to-decide}
 
 Activez **Balayer pour décider** dans Réglages → **Apparence** pour transformer **Accueil** en pile à laquelle vous répondez par balayage.
@@ -145,7 +114,7 @@ Ils se rangent sous la carte d’où ils viennent, la plus récente d’abord ; 
 ## Où est passé le temps d’une tâche {#where-a-tasks-time-went}
 
 Dans la fiche d’une tâche, **Chronologie** suit **Infos** et montre où est passé le temps de la tâche, de sa création à sa clôture, ou jusqu’à maintenant.
-Chaque couloir (Au travail, Vérifications, Revue, En attente de vous, En file d’attente, Fusion et Rien d’enregistré) montre ses périodes sur une même horloge avec son total ; touchez un couloir pour lister ses périodes.
+Chaque couloir (Au travail, Vérifications, Revue, En attente de vous, En attente d’autres travaux, En attente de Démarrer, En file d’attente, Fusion et Rien d’enregistré) montre ses périodes sur une même horloge avec son total ; touchez un couloir pour lister ses périodes. Les attentes avant le démarrage disent pourquoi la tâche n’avait pas commencé : elle avait d’abord besoin d’autres travaux, personne n’avait encore demandé son démarrage, ou elle attendait son tour.
 
 ## Le thème propre à votre téléphone {#your-phones-own-theme}
 

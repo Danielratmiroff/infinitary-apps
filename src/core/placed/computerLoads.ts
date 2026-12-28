@@ -14,7 +14,10 @@ import {
 import { RESOURCE_MAX_AGE_MS, RESOURCE_READ_TIMEOUT_MS } from "@shared/resources";
 import { type StepRunner, unstepped } from "../freeze/passSteps";
 import type { BoundJob } from "../orchestrator/jobWakes";
+import type { TaskRecord } from "../storage/taskRecords";
+import type { TaskService } from "../tasks/taskService";
 import type { LoadLine } from "./loadLine";
+import { lineLevel } from "./loadOrder";
 import type { WorkDevices } from "./workDevices";
 
 /** The home's receiver of declared-run facts; it owns no queue on a second computer. */
@@ -48,10 +51,10 @@ export class ComputerLoads {
   private readonly waiting = new Map<string, { after: number; resolve: () => void }[]>();
   private stopped = false;
   private localSnapshot: LoadSnapshot | undefined;
-  /** The priorities each computer's newest order named, by task id: a task absent is normal (2). */
-  private readonly sentPriorities = new Map<string, Map<string, number>>();
-  /** The priority each task in this computer's own line was last seen at. */
-  private readonly localPriorities = new Map<string, number>();
+  /** The priorities and owed rebuilds each computer's newest order named (`levelsKey`). */
+  private readonly sentLevels = new Map<string, string>();
+  /** The rank (`lineLevel`) each task in this computer's own line was last seen at. */
+  private readonly localRanks = new Map<string, number>();
   /**
    * The ended runs each computer's newest kept answer carried that the home
    * kept, named in its next order so that line stops answering them.
@@ -65,11 +68,11 @@ export class ComputerLoads {
   constructor(
     private readonly options: {
       local: Pick<LoadLine, "snapshot" | "reconsider" | "taskIds"> &
-        Partial<Pick<LoadLine, "endedRuns" | "endedKept" | "takePlaces">>;
+        Partial<Pick<LoadLine, "endedRuns" | "endedKept" | "takePlaces" | "stoppedBy">>;
       work: Pick<WorkDevices, "ask" | "inReach" | "takesCurrentWork" | "onWorkDevice">;
       overrides: (computerId: string) => string[];
       /** Tasks whose move off this computer waits: their waiting runs leave its line. */
-      moving: (computerId: string) => string[];
+      moving: (computerId: string) => readonly string[];
       /** A task's priority as the home's record keeps it, 0 urgent to 3 low; unknown is normal (2). */
       priority?: (taskId: string) => number | undefined;
       /**
@@ -77,6 +80,10 @@ export class ComputerLoads {
        * normal, so a task's first run there is ranked when it asks, not one order later.
        */
       priorities?: (computerId: string) => Record<string, number>;
+      /** Whether a task owes an approved change's rebuild (`rebuildOwed`), for this computer's line. */
+      rebuildOwed?: (taskId: string) => boolean;
+      /** The open or active tasks placed on that computer that owe such a rebuild. */
+      rebuilds?: (computerId: string) => readonly string[];
       changed?: () => void;
       now?: () => number;
       /** Times what a computer's answer sets off here for the freeze recorder (`PassSteps.run`), tallied. */
@@ -101,6 +108,16 @@ export class ComputerLoads {
         held: (ids: readonly string[]) => void;
         /** Whether that computer lists `load-moved-places`; one that does not gets none. */
         takes: (computerId: string) => boolean;
+      };
+      /**
+       * Each computer's System resource scheduler switch (`SchedulerSwitches`):
+       * `on` is what its order carries, undefined while its first answer has
+       * not decided it (the update rule), which an order then leaves out so its
+       * line stays on; `heard` hands each kept answer's runs to that rule.
+       */
+      scheduler?: {
+        on: (computerId: string) => boolean | undefined;
+        heard: (computerId: string, holdsRun: boolean) => void;
       };
     },
   ) {
@@ -133,7 +150,12 @@ export class ComputerLoads {
         this.localSnapshot = this.options.local.snapshot();
         return { status: "fresh", ...this.localSnapshot };
       } catch {
-        return { status: "unknown", runs: this.localSnapshot?.runs ?? [] };
+        const stopped = this.options.local.stoppedBy?.();
+        return {
+          status: "unknown",
+          runs: this.localSnapshot?.runs ?? [],
+          ...(stopped ? { stopped } : {}),
+        };
       }
     }
     const held = this.held.get(computerId);
@@ -141,7 +163,9 @@ export class ComputerLoads {
     const age = this.now() - held.at;
     return {
       ...held.snapshot,
+      // A stopped line admits nothing, so it reads as this computer's own stopped line does.
       status:
+        !held.snapshot.stopped &&
         held.known &&
         this.options.work.inReach(computerId) &&
         age >= 0 &&
@@ -170,8 +194,20 @@ export class ComputerLoads {
       jobId: `load:${computer.id ?? "home"}:${run.id}`,
       // i18n-exempt: A description for the model, not a shell command.
       command: `heavy run on ${computer.label}`,
-      startedAt: now - run.ageMs,
+      // A run admitted after waiting counts from its admission: its bound
+      // means it held the line that long, never that it waited (`LineWait`).
+      startedAt: now - (run.state === "running" ? (run.runningMs ?? run.ageMs) : run.ageMs),
       lineState: run.state,
+      ...(run.state === "waiting"
+        ? {
+            waits: {
+              computer: computer.label,
+              ahead: run.ahead,
+              ...(run.reason ? { reason: run.reason } : {}),
+              ...(run.diskFreeBytes !== undefined ? { disk: true as const } : {}),
+            },
+          }
+        : {}),
     };
   }
 
@@ -201,15 +237,16 @@ export class ComputerLoads {
   }
 
   /**
-   * Whether a line still needs the feed's rounds, which are its only orders
-   * and readings: a work computer in reach that has had no order since it was
-   * last heard from, whose last answer lists a run or carried ended runs, or
-   * whose move's order still waits for its answer (`confirm`), or ended runs
-   * on this computer's line the home has not kept. Without them a run waiting
-   * there is never admitted, its reading goes stale, and an ended run is
-   * never kept or keeps being sent. The home builds this reader before the
-   * feed and contact listeners run in the order they subscribed, so a
-   * contact counts here by the time the feed hears it.
+   * Whether a line still needs the feed's rounds: a work computer in reach
+   * that has had no order since it was last heard from, whose last answer
+   * lists a run or carried ended runs, or whose move's order still waits for
+   * its answer (`confirm`), or ended runs on this computer's line the home
+   * has not kept. At rest a line gets no other order, or on a Mac one a
+   * minute (`ComputerResourceFeed.readAtRest`), so without the rounds a run
+   * waiting there is admitted late or never, its reading goes stale, and an
+   * ended run is not kept or keeps being sent. The home builds this reader
+   * before the feed and contact listeners run in the order they subscribed,
+   * so a contact counts here by the time the feed hears it.
    */
   keepsAsking(): boolean {
     const asks = (computerId: string) =>
@@ -224,12 +261,20 @@ export class ComputerLoads {
     return false;
   }
 
+  /** How many runs wait in a computer's line as last read, null for this one's own. */
+  runsWaiting(computerId: string | null): number {
+    const snapshot =
+      computerId === null ? this.options.local.snapshot() : this.held.get(computerId)?.snapshot;
+    return snapshot?.runs.filter((run) => run.state === "waiting").length ?? 0;
+  }
+
   supports(computerId: string): boolean {
     return this.options.work.takesCurrentWork(computerId);
   }
 
   /**
-   * Called by the existing two-second resource feed, not a second sampling loop.
+   * Called by the resource feed's two-second rounds and, for a Mac at rest,
+   * its once-a-minute reading, never by a sampling loop of its own.
    * Resolves true once this order's reply is kept.
    */
   async refresh(computerId: string | null, now = false): Promise<boolean> {
@@ -257,16 +302,20 @@ export class ComputerLoads {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const priorities = this.prioritiesFor(computerId);
-      this.sentPriorities.set(computerId, priorities);
+      const rebuilds = [...(this.options.rebuilds?.(computerId) ?? [])];
+      this.sentLevels.set(computerId, levelsKey(priorities, rebuilds));
       const places = this.placesFor(computerId);
+      const scheduler = this.options.scheduler?.on(computerId);
       const request = work.ask(computerId, LOAD_ORDER, [
         {
           overrides: this.options.overrides(computerId),
-          moving: this.options.moving(computerId),
+          moving: [...this.options.moving(computerId)],
           // Only tasks not at normal, so an order for a line of normal runs reads as before.
           ...(priorities.size > 0 ? { priorities: Object.fromEntries(priorities) } : {}),
+          ...(rebuilds.length > 0 ? { rebuilds } : {}),
           ...(this.options.ended ? { endedKept: this.endedKept.get(computerId) ?? [] } : {}),
           ...(places ? { places } : {}),
+          ...(scheduler === undefined ? {} : { scheduler }),
         },
       ]);
       this.asking.set(computerId, request);
@@ -319,6 +368,9 @@ export class ComputerLoads {
     if (order < (this.kept.get(computerId) ?? 0)) return true;
     const snapshot = loadSnapshotSchema.parse(raw);
     this.kept.set(computerId, order);
+    // `holds` is the order's answer's alone, as `ended` and `placed` are.
+    const holds = (raw as { holds?: unknown } | null)?.holds === true;
+    this.options.scheduler?.heard(computerId, snapshot.runs.length > 0 || holds);
     this.keepEnded(computerId, raw);
     this.keepPlaced(raw);
     const waiters = this.waiting.get(computerId) ?? [];
@@ -335,7 +387,11 @@ export class ComputerLoads {
     this.held.set(computerId, { snapshot, at, known });
     this.projection?.delete(computerId);
     // A run's age and its line's free room move on every reading; only runs that moved change the presentation.
-    if (before?.known !== known || loadRunsKey(before.snapshot.runs) !== loadRunsKey(snapshot.runs))
+    if (
+      before?.known !== known ||
+      !before.snapshot.stopped !== !snapshot.stopped ||
+      loadRunsKey(before.snapshot.runs) !== loadRunsKey(snapshot.runs)
+    )
       this.options.changed?.();
     return true;
   }
@@ -422,34 +478,49 @@ export class ComputerLoads {
   }): () => void {
     return record.onChange((change) => {
       if (change.taskIds.length === 0) return;
-      setImmediate(() => this.prioritiesChanged(change.taskIds));
+      setImmediate(() => this.levelsChanged(change.taskIds));
     });
   }
 
   /**
-   * The task record changed these tasks. A line holding one whose priority
-   * moved hears it now rather than at its next reading: this computer's line
-   * reconsiders, and a computer whose placed tasks' priorities differ from its
-   * newest order gets the order again. Running runs
+   * Hears the projects' batch records, which say who was told to rebuild: a tell
+   * is saved there with no write of its task. Read after the write, as `follow` does.
+   */
+  followBatches(repos: { onBatch(listener: () => void): () => void }): () => void {
+    return repos.onBatch(() => {
+      setImmediate(() => this.levelsChanged(this.options.local.taskIds()));
+    });
+  }
+
+  /**
+   * The task record or a batch record changed these tasks. A line holding one whose priority or
+   * owed rebuild moved hears it now rather than at its next reading: this computer's line
+   * reconsiders, and a computer whose placed tasks' priorities or rebuilds
+   * differ from its newest order gets the order again. Running runs
    * are never touched; only the order of waiting runs follows.
    */
-  prioritiesChanged(taskIds: readonly string[]): void {
-    if (this.stopped || taskIds.length === 0) return;
+  levelsChanged(taskIds: readonly string[]): void {
+    if (this.stopped) return;
     const local = new Set(this.options.local.taskIds());
-    for (const taskId of this.localPriorities.keys())
-      if (!local.has(taskId)) this.localPriorities.delete(taskId);
+    for (const taskId of this.localRanks.keys())
+      if (!local.has(taskId)) this.localRanks.delete(taskId);
     let reconsider = false;
     for (const taskId of taskIds) {
       if (!local.has(taskId)) continue;
-      const priority = this.priorityOf(taskId);
-      if ((this.localPriorities.get(taskId) ?? NORMAL_PRIORITY) !== priority) reconsider = true;
-      this.localPriorities.set(taskId, priority);
+      const { rank } = lineLevel(
+        loadPriority(this.options.priority?.(taskId)),
+        this.options.rebuildOwed?.(taskId) === true,
+      );
+      if ((this.localRanks.get(taskId) ?? NORMAL_PRIORITY) !== rank) reconsider = true;
+      this.localRanks.set(taskId, rank);
     }
     if (reconsider) void this.refresh(null);
-    for (const [computerId, sent] of this.sentPriorities) {
-      const now = this.prioritiesFor(computerId);
-      if (now.size !== sent.size || [...now].some(([taskId, level]) => sent.get(taskId) !== level))
-        void this.resend(computerId);
+    for (const [computerId, sent] of this.sentLevels) {
+      const now = levelsKey(
+        this.prioritiesFor(computerId),
+        this.options.rebuilds?.(computerId) ?? [],
+      );
+      if (now !== sent) void this.resend(computerId);
     }
   }
 
@@ -461,10 +532,6 @@ export class ComputerLoads {
       if (priority !== NORMAL_PRIORITY) priorities.set(taskId, priority);
     }
     return priorities;
-  }
-
-  private priorityOf(taskId: string): number {
-    return loadPriority(this.options.priority?.(taskId));
   }
 
   /**
@@ -505,8 +572,8 @@ export class ComputerLoads {
     this.projection?.clear();
     this.unsubscribe();
     this.held.clear();
-    this.sentPriorities.clear();
-    this.localPriorities.clear();
+    this.sentLevels.clear();
+    this.localRanks.clear();
     this.endedKept.clear();
     this.endedAnswered.clear();
     this.contacted.clear();
@@ -517,18 +584,39 @@ export class ComputerLoads {
   }
 }
 
+/** What an order said of its computer's tasks' places in line, in one text whatever order they were read in. */
+function levelsKey(priorities: ReadonlyMap<string, number>, rebuilds: readonly string[]): string {
+  return JSON.stringify([
+    [...priorities].sort(([a], [b]) => (a < b ? -1 : 1)),
+    [...rebuilds].sort(),
+  ]);
+}
+
+/** The open or active tasks placed on that computer that `owed` says owe an approved change's rebuild. */
+export function placedRebuilds(
+  tasks: Pick<TaskService, "getMany" | "liveIdsOn">,
+  computerId: string,
+  owed: (record: TaskRecord) => boolean,
+): string[] {
+  return tasks
+    .getMany(tasks.liveIdsOn(computerId))
+    .filter(owed)
+    .map((record) => record.id);
+}
+
 /**
  * The priority of each open or active task placed on that computer that is not
  * normal (2), by task id: what the home's order names, so a task's first run
- * there is ranked when it asks.
+ * there is ranked when it asks. It reads only that computer's tasks, since every
+ * task change asks it: reading each live task's record rebuilt all of them
+ * after another connection's commit (INF-17248).
  */
 export function placedPriorities(
-  records: readonly { id: string; deviceId?: string | null | undefined; priority?: number }[],
+  tasks: Pick<TaskService, "getMany" | "liveIdsOn">,
   computerId: string,
 ): Record<string, number> {
   const priorities: Record<string, number> = {};
-  for (const record of records) {
-    if (record.deviceId !== computerId) continue;
+  for (const record of tasks.getMany(tasks.liveIdsOn(computerId))) {
     const priority = loadPriority(record.priority);
     if (priority !== NORMAL_PRIORITY) priorities[record.id] = priority;
   }

@@ -36,7 +36,7 @@ export type HomeBrowserAudit = Pick<OrgTelemetry, "audit" | "auditFrom" | "audit
  * another computer"), wherever this Mac keeps task browsers of its own.
  */
 type HomeBrowserOptions = {
-  host: Pick<HostCapabilities, "app" | "browser">;
+  host: Pick<HostCapabilities, "app" | "browser" | "localDialProcess">;
   paths: AppPaths;
   tasks: Pick<TaskService, "get" | "note" | "listActive" | "onChange">;
   /** The computers that run work, which hold the browsers of their tasks. */
@@ -76,6 +76,7 @@ export function createHomeBrowserStores(options: HomeBrowserOptions): HomeBrowse
   const privateSites = new PrivateSites(paths.privateSitesFile);
   const localBrowsers = new TaskBrowsers({
     host: host.browser,
+    ...(host.localDialProcess ? { localDialProcess: host.localDialProcess } : {}),
     max: taskBrowserLimit(
       computerSizeStandIn(process.env, host.app.packaged) ?? thisComputerSize(),
     ),
@@ -189,6 +190,8 @@ export async function openTaskChannel(options: {
         Partial<Pick<HomeBrowsers, "lifecycleFact">>)
     | undefined;
   browserDisabled?: (taskId: string) => boolean;
+  /** What each command's answer waits for (`AxiChannelOptions.onDisk`). */
+  onDisk?: () => Promise<void>;
 }): Promise<AxiChannel | undefined> {
   const { host, tasks, browsers } = options;
   const taskCommands = host.axiProcess
@@ -201,6 +204,7 @@ export async function openTaskChannel(options: {
         // A command that reached the app keeps Pi's shell waiting for its answer.
         answering: (shell) => options.jobs.answering(shell),
         ...(options.shellGroups ? { shellGroups: options.shellGroups } : {}),
+        ...(options.onDisk ? { onDisk: options.onDisk } : {}),
       }).catch((error: unknown) => {
         console.warn(
           `[task-commands] no task channel, so no crewmate has a browser or integrations: ${error instanceof Error ? error.message : String(error)}`,
@@ -218,6 +222,11 @@ export async function openTaskChannel(options: {
         // A refusal belongs to the computer it was refused on, so a task
         // that moved away forgets it here, and coming back brings none.
         if (tasks.get(taskId)?.deviceId) browsers?.forgetWait(taskId);
+        // Only a close reaches the browser and the key, so an open task's change
+        // reads neither: a task's first browser read opens its kept page's file,
+        // and a presentation pass names every live task in one turn.
+        const status = tasks.get(taskId)?.status;
+        if (status !== "done" && status !== "dropped") continue;
         // A browser stopped before the close still has a page Open again would
         // start, so its close is heard too; only one the close already ended is not.
         const fact = browsers?.lifecycleFact?.(taskId) ?? browsers?.fact(taskId);
@@ -225,8 +234,6 @@ export async function openTaskChannel(options: {
         // A crewmate the limit refused has no browser yet, but its wait goes with the close.
         const waits = browsers?.waits(taskId) ?? false;
         if (!browserLive && !waits && !taskCommands?.granted(taskId)) continue;
-        const status = tasks.get(taskId)?.status;
-        if (status !== "done" && status !== "dropped") continue;
         // A closed task's key answers nothing more, whatever its browser did.
         taskCommands?.revoke(taskId);
         if (browserLive || waits) browsers?.closeTask(taskId);

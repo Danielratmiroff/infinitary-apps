@@ -28,14 +28,17 @@ import { callsMethod, changedMessages, PRELOAD } from "./window-messages.ts";
  * 3. it imports a changed module of `src/shared/` and names a symbol that
  *    module's diff adds or removes (direct imports also match rule 12);
  * 4. it, or a helper most journeys do not import, names a renderer hook
- *    (`data-*`) as a whole token the change adds or removes in `src/`; or
+ *    (`data-*`) as a whole token the change adds or removes in `src/` or a
+ *    built-in runbook's panel (`DIFF_FOLDERS`); or
  * 5. it, or a helper most journeys do not import, holds a sentence of two or
  *    more words as its own quoted string, one the change adds or removes in
- *    a string of `src/`; or
- * 6. it, or a helper most journeys do not import, names a hook that a
- *    edited region under `src/renderer/` draws, even when the change adds or
- *    removes none: the region owns what that hook shows. A hub hook, one more
- *    than `JOURNEY_SELECTION_CAP` journeys read, does not select this way; or
+ *    a string of `DIFF_FOLDERS`; or
+ * 6. it, or a helper most journeys do not import, names a hook that an
+ *    edited region of a screen file draws (`SCREEN_FOLDERS`: `src/renderer/`,
+ *    the app's own panels in `src/panels/` or a built-in runbook's panel,
+ *    `RUNBOOK_PANELS`), even when the change adds or removes none: the
+ *    region owns what that hook shows. A hub hook, one more than
+ *    `JOURNEY_SELECTION_CAP` journeys read, does not select this way; or
  * 7. it, or a helper most journeys do not import, calls a
  *    `window.infinitary` method, or names a read, whose message between the
  *    window and the core the change edits (./window-messages.ts); or
@@ -44,7 +47,7 @@ import { callsMethod, changedMessages, PRELOAD } from "./window-messages.ts";
  * 9. a commit of the change names it in a `Journeys:` trailer: the author
  *    knows the change reaches it where no rule above reads that reach; or
  * 10. it, or a helper most journeys do not import, reads words a string of
- *    `src/` serves, and the change alters what it reads: a pattern of its
+ *    `DIFF_FOLDERS` serves, and the change alters what it reads: a pattern of its
  *    own with a word of four or more letters matches differently, or a tool
  *    its stand-in scripts by name (one most journeys do not script) appears
  *    a different number of times. Only strings of two or more words count;
@@ -130,21 +133,47 @@ const HOST_CARD_PATHS = [
   "src/core/orchestrator/crewSessionPlacement.ts",
   "src/core/orchestrator/cardActions.ts",
   "src/core/orchestrator/cardDecisionActions.ts",
+  "src/core/orchestrator/cardReplies.ts",
   "src/core/orchestrator/mergeCardActions.ts",
   "src/core/orchestrator/cardBrowserClicks.ts",
   "src/core/orchestrator/cardWriteAsks.ts",
   "src/core/orchestrator/crewmateCards.ts",
   "src/core/orchestrator/crewmateCardChecks.ts",
+  "src/core/orchestrator/crewmateCardMerges.ts",
   "src/renderer/src/design/cards/",
 ];
 export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly string[]; request?: true }[] = [
+  {
+    // The Dec 21 audit (INF-16338): faults the swept batch caught in journeys no import
+    // reaches from these files. Outside intake's work items (INF-14355).
+    paths: ["src/core/orchestrator/intake.ts"],
+    specs: ["outside-work-items.spec.ts"],
+    request: true,
+  },
+  {
+    // The crew camera journeys read the saved preferences as the app applies them (INF-14939).
+    paths: ["src/shared/preferences.ts"],
+    specs: ["crew-camera-keys.spec.ts", "crew-camera-cursor.spec.ts"],
+    request: true,
+  },
+  {
+    // The terminal step journey runs the copy and press scripts inside a frame (INF-15543).
+    paths: ["src/shared/plugins/frameCopyScript.ts", "src/shared/plugins/framePressScript.ts"],
+    specs: ["terminal-step.spec.ts"],
+    request: true,
+  },
   { paths: HOST_CARD_PATHS, specs: ["card-leave.spec.ts"] },
   {
     // These journeys answer a secret's or a joined Mac's card in the running
     // app, and no import, hook or word reaches them from the cards' core;
     // INF-7820's weekly audit found them broken in the swept batch.
     paths: HOST_CARD_PATHS,
-    specs: ["secret-ask.spec.ts", "secret-bring.spec.ts", "devices-work-setup.spec.ts"],
+    specs: [
+      "secret-ask.spec.ts",
+      "secret-bring.spec.ts",
+      "secret-bring-page.spec.ts",
+      "devices-work-setup.spec.ts",
+    ],
     request: true,
   },
   {
@@ -159,14 +188,16 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
     request: true,
   },
   {
-    // The continued merge republishes a change's story at its repaired
-    // version through these modules, which the journey reaches only through
-    // the running app (INF-7820's weekly audit).
+    // The continued merge shows a change's story on its merge card and
+    // republishes it at its repaired version through these modules, which the
+    // journey reaches only through the running app (INF-7820's weekly audit).
     paths: [
       "src/core/orchestrator/changePresentations.ts",
       "src/core/orchestrator/changePublication.ts",
       "src/core/orchestrator/storyAttachments.ts",
+      "src/core/orchestrator/storyCard.ts",
       "src/core/orchestrator/storyHostWords.ts",
+      "src/core/orchestrator/storyReconcile.ts",
       "src/core/orchestrator/storyRetainedMedia.ts",
     ],
     specs: ["continued-merge.spec.ts"],
@@ -185,6 +216,14 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
   {
     paths: ["src/renderer/src/app/focusRecovery.ts", "src/renderer/src/plugins/frames/frameFocus.ts"],
     specs: ["frame-focus.spec.ts", "focus-recovery.spec.ts", "card-task-keys.spec.ts"],
+  },
+  {
+    paths: [
+      "src/renderer/src/plugins/frames/frameEntry.ts",
+      "src/renderer/src/plugins/frames/framePress.ts",
+    ],
+    specs: ["browser-door-focus.spec.ts"],
+    request: true,
   },
   {
     paths: ["src/core/devices/"],
@@ -263,16 +302,17 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
     specs: ["automatic-placement.spec.ts"],
   },
   {
-    // Both journeys meet the first-run screen or its join step on their way
-    // in, and a new step there stopped both on a task branch whose request
-    // ran neither (INF-6224).
+    // These journeys meet the first-run screen or its join step on their way
+    // in, and a new step there stopped the first two on a task branch whose
+    // request ran neither (INF-6224). The source start journey reads that
+    // screen as its first one (INF-17767, batch #2915).
     paths: [
       "src/renderer/src/app/FirstRunGate.tsx",
       "src/renderer/src/app/firstRunGateWords.ts",
       "src/renderer/src/devices/JoinAnotherMac.tsx",
       "src/renderer/src/devices/useFollowAdded.ts",
     ],
-    specs: ["bedrock-provider.spec.ts", "follow-along-owner.spec.ts"],
+    specs: ["bedrock-provider.spec.ts", "follow-along-owner.spec.ts", "source-start.spec.ts"],
     request: true,
   },
   // The rows below answer the weekly audit of Nov 30 to Dec 7 (INF-10224):
@@ -294,7 +334,7 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
   {
     // These journeys' scenarios read the task rows the model's task tools
     // write and look up, through lookUpTask in tests/e2e/providerRequest.ts (INF-9174).
-    paths: ["src/core/pi/taskTools.ts", "src/core/tasks/taskQuery.ts"],
+    paths: ["src/core/pi/taskTools.ts", "src/core/pi/listPages.ts", "src/core/tasks/taskQuery.ts"],
     specs: ["sequences.spec.ts", "filed-task-model.spec.ts", "sequences-claude.spec.ts"],
     request: true,
   },
@@ -322,8 +362,18 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
   },
   {
     // The unsafe reader calls integrations through the running app (INF-10422).
-    paths: ["src/core/integrations/service.ts"],
+    paths: [
+      "src/core/integrations/service.ts",
+      "src/core/integrations/readerIntegrations.ts",
+    ],
     specs: ["reader-integrations.spec.ts"],
+    request: true,
+  },
+  {
+    // The Google journey waits on and cancels a sign-in through the running app;
+    // an edit to the service requests it by import, one step short of this file (INF-18626).
+    paths: ["src/core/integrations/browserSignInWait.ts"],
+    specs: ["integrations-google.spec.ts"],
     request: true,
   },
   {
@@ -331,6 +381,29 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
     // compaction journey does not call those tools (INF-10419).
     paths: ["src/core/orchestrator/firstmateTools.ts", "src/core/orchestrator/firstmateTaskTools.ts"],
     specs: ["custom-context-compaction.spec.ts"],
+    request: true,
+  },
+  {
+    // The crash journey fills the heap inside this file's own write of an answer
+    // to a paired window, so a change to how it writes moves that point
+    // (INF-17245, batch #2929).
+    paths: ["src/core/connection/heldAnswers.ts"],
+    specs: ["crash-file.spec.ts"],
+    request: true,
+  },
+  {
+    // These journeys start the home's connection through tests/e2e/runWork.ts,
+    // whose import reaches connection.ts but not the owners only it imports.
+    paths: ["src/core/connection/connectionContacts.ts", "src/core/connection/connectionCuts.ts"],
+    specs: [
+      "antigravity-on-computers.spec.ts",
+      "run-work-command.spec.ts",
+      "run-work-folder.spec.ts",
+      "run-work-tasks.spec.ts",
+      "run-work-update.spec.ts",
+      "run-work.spec.ts",
+      "silence-guard.spec.ts",
+    ],
     request: true,
   },
   {
@@ -349,6 +422,13 @@ export const FALLBACKS: readonly { paths: readonly string[]; specs: readonly str
     // The directions journey reads words drawn after the app loads its language (INF-10092).
     paths: ["src/renderer/src/app/language.ts", "src/shared/i18n/start.ts", "src/shared/i18n/load.ts"],
     specs: ["knowledge-directions.spec.ts"],
+    request: true,
+  },
+  {
+    // This journey hands the registry its batch record without naming the
+    // record's type, so no import reaches it from the file that owns the shape.
+    paths: ["src/shared/batches.ts"],
+    specs: ["batch-panel-controls.spec.ts"],
     request: true,
   },
 ];
@@ -469,13 +549,46 @@ export function closureOf(
   return [...seen];
 }
 
+/**
+ * A built-in runbook's panel folder, such as Batches: product code kept beside
+ * its runbook's text, which the window mounts in frames like the app's own
+ * panels (docs/ui-plugins.md, "A folder that waits on a gate"; INF-16958).
+ */
+const RUNBOOK_PANELS = "resources/runbooks/*/panel/";
+
+/**
+ * The folders whose files draw what a journey reads on screen: the window's
+ * own code, the app's own panels, which the window mounts in frames though no
+ * journey imports them (docs/ui-plugins.md, "The app's own panels are
+ * ordinary folders"; INF-16956), and the built-in runbooks' panels. A `*`
+ * stands for one folder name (`inFolders`).
+ */
+export const SCREEN_FOLDERS = ["src/renderer/", "src/panels/", RUNBOOK_PANELS] as const;
+
+/**
+ * The folders whose diff the hook, sentence, drawn-hook and served-word rules
+ * (4, 5, 6 and 10) read: the product's source, and the built-in runbooks'
+ * panels, which no other rule reads.
+ */
+export const DIFF_FOLDERS = ["src/", RUNBOOK_PANELS] as const;
+
+/** The file lies under one of `folders`, where a `*` stands for one folder name. */
+export function inFolders(file: string, folders: readonly string[]): boolean {
+  return folders.some((folder) =>
+    new RegExp(`^${folder.replaceAll(".", "\\.").replaceAll("*", "[^/]+")}`).test(file),
+  );
+}
+
+/** A unit test beside the product, which draws and serves nothing a journey reads. */
+const isProductTest = (file: string) => /\.(?:test|spec)\.[^/]+$/.test(file);
+
 /** The `data-*` hooks and the sentences of two or more words a source diff adds or removes. */
 export function tokensOfDiff(diff: string): { hooks: Set<string>; sentences: Set<string> } {
   const hooks = new Set<string>();
   const sentences = new Set<string>();
   // Cancellation is per file: moving words between files still changes both owners.
   for (const part of diff.split(/^diff --git /m)) {
-    if (/^a\/src\/.*\.(?:test|spec)\.[^ ]+ /m.test(part)) continue;
+    if (isProductTest(part.match(/^a\/(\S+)/)?.[1] ?? "")) continue;
     const sides = [new Set<string>(), new Set<string>()];
     const phrases = [new Set<string>(), new Set<string>()];
     for (const line of part.split("\n")) {
@@ -506,7 +619,7 @@ export function servedStrings(diff: string): Map<string, { added: string[]; remo
   const byFile = new Map<string, { added: string[]; removed: string[] }>();
   for (const part of diff.split(/^diff --git /m)) {
     const path = part.match(/a\/(\S+)/)?.[1];
-    if (!path?.startsWith("src/") || /\.(?:test|spec)\.[^ /]+$/.test(path)) continue;
+    if (!path || !inFolders(path, DIFF_FOLDERS) || isProductTest(path)) continue;
     const sides = { added: [] as string[], removed: [] as string[] };
     for (const line of part.split("\n")) {
       if (!/^[+-](?![+-])/.test(line)) continue;
@@ -601,8 +714,7 @@ export function ownedHooks(
 ): Map<string, Set<string>> {
   const owned = new Map<string, Set<string>>();
   for (const file of changed) {
-    // A unit test beside the screen draws nothing a person sees.
-    if (!file.startsWith("src/renderer/") || /\.(?:test|spec)\.[^/]+$/.test(file)) continue;
+    if (!inFolders(file, SCREEN_FOLDERS) || isProductTest(file)) continue;
     const hooks = new Set<string>();
     for (const side of ["before", "after"] as const) {
       const text = (side === "before" ? readBefore?.(file) : read(file)) ?? "";
@@ -1108,8 +1220,8 @@ export function affected(base: string, head: string, { tree = false } = {}): Rea
   const changed = git(["diff", "--name-only", ...range])
     .split("\n")
     .filter(Boolean);
-  const sourceDiff = changed.some((file) => file.startsWith("src/"))
-    ? git(["diff", "-U0", ...range, "--", "src"])
+  const sourceDiff = changed.some((file) => inFolders(file, DIFF_FOLDERS))
+    ? git(["diff", "-U0", ...range, "--", ...DIFF_FOLDERS.map((folder) => `:(glob)${folder}**`)])
     : "";
   const specs = readdirSync(join(ROOT, E2E))
     .filter((file) => file.endsWith(".spec.ts"))

@@ -1,3 +1,4 @@
+import { windowFrameText } from "@shared/browserFrames";
 import { CARD_FILE_PIECE_BYTES } from "@shared/cardFiles";
 import {
   type FileView,
@@ -9,7 +10,7 @@ import {
 import type { FileViewCommand, FileViewToFrame } from "@shared/fileViewerBridge";
 import { formatNumber } from "@shared/i18n/format";
 import * as m from "@shared/i18n/messages.generated";
-import { FRAME_ALLOW, FRAME_SANDBOX } from "@shared/plugins/containment";
+import { FRAME_ALLOW_WITH_SOUND, FRAME_SANDBOX } from "@shared/plugins/containment";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SAVE_PICTURE_EVENT } from "../design/cards/PictureViewer";
@@ -24,6 +25,7 @@ import {
 } from "../design/cards/ViewerShell";
 import { fixedKeys } from "../design/core/fixedKeys";
 import { IconButton } from "../design/core/IconButton";
+import { postToFrame } from "../plugins/frames/postToFrame";
 import { setDemoSounding, stopAnyCardSound } from "./playingSound";
 
 /**
@@ -135,8 +137,7 @@ export function FileViewer({
   }, []);
 
   const post = useCallback((message: FileViewToFrame, transfer: Transferable[] = []) => {
-    // The frame's origin is opaque, so no origin names it; its window does.
-    frameRef.current?.contentWindow?.postMessage(message, "*", transfer);
+    postToFrame(frameRef.current?.contentWindow, message, transfer);
   }, []);
   const command = useCallback(
     (asked: FileViewCommand) => post({ type: "command", command: asked }),
@@ -383,9 +384,9 @@ export function FileViewer({
           <iframe
             ref={frameRef}
             data-file-view-frame={view.kind}
-            src={view.url}
+            src={windowFrameText(view.url)}
             sandbox={FRAME_SANDBOX}
-            allow={FRAME_ALLOW}
+            allow={FRAME_ALLOW_WITH_SOUND}
             title={name}
             // The window's chrome holds the keys; the frame takes focus only on the captain's click.
             tabIndex={-1}

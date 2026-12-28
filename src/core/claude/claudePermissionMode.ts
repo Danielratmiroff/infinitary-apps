@@ -97,6 +97,19 @@ export type ClaudeRequestedMode = "bypassPermissions" | "auto" | "default";
 export type ClaudeModeRole = "crew" | "app-tools";
 
 /**
+ * The mode a client was asked for and why, the one it last reported, once
+ * it did, and whether the session moved it to auto mode itself
+ * (`bypassTurnedOff`, `claudeRollingSession.ts`).
+ */
+export type ClaudePermissionRead = {
+  requested: ClaudeRequestedMode;
+  role: ClaudeModeRole;
+  policy: ClaudeModePolicy;
+  reported?: string;
+  movedToAuto?: true;
+};
+
+/**
  * The keys from the effective managed tier (`resolveSettings` with no
  * filesystem source, so only the policy tier is merged). The client turns a
  * mode off only on the exact value `"disable"` (read from the 0.3.234 SDK's
