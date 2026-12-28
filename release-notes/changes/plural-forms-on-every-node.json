@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "plural-forms-on-every-node",
+      "reason": "Only the project's own checks change: the message check asks Vietnamese for the same plural form on Node 24 and Node 26, and the first-run cards' built script is rebuilt from its sources, where only a waiting ring no card draws differs."
+    }
+  ]
+}
