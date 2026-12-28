@@ -18,6 +18,7 @@ export const PROJECT_DESKTOP_GROUPS: readonly string[];
 export const MAC_NATIVE: string;
 export const MAC_UNIT: string;
 export const OLD_MAC_NATIVE: string;
+export const MAC_LANES: readonly string[];
 export const MAIN_LANES: readonly string[];
 export const JOURNEY_LANES: readonly string[];
 export function testGroupName(group: Pick<TestGroup, "tests" | "shard" | "shards">): string;

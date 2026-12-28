@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-main-linux-only",
+      "reason": "Internal: main's check in a fork runs its Linux jobs alone and starts no alpha; the project's own check and every release stay as they were."
+    }
+  ]
+}

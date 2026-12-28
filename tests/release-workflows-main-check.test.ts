@@ -528,58 +528,105 @@ describe("main's confirm of a failed Linux test group", () => {
 // The same fix: the sort writes why it sorted the push to the run's summary,
 // so a full check such as main check #108's says why it ran.
 describe("main's sort saying why", () => {
-  it("writes its reason to the run's summary and a notice", async () => {
+  /** The sort step as github-script runs it for a commit GitHub names no merged pull request for, in the project or in a fork. */
+  async function sortUnmerged(eventName: string, fork = false) {
     const main = loadYamlFile(".github/workflows/main.yml") as {
       jobs: Record<string, { steps: Step[] }>;
     };
     const sort = main.jobs.sort?.steps.find((step) => step.id === "sort");
-    const run = async (eventName: string) => {
-      const said: string[] = [];
-      const outputs: Record<string, string> = {};
-      const summary = {
-        addHeading: (text: string) => (said.push(text), summary),
-        addRaw: (text: string) => (said.push(text), summary),
-        write: async () => {},
-      };
-      const core = {
-        summary,
-        info: () => undefined,
-        notice: (text: string) => said.push(`notice: ${text}`),
-        warning: (text: string) => said.push(`warning: ${text}`),
-        setOutput: (name: string, value: string) => {
-          outputs[name] = value;
-        },
-      };
-      // A commit GitHub names no merged pull request for.
-      const github = hookedClient({
-        rest: {
-          repos: { listPullRequestsAssociatedWithCommit: async () => ({ data: [] }) },
-        },
-      });
-      const context = {
-        eventName,
-        repo: { owner: "example", repo: "project" },
-        sha: "a".repeat(40),
-      };
-      await githubScript(String(sort?.with?.script), [
-        "require",
-        "core",
-        "github",
-        "context",
-        "process",
-      ])(createRequire(import.meta.url), core, github, context, {
-        env: { GITHUB_WORKSPACE: root, TREE: "b".repeat(40) },
-      });
-      return { said, outputs };
+    const said: string[] = [];
+    const outputs: Record<string, string> = {};
+    const summary = {
+      addHeading: (text: string) => (said.push(text), summary),
+      addRaw: (text: string) => (said.push(text), summary),
+      write: async () => {},
     };
-    const pushed = await run("push");
+    const core = {
+      summary,
+      info: () => undefined,
+      notice: (text: string) => said.push(`notice: ${text}`),
+      warning: (text: string) => said.push(`warning: ${text}`),
+      setOutput: (name: string, value: string) => {
+        outputs[name] = value;
+      },
+    };
+    const github = hookedClient({
+      rest: {
+        repos: { listPullRequestsAssociatedWithCommit: async () => ({ data: [] }) },
+      },
+    });
+    const context = {
+      eventName,
+      repo: { owner: "example", repo: "project" },
+      sha: "a".repeat(40),
+    };
+    await githubScript(String(sort?.with?.script), [
+      "require",
+      "core",
+      "github",
+      "context",
+      "process",
+    ])(createRequire(import.meta.url), core, github, context, {
+      env: {
+        GITHUB_WORKSPACE: root,
+        TREE: "b".repeat(40),
+        FORK: workflowString(sort?.env?.FORK ?? "", {
+          github: { event: { repository: { fork } } },
+        }),
+      },
+    });
+    return { said, outputs };
+  }
+
+  it("writes its reason to the run's summary and a notice", async () => {
+    const pushed = await sortUnmerged("push");
     const reason = "GitHub named no pull request this commit merged, so main's full check runs.";
     expect(pushed.said).toEqual([`notice: ${reason}`, "How this push was sorted", reason]);
     expect(pushed.outputs.kind).toBe("full");
-    const requested = await run("workflow_dispatch");
+    const requested = await sortUnmerged("workflow_dispatch");
     expect(requested.said).toContain("A check started by hand runs the full check.");
     expect(requested.outputs.kind).toBe("full");
   });
+
+  // The owner of a fork, asked what it should check after each merge, chose
+  // "Linux checks only: red means a real break, but no Mac tests".
+  it.each(["push", "workflow_dispatch"])(
+    "runs every Linux lane, no Mac lane and no alpha in a fork, on a %s",
+    async (event_name) => {
+      const { outputs, said } = await sortUnmerged(event_name, true);
+      expect(said.at(-1)).toContain("In a fork this check runs no Mac lane and cuts no alpha.");
+      const selected = selectLanes(JSON.parse(outputs.lanes!));
+      const shown = runJobNames("main.yml", {
+        github: { event_name, sha: "a".repeat(40), event: { repository: { fork: true } } },
+        needs: {
+          find: { outputs: { alphas: "[]", waited: "false" } },
+          sort: { outputs },
+          request: {
+            outputs: Object.fromEntries(
+              Object.entries(selected).map(([key, value]) => [key, JSON.stringify(value)]),
+            ),
+          },
+        },
+      });
+      expect(shown.map((name) => name.replace(/^.* · /, ""))).toEqual([
+        "Find the alpha cuts to wait for",
+        "Compare with checked batches",
+        "Check verification request",
+        "Code checks and build (Linux)",
+        "Unit tests (Linux; group 1/3)",
+        "Unit tests (Linux; group 2/3)",
+        "Unit tests (Linux; group 3/3)",
+        "Integration tests (Linux; group 1/3)",
+        "Integration tests (Linux; group 2/3)",
+        "Integration tests (Linux; group 3/3)",
+        "Environment checks (Linux; group 1/2)",
+        "Environment checks (Linux; group 2/2)",
+        "Browser tests (Linux; group 1/2)",
+        "Browser tests (Linux; group 2/2)",
+        "Automatic startup checks (Linux)",
+      ]);
+    },
+  );
 });
 
 // The velocity review's fix 3, the captain's pick "Let main's sort step

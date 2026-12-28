@@ -37,6 +37,12 @@ name: main
 # a version a main check ran, and the next run's alpha wait reads no alpha
 # this run would have started. The next batch, combined on top of main,
 # checks the change, and its alpha ships it.
+#
+# In a fork the run checks the Linux lanes alone and cuts no alpha. GitHub's
+# shared Macs leave most of a fork's Mac jobs with no machine until they are
+# cancelled, and a fork gets none of the project's signing keys, so its main
+# would read failed after every merge and hide a failure that is real
+# (docs/testing/fork-main-check.md).
 
 # Phone-only and docs-only pushes do not start this workflow (INF-2492), the
 # Android app's included (INF-10335).
@@ -177,6 +183,7 @@ jobs:
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b
         env:
           TREE: ${{ github.event.head_commit.tree_id }}
+          FORK: ${{ github.event.repository.fork }}
         with:
           script: |
             const {pathToFileURL} = require('node:url');
@@ -194,13 +201,18 @@ jobs:
                 core.warning(sorted.reason);
               }
             }
+            if (process.env.FORK === 'true') {
+              const {MAC_LANES, MAIN_LANES} = await import(pathToFileURL(`${process.env.GITHUB_WORKSPACE}/scripts/check-lanes.mjs`).href);
+              sorted.lanes = (sorted.lanes ?? MAIN_LANES).filter((lane) => !MAC_LANES.includes(lane));
+              sorted.reason += ' In a fork this check runs no Mac lane and cuts no alpha.';
+            }
             core.notice(sorted.reason);
             await core.summary.addHeading('How this push was sorted').addRaw(sorted.reason).write();
             core.setOutput('kind', sorted.kind);
             core.setOutput('batch', String(sorted.run ?? ''));
             core.setOutput('pull', String(sorted.pull ?? ''));
-            // A partly covered push's verify call takes verify.yml's lanes
-            // alone; its startup fixtures are this run's own job.
+            // A verify call that names lanes takes verify.yml's alone; the
+            // startup fixtures are this run's own job.
             core.setOutput('lanes', JSON.stringify((sorted.lanes ?? []).filter((lane) => lane !== 'startup')));
             core.setOutput('startup', String((sorted.lanes ?? []).includes('startup')));
   # A push whose files are a passed batch's. The alpha's proof follows its
@@ -258,8 +270,9 @@ jobs:
             core.setFailed('GitHub had not cancelled this check after ten minutes.');
   # The full check's checks part: the Linux checks, and the Mac lanes with
   # only the journeys tagged MAC_ONLY_TAG. The rest of the journeys run at the
-  # release (INF-2480). A partly covered push runs only the lanes its sort
-  # named, with the same confirm, and none when it named none.
+  # release (INF-2480). A partly covered push, and every check in a fork, runs
+  # only the lanes its sort named, with the same confirm, and none when it
+  # named none.
   verify:
     needs: [alpha-wait, sort]
     if: ${{ !cancelled() && needs.sort.outputs.kind != 'covered' && needs.sort.outputs.kind != 'outside' && (needs.sort.outputs.kind != 'partial' || needs.sort.outputs.lanes != '[]') }}
@@ -279,7 +292,7 @@ jobs:
       # confirms its own (INF-8458's fix; docs/testing.md, "Main's desktop
       # release check"). Main's check is still never retried.
       confirm_in_group: true
-      lanes: ${{ needs.sort.outputs.kind == 'partial' && needs.sort.outputs.lanes || '' }}
+      lanes: ${{ needs.sort.outputs.lanes != '[]' && needs.sort.outputs.lanes || '' }}
   # The Linux automatic startup fixtures, beside the full check, on GitHub's
   # hosted Ubuntu; a covered push's batch ran them (batch-checks.yml).
   startup:
@@ -294,10 +307,10 @@ jobs:
   # every check above passed, the last job starts release.yml by dispatch,
   # naming this run. The release names itself after this run, waits for it to
   # end and reads its proof (scripts/main-alpha-proof.mjs). A check started
-  # by hand cuts no alpha.
+  # by hand cuts no alpha, and neither does a fork's.
   alpha:
     needs: [alpha-wait, sort, covered, partial, outside, verify, startup]
-    if: ${{ !cancelled() && !failure() && github.event_name != 'workflow_dispatch' && (needs.sort.outputs.kind == 'full' || needs.sort.outputs.kind == 'covered' || needs.sort.outputs.kind == 'partial') }}
+    if: ${{ !cancelled() && !failure() && github.event_name != 'workflow_dispatch' && !github.event.repository.fork && (needs.sort.outputs.kind == 'full' || needs.sort.outputs.kind == 'covered' || needs.sort.outputs.kind == 'partial') }}
     name: ${{ format('{0} · Start the alpha cut', (github.event_name != 'workflow_dispatch' && 'Main push' || 'Manual request')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
