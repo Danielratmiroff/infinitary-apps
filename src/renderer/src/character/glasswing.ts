@@ -606,7 +606,7 @@ export function birdPlace(pose: BirdPose, size: number): BirdPlace {
 
 /**
  * Paint the whole first mate: wake, warm light behind, then the bird, centered on (cx, cy).
- * `alpha` is how much of the bird shows (below 1 the tesseract behind it shows through).
+ * `alpha` is how much of the bird shows; Algol's eclipses lower it.
  */
 export function paintGlasswing(
   ctx: CanvasRenderingContext2D,

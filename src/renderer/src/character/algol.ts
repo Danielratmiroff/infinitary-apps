@@ -19,7 +19,7 @@ export const ALGOL = {
   dip: 0.35,
   /** How much of the covered star's light an eclipse takes. */
   cover: 0.8,
-  /** The eyes' resting height above the character's center, in units of R. */
+  /** The orbit's height above the center, in units of R: the phones' eyes rest there, and ./flightSky takes it back out. */
   eyeRise: 0.1,
 } as const;
 

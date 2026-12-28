@@ -347,7 +347,7 @@ export type Sim = {
   bird: BirdMotion;
 };
 
-/** The bird's eased postures; `show` below 1 lets the tesseract behind it through. */
+/** The bird's eased postures; `show` is 1 in every state, which keeps the earlier body unlit. */
 export type BirdMotion = {
   show: number;
   time: number;

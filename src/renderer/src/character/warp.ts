@@ -130,9 +130,9 @@ export function sphereRadius(et: number, R: number): number {
 }
 
 /**
- * The sphere: the 16 vertices take their places on its rim, inner cell first,
- * swirling in as the black hole's do. `rank` is the black hole's winding
- * rank; `progress[i]` reports how far vertex i has gone.
+ * The sphere: the 16 lights take their places on its rim, the lowest `rank`
+ * first, swirling in as the black hole's do. `progress[i]` reports how far
+ * light i has gone.
  */
 export function placeSphereVertices(
   et: number,
@@ -213,7 +213,7 @@ type Backdrop = {
   cy: number;
   col: Rgb;
   boost: number;
-  /** Keeps the first mate's face clear. */
+  /** Dims what passes close to the middle. */
   calm: (r: number) => number;
 };
 
@@ -530,7 +530,7 @@ export function drawWarpSphere(
   ctx.restore();
 }
 
-/** The tunnel's tremble on a vertex or a crewmate: smooth noise, px for a jitter of 1. */
+/** The tunnel's tremble on a crewmate: smooth noise, px for a jitter of 1. */
 export const warpJitter = (t: number, seed: number): [number, number] => [
   noise1(t * 14 + seed * 3.1),
   noise1(t * 13 + seed * 5.7),

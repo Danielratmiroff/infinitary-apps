@@ -5,7 +5,7 @@
       "kind": "improvement",
       "area": "firstmate",
       "title": "The bird stays the bird everywhere on your computer",
-      "body": "While idle, the first mate now flies beside its constellations, planets and meteor showers instead of turning into a cube, and folds into a paper bird. The same bird marks its replies, your Devices map, your first cards and Wrapped’s Crew orbit. Settings now says that under Reduced motion the first mate still changes poses.",
+      "body": "While idle, the first mate now flies beside its constellations, planets and meteor showers instead of turning into a cube, and folds into a paper bird. The same bird marks its replies, your Devices map, your first cards and Wrapped’s Crew orbit. The Reduced motion panel in the top bar now says that the first mate still changes poses.",
       "picture": {
         "dark": "glasswing-flight-dark.webp",
         "light": "glasswing-flight-light.webp",

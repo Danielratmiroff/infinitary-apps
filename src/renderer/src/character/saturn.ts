@@ -27,9 +27,9 @@ export const SATURN = {
   tilt: -0.24,
   /** Globe radius, in units of R. */
   globe: 0.6,
-  /** Where the outer hexagon sits: the A ring, in units of R. */
+  /** The A ring's radius for the lights on it, in units of R. */
   ringA: 1.52,
-  /** Where the inner hexagon sits: the B ring, in units of R. */
+  /** The B ring's radius for the lights on it, in units of R. */
   ringB: 1.22,
   /** Angular speeds of the A ring, the B ring and the belt, rad/s: inner faster. */
   spinA: 0.55,
@@ -50,7 +50,7 @@ export const SATURN = {
   ] as readonly (readonly [number, number])[],
 } as const;
 
-/** The vertex layout the host hands over: the two hexagons and the square. */
+/** The lights by where they go, as ids: the A ring, the B ring and the globe's cloud belt. */
 export type SaturnLayout = {
   outer: readonly number[];
   inner: readonly number[];

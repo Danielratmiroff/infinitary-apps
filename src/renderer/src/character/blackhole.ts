@@ -21,11 +21,11 @@ import { band, clamp01, easeInOut, easeOut, TAU } from "./face";
 /** Projected vertex: screen x, screen y, depth scale, 4D w. */
 export type BhPt = [number, number, number, number];
 
-/** How the 16 vertices wind into the disc. */
+/** How the 16 lights wind into the disc. */
 export type BhLayout = {
-  /** Winding rank 0..15 (inner square first, hexagons after). */
+  /** Winding rank 0..15: 0 leaves first and takes the innermost slot. */
   rank: number[];
-  /** Vertex ids in winding order. */
+  /** Light ids in winding order. */
   order: number[];
 };
 
@@ -95,14 +95,13 @@ const bhRho = new Float64Array(16);
 const bhPhi = new Float64Array(16);
 
 /**
- * Wind the 16 vertices into the disk. `pts` arrive at their normal projected
- * positions and leave at the blended emote positions; `progress[i]` reports
- * how far vertex i has wound in (the caller lights its star by it). The same
- * tangential wind-up as the shipped spiral - inner cell first, hexagons
- * wrapping after, every vertex swirling in so the wind-up reads as wrapping
- * itself up - into slots on the inclined disk: rank runs inner (ISCO) to
- * outer with a trailing spiral offset and mildly differential rotation, and
- * far-side slots ride the lensed arc.
+ * Wind the 16 lights into the disk. `pts` arrive where the lights left the
+ * outline and leave at the blended positions; `progress[i]` reports how far
+ * light i has wound in (the caller lights its star by it). The lowest rank goes
+ * first and every light swirls in, so the wind-up reads as wrapping itself up,
+ * into slots on the inclined disk: rank runs inner (ISCO) to outer with a
+ * trailing spiral offset and mildly differential rotation, and far-side slots
+ * ride the lensed arc.
  */
 export function placeBlackholeVertices(
   bh: number,

@@ -66,10 +66,10 @@ export const METEOR_SCHEDULE = {
   stormDeg: 118,
   stormFrom: 0.09,
   stormFor: 0.72,
-  /** The frame fades out whole, wires and points together; the eyes stay. */
+  /** The phones' frame fades out whole, wires and points together; its eyes stay. */
   fadeAt: 0.04,
   fadeFor: 0.12,
-  /** The points come home down the stream, inner cell first. */
+  /** The storm's lights come home down the stream, the lowest rank first. */
   landAt: 0.58,
   landSpread: 0.22,
   landFor: 0.06,
@@ -90,7 +90,7 @@ export const METEOR_SCHEDULE = {
 
 const S = METEOR_SCHEDULE;
 const REACH = METEORS.reachPx;
-/** The first mate's radius at its own 280 px size: the storm's near streaks keep off its face. */
+/** The first mate's radius at its own 280 px size. */
 const CORE_R = 280 * 0.27;
 /** The storm's points start this far up the stream, beyond the sky's edge. */
 const LAND_FAR = REACH * 1.2;
@@ -225,7 +225,7 @@ const depth = (z: number, far: number, middle: number, near: number): number =>
 /**
  * The storm: streaks on near-parallel paths that fan a little from a point
  * far up the stream, in three depths (58% far, 32% middle, 10% near). The
- * nearest are kept off the first mate's face.
+ * nearest are kept off the middle, where the phones' first mate has its face.
  */
 export const STORM_METEORS: readonly Meteor[] = (() => {
   const out: Meteor[] = [];
@@ -456,9 +456,9 @@ export function stormFlights(
 export type MeteorLight = { x: number; y: number; v: number; r: number };
 
 /**
- * What the meteors light this frame, and the brightest one for the eyes to
- * follow. The first mate and the crew read the same lights, so a meteor
- * crossing behind the first mate lights the crew it passes too.
+ * What the meteors light this frame, and the brightest one (`watch`) for the
+ * phones' eyes to follow. The first mate and the crew read the same lights, so
+ * a meteor crossing behind the first mate lights the crew it passes too.
  */
 export function meteorLights(
   variant: MeteorVariant,
@@ -502,9 +502,9 @@ export function meteorLitAt(lights: readonly MeteorLight[], x: number, y: number
 }
 
 /**
- * The first mate's carriage: the hush slows its turn; the fireball turns its
- * frame to follow the crossing (`follow`, -1..1, back to 0 by the end); the
- * shower's wish is one small bow.
+ * The first mate's carriage: the shower's wish is one small bow. On the phones
+ * the hush also slows its turn (`spin`), and the fireball turns its frame to
+ * follow the crossing (`follow`, -1..1, back to 0 by the end).
  */
 export function meteorBody(
   variant: MeteorVariant,
@@ -524,7 +524,7 @@ export function meteorBody(
 }
 
 /**
- * The eyes: up at the sky, then on the brightest meteor, on each of the
+ * The phones' eyes: up at the sky, then on the brightest meteor, on each of the
  * storm's points as it lands, after the fireball as it goes, shut in happy
  * arcs for the wish, and home with a blink before the end. `landed` is the
  * last storm point to land, px from the center.
@@ -565,7 +565,8 @@ export type StormGlint = { x: number; y: number; q: number };
 
 /**
  * The last of the storm's points to land, within a moment of its landing,
- * px from the center (`home` as in stormFlights), or null: the eyes go to it.
+ * px from the center (`home` as in stormFlights), or null: the phones' eyes go
+ * to it.
  */
 export function stormLanded(
   et: number,
@@ -585,9 +586,10 @@ export function stormLanded(
 }
 
 /**
- * The storm's 16 points. `pts` arrive at their projected positions, written
- * to `home` (x, y pairs from the center `c`) for the crew canvas, which
- * draws each point while it falls home (`drawMeteorSky`). The frame fades
+ * The storm's 16 points on the phones' frame, for the readings the phones are
+ * checked against; the bird's lights land by ./flightSky. `pts` arrive at their
+ * projected positions, written to `home` (x, y pairs from the center `c`), and
+ * the crew canvas draws each point while it falls home. The frame fades
  * where it stands; `progress[i]` is how far point i has left it (the caller
  * fades a wire by the larger of its two ends, so it knits again only once
  * both are home), and `dots` hides a point while it is away and lights it as
@@ -633,7 +635,7 @@ export function placeStormVertices(
 export type Rgb = [number, number, number];
 
 export type MeteorColors = {
-  /** The wires' own light this frame: ice cyan, ember during a turn. */
+  /** The first mate's own light this frame: ice cyan, ember during a turn. */
   wire: Rgb;
   /** The app background: white light keeps its own ink on a light one. */
   bg: Rgb;
@@ -926,7 +928,7 @@ export type MeteorFrame = {
   heat: number;
   /** The storm's 16 points where the first mate last drew them, x, y pairs from its center. */
   home: ArrayLike<number>;
-  /** Each point's winding rank, inner cell first. */
+  /** Each light's place in the landing order: nearest the open wing first (`LIGHTS`, ./glasswingFlight). */
   rank: readonly number[];
 };
 

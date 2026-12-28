@@ -88,7 +88,7 @@ export function writeStormHome(at: BirdPlace, home: Float64Array): void {
 /** The figure's middle off the first mate's, and its radius, in the 300-unit stage's units. */
 type Subject = { x: number; y: number; r: number };
 const SUBJECTS: Record<ChartShow, Subject> = {
-  // The constellations' own offsets were for the old face; they are taken back out here.
+  // A constellation adds its own offset, for the phones; x and y take it back out.
   orion: { x: -122 - 0.4 * 70, y: -0.24 * 70, r: 70 },
   dipper: { x: -116, y: -0.45 * 63, r: 63 },
   saturn: { x: -124, y: 4, r: 75 },
@@ -220,7 +220,7 @@ function pair(sky: Sky, k: number, R: number, pts: SkyPt[], progress: Float64Arr
   const cos = Math.cos(PAIR_LEAN);
   const sin = Math.sin(PAIR_LEAN);
   const lean = (x: number, y: number): Pt => [x * cos - y * sin, x * sin + y * cos];
-  // The eyes' orbit was a third of the radius; on its own it opens to the whole of it.
+  // algolEye's orbit is `ALGOL.sep` of the radius it is given, so this one opens it to the whole of R.
   const wide = R / ALGOL.sep;
   ctx.lineWidth = 0.7 * u;
   for (let j = 0; j < 3; j++) {
