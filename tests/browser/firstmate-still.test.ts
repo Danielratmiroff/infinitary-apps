@@ -43,7 +43,8 @@ test("under reduced motion the first mate's still opens at rest, holds through a
   const labels: (string | null)[] = [];
   new MutationObserver((records) => {
     for (const { target } of records)
-      if (target === characters()[0]) labels.push(characters()[0]?.getAttribute("aria-label") ?? "");
+      if (target === characters()[0])
+        labels.push(characters()[0]?.getAttribute("aria-label") ?? "");
   }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["aria-label"] });
   const bridge = fakeBridge(subscribed(freshHome()));
   const busy = (busy: boolean) => bridge.push("inf:events", [{ type: "firstmate_state", busy }]);

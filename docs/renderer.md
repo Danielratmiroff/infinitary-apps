@@ -166,8 +166,16 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   The first mate's part (the hush, a passing meteor's light on its wires, the storm's points, the eyes and the wish) is drawn in `firstmatePainter.ts`; the sky is painted on the crew's far canvas, with the storm's nearest streaks on the near canvas, and the light on the crew is `crew/meteors.ts` (`docs/crew-orbits.md` "The meteors").
   The phone draws the same fidgets from the generated settings, schedule and tables (`CharacterMeteors.swift`).
   `FirstmateMachine.requestEmote(name, now, variant)` with a named variant and `pinEmote` exist for tests and review pages only - the product never forces a fidget's pick; the character's reduced-motion promise is held by `tests/e2e/last-turn.spec.ts` (a whole turn with no state change), while how each fidget draws is judged by eye.
-  Under reduced motion nothing redraws the still when a state runs out by itself, so the character plays no emote, the opening hello, a reply and an idle fidget included, and anticipates no turn (`FirstmateMachine.rest`): only listening and the first mate's own turn move its state.
-  A still at rest holds through a turn; one drawn while the first mate worked or listened, such as when a card leaves or the window shows again mid-turn, is drawn again at each input until it is at rest (`tests/browser/firstmate-still.test.ts`).
+  Under reduced motion nothing redraws the still when a state runs out by itself,
+  so the character plays no emote,
+  the opening hello,
+  a reply and an idle fidget included,
+  and anticipates no turn (`FirstmateMachine.rest`):
+  only listening and the first mate's own turn move its state.
+  A still at rest holds through a turn;
+  one drawn while the first mate worked or listened,
+  such as when a card leaves or the window shows again mid-turn,
+  is drawn again at each input until it is at rest (`tests/browser/firstmate-still.test.ts`).
   A theme switch (the `theme` prop) re-reads the colors on the next frame; the reduced-motion still, which has no next frame, is drawn again from its last frame's own inputs, so the same picture returns in the new theme's colors and the machine never steps - a switch the first mate makes mid-turn cannot leave the still showing work that has ended (`tests/e2e/still-character.spec.ts`).
   A new pixel ratio - the size control's zoom, or another display - leaves the size prop alone, so the moving loop refits the canvas on its next frame, and the still is drawn again the same way at the new sharpness instead of stretched (`onPixelRatioChange` in `src/renderer/src/character/pixelRatio.ts`, a `resolution` media query re-armed at each change, which the crew ring shares, `docs/crew-orbits.md`).
   `MachineInputs.crystalActive` is the second parameter beside `busy`, not a state: while working it closes a glowing egg around the bird, and on the answer the shell cracks open over `CRYSTAL_ANSWER_MS`.
