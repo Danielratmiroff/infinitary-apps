@@ -164,7 +164,7 @@
   "shellReducedMotionInterfaceText": "se zobrazují hned, bez vysouvání a prolínání. Zůstává jen několik krátkých prolnutí.",
   "shellReducedMotionLabel": "Omezený pohyb",
   "shellReducedMotionMateSubject": "Váš první důstojník",
-  "shellReducedMotionMateText": "je jeden nehybný obrázek. Neukazuje, kdy poslouchá nebo pracuje, nereaguje, nemrká ani nesleduje váš ukazatel.",
+  "shellReducedMotionMateText": "může měnit pózu, ale nehýbe se ani nesleduje váš ukazatel.",
   "shellReducedMotionWaveformSubject": "Křivka hlasu",
   "shellReducedMotionWaveformText": "zůstává nehybná, když mluvíte.",
   "shellSectionFigure": "Obrázek",

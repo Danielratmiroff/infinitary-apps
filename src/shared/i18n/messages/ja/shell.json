@@ -155,7 +155,7 @@
   "shellReducedMotionInterfaceText": "はスライドやフェードをせず、すぐに表示されます。短いフェードがいくつか残ります。",
   "shellReducedMotionLabel": "動きの軽減",
   "shellReducedMotionMateSubject": "一等航海士",
-  "shellReducedMotionMateText": "は1枚の静止画になります。聞いているときや作業中であることを示さず、反応したり、まばたきしたり、ポインタを追ったりしません。",
+  "shellReducedMotionMateText": "はポーズを変えることがありますが、動いたり、ポインタを追ったりしません。",
   "shellReducedMotionWaveformSubject": "音声の波形",
   "shellReducedMotionWaveformText": "は話している間も静止します。",
   "shellSectionFigure": "図",

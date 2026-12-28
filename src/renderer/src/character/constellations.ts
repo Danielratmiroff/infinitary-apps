@@ -1,11 +1,10 @@
 import { clamp01, easeInOut, noise1, TAU } from "./face";
 import { mixRgb, type Rgb, rgba, type SkyColors, type SkyDots, type SkyPt, WHITE } from "./sky";
 
-// Two constellation fidgets: Orion and the Big Dipper. The 16 vertices glide
-// onto the figure's stars - on a small arc each, so the wind-up reads as
-// stars settling rather than dots sliding - the tesseract's wires fade as
-// their ends arrive, and the stick figure traces itself line by line once
-// the stars are placed. Star positions are J2000 catalog coordinates laid
+// Two constellation fidgets: Orion and the Big Dipper. The bird's 16 lights
+// glide onto the figure's stars - on a small arc each, so the wind-up reads
+// as stars settling rather than dots sliding - and the stick figure traces
+// itself line by line once the stars are placed. Star positions are J2000 catalog coordinates laid
 // out as a chart: north up, east left, so x runs westward and y southward
 // in degrees off the figure's center. Sizes follow magnitude.
 //
@@ -42,7 +41,7 @@ export type Constellation = {
   order: readonly number[];
   /** The stick figure, as star-index pairs in tracing order. */
   lines: readonly [number, number][];
-  /** Where the eyes look while the figure holds, in gaze units. */
+  /** Where the phones' eyes look while the figure holds, in gaze units. */
   gaze: readonly [number, number];
 };
 
@@ -53,7 +52,7 @@ const star = (x: number, y: number, mag: number, extra: Partial<Star> = {}): Sta
   ...extra,
 });
 
-/** Orion, the Hunter: the figure centered on the belt, shifted so the eyes sit in the torso. */
+/** Orion, the Hunter: the figure centered on the belt. */
 export const ORION: Constellation = {
   scale: 0.13,
   offset: [0.4, 0.24],
@@ -99,7 +98,7 @@ export const ORION: Constellation = {
   gaze: [0.35, 0.55],
 };
 
-/** The Big Dipper: bowl to the right, handle to the left, hung below the eyes. */
+/** The Big Dipper: bowl to the right, handle to the left. */
 export const BIG_DIPPER: Constellation = {
   scale: 0.125,
   offset: [0, 0.45],
@@ -157,8 +156,8 @@ const rankCache = new Map<Constellation, number[]>();
 /**
  * Move the 16 vertices onto the figure's stars by the envelope `k`. `pts`
  * arrive at their projected positions and leave at the blended positions;
- * `progress[i]` reports how far vertex i has settled (the caller fades its
- * wires by it), and `dots` takes each star's size, twinkle and white core.
+ * `progress[i]` reports how far vertex i has settled (the caller lights its
+ * star by it), and `dots` takes each star's size, twinkle and white core.
  * Settling is staggered by rank, like the black hole's wind-up, and each
  * vertex travels on a small arc, alternating sides.
  */
@@ -218,8 +217,7 @@ export type ConstellationEnv = {
 /**
  * Painted AFTER the crisp geometry: the stick figure tracing itself line by
  * line from 0.27 of the emote once the stars are placed, and the nebula
- * haze where the figure carries one. The eyes are drawn by the caller on
- * top, as in every other state.
+ * haze where the figure carries one.
  */
 export function drawConstellationOver(env: ConstellationEnv): void {
   const { ctx, k, et, con, c, R, colors } = env;

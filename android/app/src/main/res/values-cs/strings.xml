@@ -11828,7 +11828,7 @@
     <string name="shellReducedMotionInterfaceText">se zobrazují hned, bez vysouvání a prolínání. Zůstává jen několik krátkých prolnutí.</string>
     <string name="shellReducedMotionLabel">Omezený pohyb</string>
     <string name="shellReducedMotionMateSubject">Váš první důstojník</string>
-    <string name="shellReducedMotionMateText">je jeden nehybný obrázek. Neukazuje, kdy poslouchá nebo pracuje, nereaguje, nemrká ani nesleduje váš ukazatel.</string>
+    <string name="shellReducedMotionMateText">může měnit pózu, ale nehýbe se ani nesleduje váš ukazatel.</string>
     <string name="shellReducedMotionWaveformSubject">Křivka hlasu</string>
     <string name="shellReducedMotionWaveformText">zůstává nehybná, když mluvíte.</string>
     <string name="shellSectionFigure">Obrázek</string>

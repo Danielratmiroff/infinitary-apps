@@ -159,27 +159,8 @@
 }
 
 .conversation-mate .mark {
-  flex: none;
-  width: 14px;
-  height: 14px;
   /* Level with the first line of the words beside it. */
   margin-top: calc((var(--text-base) * var(--leading-body) - 14px) / 2);
-  color: var(--accent);
-  transition: color var(--dur-med) linear;
-}
-.conversation-mate .mark[data-working] {
-  color: var(--hot);
-  transition-duration: var(--dur-fast);
-}
-.conversation-mate .mark .o,
-.conversation-mate .mark .i {
-  stroke: currentColor;
-}
-.conversation-mate .mark .i {
-  opacity: 0.45;
-}
-.conversation-mate .mark .d {
-  fill: currentColor;
 }
 
 .conversation-crew {

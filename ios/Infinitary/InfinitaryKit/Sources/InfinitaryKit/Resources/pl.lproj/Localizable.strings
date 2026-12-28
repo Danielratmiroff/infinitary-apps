@@ -9761,7 +9761,7 @@
 "shellReducedMotionInterfaceText" = "pojawiają się od razu, bez wsuwania i przenikania. Zostaje kilka krótkich przenikań.";
 "shellReducedMotionLabel" = "Redukcja ruchu";
 "shellReducedMotionMateSubject" = "Twój pierwszy oficer";
-"shellReducedMotionMateText" = "jest jednym nieruchomym obrazem. Nie pokazuje, kiedy słucha lub pracuje, nie reaguje, nie mruga i nie podąża za twoim wskaźnikiem.";
+"shellReducedMotionMateText" = "może zmieniać pozę, ale nie porusza się i nie podąża za twoim wskaźnikiem.";
 "shellReducedMotionWaveformSubject" = "Fala głosu";
 "shellReducedMotionWaveformText" = "pozostaje nieruchoma, gdy mówisz.";
 "shellSectionFigure" = "Rysunek";

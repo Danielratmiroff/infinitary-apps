@@ -10796,7 +10796,7 @@
     <string name="shellReducedMotionInterfaceText">hiện ra ngay thay vì trượt hay mờ dần. Một vài hiệu ứng mờ ngắn vẫn được giữ lại.</string>
     <string name="shellReducedMotionLabel">Giảm chuyển động</string>
     <string name="shellReducedMotionMateSubject">Thuyền phó của bạn</string>
-    <string name="shellReducedMotionMateText">là một ảnh tĩnh. Không hiện hiệu ứng khi đang nghe hay đang làm, không phản ứng, chớp mắt hay dõi theo con trỏ của bạn.</string>
+    <string name="shellReducedMotionMateText">có thể đổi tư thế nhưng không chuyển động hay dõi theo con trỏ của bạn.</string>
     <string name="shellReducedMotionWaveformSubject">Sóng âm giọng nói</string>
     <string name="shellReducedMotionWaveformText">đứng yên khi bạn nói.</string>
     <string name="shellSectionFigure">Hình</string>

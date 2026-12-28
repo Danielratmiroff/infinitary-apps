@@ -11140,7 +11140,7 @@
     <string name="shellReducedMotionInterfaceText">erscheinen sofort, statt zu gleiten oder einzublenden. Ein paar kurze Überblendungen bleiben.</string>
     <string name="shellReducedMotionLabel">Reduzierte Bewegung</string>
     <string name="shellReducedMotionMateSubject">Dein erster Offizier</string>
-    <string name="shellReducedMotionMateText">ist ein einzelnes Standbild. Er zeigt nicht, wann er zuhört oder arbeitet, reagiert nicht, blinzelt nicht und folgt nicht deinem Zeiger.</string>
+    <string name="shellReducedMotionMateText">kann die Pose wechseln, bewegt sich aber nicht und folgt nicht deinem Zeiger.</string>
     <string name="shellReducedMotionWaveformSubject">Die Sprachwelle</string>
     <string name="shellReducedMotionWaveformText">hält still, während du sprichst.</string>
     <string name="shellSectionFigure">Abbildung</string>

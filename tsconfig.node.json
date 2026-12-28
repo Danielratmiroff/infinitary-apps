@@ -99,6 +99,7 @@
     "src/renderer/src/character/crew/crewLift.ts",
     "src/renderer/src/character/glasswing.ts",
     "src/renderer/src/character/glasswingData.ts",
+    "src/renderer/src/character/glasswingFlight.ts",
     "src/renderer/src/character/glasswingMoments.ts",
     "src/renderer/src/character/glasswingTricks.ts",
     "src/renderer/src/character/tesseract.ts",

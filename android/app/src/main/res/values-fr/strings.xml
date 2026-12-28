@@ -11484,7 +11484,7 @@
     <string name="shellReducedMotionInterfaceText">apparaissent d’un coup au lieu de glisser ou de s’estomper. Quelques courts fondus subsistent.</string>
     <string name="shellReducedMotionLabel">Animations réduites</string>
     <string name="shellReducedMotionMateSubject">Votre second</string>
-    <string name="shellReducedMotionMateText">est une image fixe. Il ne montre pas quand il écoute ou travaille, et ne réagit pas, ne cligne pas des yeux ni ne suit votre pointeur.</string>
+    <string name="shellReducedMotionMateText">peut changer de pose, mais ne s’anime pas et ne suit pas votre pointeur.</string>
     <string name="shellReducedMotionWaveformSubject">L’onde vocale</string>
     <string name="shellReducedMotionWaveformText">reste immobile pendant que vous parlez.</string>
     <string name="shellSectionFigure">Figure</string>

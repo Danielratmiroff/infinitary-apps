@@ -158,7 +158,7 @@
   "shellReducedMotionInterfaceText": "appear at once instead of sliding or fading. A few short fades remain.",
   "shellReducedMotionLabel": "Reduced motion",
   "shellReducedMotionMateSubject": "Your first mate",
-  "shellReducedMotionMateText": "is one still picture. It does not show when it is listening or working, react, blink or follow your pointer.",
+  "shellReducedMotionMateText": "can change poses but doesn’t animate or follow your pointer.",
   "shellReducedMotionWaveformSubject": "The voice waveform",
   "shellReducedMotionWaveformText": "holds still while you talk.",
   "shellSectionFigure": "Figure",

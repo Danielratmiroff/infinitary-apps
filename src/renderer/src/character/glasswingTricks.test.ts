@@ -3,10 +3,10 @@ import { CrewOrbit } from "./crew/orbit";
 import {
   BIRD_TRICK_MS,
   type BirdTrick,
-  type CubePoint,
+  type FoldPoint,
   fallingStar,
-  foldCube,
   foldVertices,
+  paperBird,
   ribbonBird,
   trickPose,
 } from "./glasswingTricks";
@@ -26,8 +26,8 @@ describe("Glasswing tricks", () => {
     });
   });
 
-  it("holds the whole tesseract of 16 vertices from 1.76 to 3.04 s and is the bird again by 4.8 s", () => {
-    expect(foldCube(2.4)).toHaveLength(16);
+  it("holds the whole paper bird of 16 points from 1.76 to 3.04 s and is the bird again by 4.8 s", () => {
+    expect(paperBird(2.4)).toHaveLength(16);
     expect(at("fold", 1.76).fold).toBe(1);
     expect(at("fold", 3.04).fold).toBe(1);
     expect(at("fold", 1.2).fold).toBeLessThan(1);
@@ -35,13 +35,13 @@ describe("Glasswing tricks", () => {
     expect(at("fold", 4.8).fold).toBe(0);
   });
 
-  // The approved player moves each vertex from its place on the bird to the cube as the fold gathers.
-  it("moves a vertex from its place on the bird towards the cube as the fold gathers", () => {
-    const cube: CubePoint[] = [[426, 266, 1]];
-    // The first vertex starts on the outline at (326,166).
-    expect(foldVertices(cube, 0)).toEqual([[326, 166, 1]]);
-    expect(foldVertices(cube, 0.5)).toEqual([[376, 216, 1]]);
-    expect(foldVertices(cube, 1)).toEqual([[426, 266, 1]]);
+  // The approved player moves each point from its place on the bird to the figure as the fold gathers.
+  it("moves a point from its place on the bird towards the figure as the fold gathers", () => {
+    const figure: FoldPoint[] = [[426, 266, 1]];
+    // The first point starts on the outline at (326,166).
+    expect(foldVertices(figure, 0)).toEqual([[326, 166, 1]]);
+    expect(foldVertices(figure, 0.5)).toEqual([[376, 216, 1]]);
+    expect(foldVertices(figure, 1)).toEqual([[426, 266, 1]]);
   });
 
   it("brings the falling star to the raised tip at 1.42 s", () => {

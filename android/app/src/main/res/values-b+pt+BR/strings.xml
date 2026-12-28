@@ -11484,7 +11484,7 @@
     <string name="shellReducedMotionInterfaceText">aparecem de uma vez em vez de deslizar ou esmaecer. Restam alguns esmaecimentos curtos.</string>
     <string name="shellReducedMotionLabel">Movimento reduzido</string>
     <string name="shellReducedMotionMateSubject">Seu imediato</string>
-    <string name="shellReducedMotionMateText">é uma imagem parada. Ele não mostra quando está ouvindo ou trabalhando, não reage, não pisca nem segue o seu ponteiro.</string>
+    <string name="shellReducedMotionMateText">pode mudar de pose, mas não se anima nem segue o seu ponteiro.</string>
     <string name="shellReducedMotionWaveformSubject">A forma de onda da voz</string>
     <string name="shellReducedMotionWaveformText">fica parada enquanto você fala.</string>
     <string name="shellSectionFigure">Figura</string>

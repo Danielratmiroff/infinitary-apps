@@ -9761,7 +9761,7 @@
 "shellReducedMotionInterfaceText" = "появляются сразу, без сдвига и плавного проявления. Остаётся лишь несколько коротких затуханий.";
 "shellReducedMotionLabel" = "Уменьшение движения";
 "shellReducedMotionMateSubject" = "Ваш старпом";
-"shellReducedMotionMateText" = "— одно неподвижное изображение. Он не показывает, что слушает или работает, не реагирует, не моргает и не следит за указателем.";
+"shellReducedMotionMateText" = "может менять позу, но не движется и не следит за указателем.";
 "shellReducedMotionWaveformSubject" = "Волна голоса";
 "shellReducedMotionWaveformText" = "остаётся неподвижной, пока вы говорите.";
 "shellSectionFigure" = "Рисунок";

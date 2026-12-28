@@ -9761,7 +9761,7 @@
 "shellReducedMotionInterfaceText" = "erscheinen sofort, statt zu gleiten oder einzublenden. Ein paar kurze Überblendungen bleiben.";
 "shellReducedMotionLabel" = "Reduzierte Bewegung";
 "shellReducedMotionMateSubject" = "Dein erster Offizier";
-"shellReducedMotionMateText" = "ist ein einzelnes Standbild. Er zeigt nicht, wann er zuhört oder arbeitet, reagiert nicht, blinzelt nicht und folgt nicht deinem Zeiger.";
+"shellReducedMotionMateText" = "kann die Pose wechseln, bewegt sich aber nicht und folgt nicht deinem Zeiger.";
 "shellReducedMotionWaveformSubject" = "Die Sprachwelle";
 "shellReducedMotionWaveformText" = "hält still, während du sprichst.";
 "shellSectionFigure" = "Abbildung";

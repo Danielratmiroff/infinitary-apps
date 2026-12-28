@@ -238,7 +238,11 @@ The body says the ask went to a crewmate that works in the background and can ta
 Under them it says that an answer or a choice comes back as a card like this one and that cards are the only part that needs the person, and that the card can be put away while the work goes on.
 The panels are boxes of text that wrap, not a drawing, so every language fits; on a narrow card the second panel moves under the first.
 Between the first sentence and the panels, a send-off stage 180 px wide shows the real first mate sending a crewmate off into its orbit, as the center does when a crewmate starts, and Now's crewmate is the real one, 40 px, working (INF-5609).
-Both are the app's own stage part (`docs/card-authoring.md`, "The app's own stage"), in the calm motion the welcome uses; a reader without the part shows no stage and Now's still crewmate.
+Both are the app's own stage part (`docs/card-authoring.md`,
+"The app's own stage"),
+in the calm motion the welcome uses;
+a reader without the part shows no stage and Now's still crewmate,
+which a desktop window draws as the same ember bird.
 Every run of words is a saved fact (`saidMark`) and the title's fact rides `cardWordsMark` (docs/i18n.md, "Saved facts"), so the window and the phone word the note in their own language when they draw it.
 Its record keeps the note's sentences in English as its answer, without the panels.
 

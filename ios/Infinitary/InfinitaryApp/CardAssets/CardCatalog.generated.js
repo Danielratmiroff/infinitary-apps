@@ -334368,37 +334368,37 @@ var PhoneCardCatalog = (function(exports) {
   function shellReducedMotionMateText() {
     switch (currentLanguage()) {
       case "ar":
-        return `صورة ثابتة واحدة. لا يُظهر متى يستمع أو يعمل، ولا يتفاعل أو يرمش أو يتبع المؤشر.`;
+        return `يمكنه تغيير وضعيته، لكنه لا يتحرّك ولا يتبع المؤشر.`;
       case "cs":
-        return `je jeden nehybný obrázek. Neukazuje, kdy poslouchá nebo pracuje, nereaguje, nemrká ani nesleduje váš ukazatel.`;
+        return `může měnit pózu, ale nehýbe se ani nesleduje váš ukazatel.`;
       case "de":
-        return `ist ein einzelnes Standbild. Er zeigt nicht, wann er zuhört oder arbeitet, reagiert nicht, blinzelt nicht und folgt nicht deinem Zeiger.`;
+        return `kann die Pose wechseln, bewegt sich aber nicht und folgt nicht deinem Zeiger.`;
       case "es":
-        return `es una sola imagen fija. No muestra cuándo escucha o trabaja, ni reacciona, parpadea o sigue tu puntero.`;
+        return `puede cambiar de pose, pero no se anima ni sigue tu puntero.`;
       case "fr":
-        return `est une image fixe. Il ne montre pas quand il écoute ou travaille, et ne réagit pas, ne cligne pas des yeux ni ne suit votre pointeur.`;
+        return `peut changer de pose, mais ne s’anime pas et ne suit pas votre pointeur.`;
       case "ja":
-        return `は1枚の静止画になります。聞いているときや作業中であることを示さず、反応したり、まばたきしたり、ポインタを追ったりしません。`;
+        return `はポーズを変えることがありますが、動いたり、ポインタを追ったりしません。`;
       case "ko":
-        return `정지된 그림 한 장이에요. 듣거나 일하는 중임을 보여 주지 않고, 반응하거나 깜빡이거나 포인터를 따라가지 않아요.`;
+        return `자세를 바꿀 수 있지만, 움직이거나 포인터를 따라가지 않아요.`;
       case "pl":
-        return `jest jednym nieruchomym obrazem. Nie pokazuje, kiedy słucha lub pracuje, nie reaguje, nie mruga i nie podąża za twoim wskaźnikiem.`;
+        return `może zmieniać pozę, ale nie porusza się i nie podąża za twoim wskaźnikiem.`;
       case "pt-BR":
-        return `é uma imagem parada. Ele não mostra quando está ouvindo ou trabalhando, não reage, não pisca nem segue o seu ponteiro.`;
+        return `pode mudar de pose, mas não se anima nem segue o seu ponteiro.`;
       case "ru":
-        return `— одно неподвижное изображение. Он не показывает, что слушает или работает, не реагирует, не моргает и не следит за указателем.`;
+        return `может менять позу, но не движется и не следит за указателем.`;
       case "vi":
-        return `là một ảnh tĩnh. Không hiện hiệu ứng khi đang nghe hay đang làm, không phản ứng, chớp mắt hay dõi theo con trỏ của bạn.`;
+        return `có thể đổi tư thế nhưng không chuyển động hay dõi theo con trỏ của bạn.`;
       case "zh-Hans":
-        return `是一张静止的图片。它不会显示自己何时在聆听或工作，也不会做出反应、眨眼或跟随你的指针。`;
+        return `可以变换姿势，但不会播放动画，也不会跟随你的指针。`;
       case "zh-Hant":
-        return `是一張靜態圖片。它不會顯示正在聆聽或工作，也不會有反應、眨眼或跟著你的指標移動。`;
+        return `可以變換姿勢，但不會播放動畫，也不會跟著你的指標移動。`;
       case "en-XA":
-        return `[îš öñé šţîļļ þîçţûŕé. Îţ ðöéš ñöţ šĥöŵ ŵĥéñ îţ îš ļîšţéñîñĝ öŕ ŵöŕķîñĝ, ŕéáçţ, ƀļîñķ öŕ ƒöļļöŵ ýöûŕ þöîñţéŕ. ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~]`;
+        return `[çáñ çĥáñĝé þöšéš ƀûţ ðöéšñ’ţ áñîɱáţé öŕ ƒöļļöŵ ýöûŕ þöîñţéŕ. ~~~~~~~~~~~~~~~~~~~~]`;
       case "ar-XB":
-        return `‮is one still picture. It does not show when it is listening or working, react, blink or follow your pointer.‬`;
+        return `‮can change poses but doesn’t animate or follow your pointer.‬`;
     }
-    return `is one still picture. It does not show when it is listening or working, react, blink or follow your pointer.`;
+    return `can change poses but doesn’t animate or follow your pointer.`;
   }
   function shellReducedMotionWaveformSubject() {
     switch (currentLanguage()) {

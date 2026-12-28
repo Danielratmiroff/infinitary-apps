@@ -11484,7 +11484,7 @@
     <string name="shellReducedMotionInterfaceText">aparecen de inmediato en lugar de deslizarse o desvanecerse. Quedan algunos fundidos breves.</string>
     <string name="shellReducedMotionLabel">Movimiento reducido</string>
     <string name="shellReducedMotionMateSubject">Tu primer oficial</string>
-    <string name="shellReducedMotionMateText">es una sola imagen fija. No muestra cuándo escucha o trabaja, ni reacciona, parpadea o sigue tu puntero.</string>
+    <string name="shellReducedMotionMateText">puede cambiar de pose, pero no se anima ni sigue tu puntero.</string>
     <string name="shellReducedMotionWaveformSubject">La onda de voz</string>
     <string name="shellReducedMotionWaveformText">se queda quieta mientras hablas.</string>
     <string name="shellSectionFigure">Figura</string>

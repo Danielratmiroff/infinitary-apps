@@ -7,20 +7,20 @@ import { band, clamp01, easeInOut, noise1, pulse, TAU } from "./face";
 // the prototype card and chose all three ("add all 3 actually"), with the
 // card's settings: six seconds, warp speed 1x, 120 stars.
 //
-// - tunnel: looking straight down the wormhole; rings pour out from behind
-//   the first mate's eyes, stars stretch into streaks, and the crew's tilted
-//   orbits open into one flat ring flying beside the first mate.
-// - sphere: the first mate opens into a round wormhole with other stars
+// - tunnel: looking straight down the wormhole; rings pour out from its
+//   middle, stars stretch into streaks, and the crew's tilted orbits open
+//   into one flat ring flying beside the first mate.
+// - sphere: a round wormhole opens with other stars and the flying bird
 //   inside it; the crew dive in one after another and come back out.
 // - corkscrew: a side view of an hourglass wormhole; the crew peel off their
 //   orbits into a spiral line behind the first mate, through the throat.
 //
 // All three share one timeline - spool up, jump, cruise, exit, settle - and
-// one envelope. The first mate's own pose (spin, scale, squint, the sphere)
-// is drawn by firstmatePainter.ts from the helpers here; the backdrop (stars, the
-// tunnel, the hourglass, the jump and exit rings) is painted on the crew's
-// far canvas (./crew/CrewOrbit.tsx), so it reaches the crew's 560 px square
-// and passes behind the character; the crew's own moves are ./crew/warp.ts.
+// one envelope. The bird's own flight is ./glasswingFlight, and ./flightSky
+// draws the sphere and its lights; the backdrop (stars, the tunnel, the
+// hourglass, the jump and exit rings) is painted on the crew's far canvas
+// (./crew/CrewOrbit.tsx), so it reaches the crew's 560 px square and passes
+// behind the character; the crew's own moves are ./crew/warp.ts.
 //
 // Everything is DOM-free apart from the CanvasRenderingContext2D it paints.
 
@@ -123,69 +123,6 @@ export type WarpFrame = {
   heat: number;
 };
 
-/**
- * How the first mate carries itself through each warp: extra spin on its
- * two rotations (rad/s), a breath of scale, a jitter in units of its
- * radius, a squint, a held look, the glow lifted, and the corkscrew's lean.
- */
-export type WarpPose = {
-  sa: number;
-  sb: number;
-  scale: number;
-  jitter: number;
-  lid: number;
-  look: [number, number];
-  glow: number;
-  sx: number;
-  sy: number;
-  rot: number;
-};
-
-export function warpPose(variant: WarpVariant, et: number): WarpPose {
-  const k = warpEnvelope(et);
-  const sp = warpSpeed(et);
-  if (variant === "tunnel") {
-    return {
-      sa: 0.55 * k,
-      sb: 0.3 * k,
-      scale: 1 - 0.07 * pulse(et, 0.03, 0.14) + 0.05 * pulse(et, 0.13, 0.12),
-      jitter: 0.025 * sp,
-      lid: 0.3 * k,
-      look: [0, 0.05],
-      glow: 1 + 1.3 * k,
-      sx: 1,
-      sy: 1,
-      rot: 0,
-    };
-  }
-  if (variant === "sphere") {
-    return {
-      sa: 0.12 * k,
-      sb: 0,
-      scale: 1,
-      jitter: 0,
-      lid: 0,
-      look: [0, 0],
-      glow: 1 + 0.86 * k,
-      sx: 1,
-      sy: 1,
-      rot: 0,
-    };
-  }
-  return {
-    sa: 0.35 * k,
-    sb: 0,
-    scale: 1,
-    jitter: 0,
-    lid: 0.18 * k,
-    look: [0.9, 0],
-    glow: 1 + 1.14 * k,
-    sx: 1 + 0.12 * sp,
-    sy: 1 - 0.06 * sp,
-    rot: 0.12 * k,
-  };
-}
-
 /** The sphere's radius at `et`, px, for a first mate of radius `R`: it opens, swells as the crew pass through, and closes. */
 export function sphereRadius(et: number, R: number): number {
   const k = warpEnvelope(et);
@@ -195,8 +132,7 @@ export function sphereRadius(et: number, R: number): number {
 /**
  * The sphere: the 16 vertices take their places on its rim, inner cell first,
  * swirling in as the black hole's do. `rank` is the black hole's winding
- * rank; `progress[i]` reports how far vertex i has gone (the caller fades
- * its wires by it).
+ * rank; `progress[i]` reports how far vertex i has gone.
  */
 export function placeSphereVertices(
   et: number,
@@ -382,6 +318,9 @@ export const tubeRadius = (x: number, R: number): number =>
   Math.sqrt((R * 1.3) ** 2 + 0.72 * x * x);
 const SPAN = 560;
 const Q = 0.3;
+/** Px the tube's rings flow per unit of distance, and how far its stripes twist per px. */
+const TUBE_FLOW = 267;
+const STRIPE_TURN = 0.00825;
 const endFade = (x: number): number => Math.sin(Math.PI * clamp01((x + SPAN / 2) / SPAN)) ** 1.8;
 
 /** The corkscrew's wormhole, side-on: streaming stars, its silhouette, twisting stripes and rings flowing through the throat. */
@@ -408,7 +347,7 @@ function tube(b: Backdrop): void {
     ctx.lineTo(cx + x + 4 + w.sp * 83 * d * stretch, cy + y);
     ctx.stroke();
   }
-  const sc = w.tv * 267;
+  const sc = w.tv * TUBE_FLOW;
   ctx.lineWidth = 1.1;
   for (const sg of [-1, 1]) {
     for (let s = 0; s < 42; s++) {
@@ -428,7 +367,7 @@ function tube(b: Backdrop): void {
     for (let s = 0; s <= 40; s++) {
       const x = -SPAN / 2 + (s / 40) * SPAN;
       const r = tubeRadius(x, R);
-      const ph = (m / 6) * TAU + (x - sc) * 0.00825;
+      const ph = (m / 6) * TAU + (x - sc) * STRIPE_TURN;
       const X = cx + x + Q * r * Math.sin(ph);
       const Y = cy - r * Math.cos(ph);
       if (s > 0) {
@@ -458,6 +397,13 @@ function tube(b: Backdrop): void {
     ctx.ellipse(cx + x, cy, Q * r, r, 0, -Math.PI / 2, Math.PI / 2);
     ctx.stroke();
   }
+}
+
+/** A point on the corkscrew's leading stripe at `x` px from the throat, once the walls have turned with the warp's distance `tv`. */
+export function stripeAt(x: number, tv: number, R: number): [number, number] {
+  const r = tubeRadius(x, R);
+  const ph = (x - tv * TUBE_FLOW) * STRIPE_TURN;
+  return [x + Q * r * Math.sin(ph), -r * Math.cos(ph)];
 }
 
 /**
@@ -533,7 +479,7 @@ export function drawWarpBackdrop(
 }
 
 /**
- * The sphere itself, on the first mate's canvas under its wires: the
+ * The sphere itself, behind the bird that flies inside it: the
  * background swallowing what is inside, the far side's stars bent into arcs
  * toward the rim, and a bright rim that flares as the crew pass through.
  */

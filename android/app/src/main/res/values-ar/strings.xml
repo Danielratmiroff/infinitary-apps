@@ -12516,7 +12516,7 @@
     <string name="shellReducedMotionInterfaceText">تظهر فورًا بدلًا من الانزلاق أو التلاشي. يبقى عدد قليل من التلاشيات القصيرة.</string>
     <string name="shellReducedMotionLabel">تقليل الحركة</string>
     <string name="shellReducedMotionMateSubject">نائب القبطان</string>
-    <string name="shellReducedMotionMateText">صورة ثابتة واحدة. لا يُظهر متى يستمع أو يعمل، ولا يتفاعل أو يرمش أو يتبع المؤشر.</string>
+    <string name="shellReducedMotionMateText">يمكنه تغيير وضعيته، لكنه لا يتحرّك ولا يتبع المؤشر.</string>
     <string name="shellReducedMotionWaveformSubject">موجة الصوت</string>
     <string name="shellReducedMotionWaveformText">تبقى ساكنة أثناء حديثك.</string>
     <string name="shellSectionFigure">شكل</string>

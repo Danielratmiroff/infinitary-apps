@@ -9761,7 +9761,7 @@
 "shellReducedMotionInterfaceText" = "會直接出現，不會滑入或淡入。仍保留少數短暫的淡入淡出。";
 "shellReducedMotionLabel" = "減少動態效果";
 "shellReducedMotionMateSubject" = "你的大副";
-"shellReducedMotionMateText" = "是一張靜態圖片。它不會顯示正在聆聽或工作，也不會有反應、眨眼或跟著你的指標移動。";
+"shellReducedMotionMateText" = "可以變換姿勢，但不會播放動畫，也不會跟著你的指標移動。";
 "shellReducedMotionWaveformSubject" = "語音波形";
 "shellReducedMotionWaveformText" = "在你說話時保持靜止。";
 "shellSectionFigure" = "圖";

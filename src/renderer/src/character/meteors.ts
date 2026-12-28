@@ -12,8 +12,8 @@ import { band, clamp01, easeInOut, noise1, pulse, TAU } from "./face";
 //   right, short near it and long far from it; the brightest crosses behind
 //   the first mate and lights it, then the first mate makes a wish.
 // - The storm: near-parallel streaks fall in three depths, the nearest in
-//   front of the crew; the frame fades where it stands, and its 16 points
-//   rain home down the stream, inner cell first, each with a landing glint.
+//   front of the crew, and 16 lights that left the bird rain home down the
+//   stream onto its outline, nearest the open wing first.
 // - The fireball: two faint heralds, then one slow fireball crosses behind
 //   the first mate, flaring three times and throwing pieces ahead, with a
 //   wake of dust; the first mate turns to follow it.
@@ -22,9 +22,9 @@ import { band, clamp01, easeInOut, noise1, pulse, TAU } from "./face";
 // feedback). The sky and the meteors are painted on the crew's far canvas
 // (./crew/CrewOrbit.tsx), so they reach the crew's orbits and pass behind
 // every crewmate; the storm's nearest streaks go on the near canvas, in
-// front. The first mate's own part (the hush, its light, the storm's points,
-// the eyes and the wish) is drawn by firstmatePainter.ts from the helpers
-// here; the crew's light is ./crew/meteors.ts. Positions are px from the
+// front. The bird flies under that sky (./glasswingFlight), and its hush and
+// the meteors' light on it are firstmatePainter.ts's, from the helpers here;
+// the crew's light is ./crew/meteors.ts. Positions are px from the
 // first mate's center. DOM-free apart from the CanvasRenderingContext2D.
 
 export type MeteorVariant = "shower" | "storm" | "fireball";
@@ -709,16 +709,6 @@ export function meteorGlint(
     ctx.lineTo(x + dx * arm, y + dy * arm);
     ctx.stroke();
   }
-}
-
-/** The storm's landing glints on the first mate's own canvas, over its wires. */
-export function drawMeteorStormGlints(
-  ctx: CanvasRenderingContext2D,
-  glints: readonly StormGlint[],
-  col: MeteorColors,
-): void {
-  for (const g of glints)
-    meteorGlint(ctx, col, g.x, g.y, 9 + 9 * (1 - g.q), (1 - g.q) ** 1.5 * col.boost);
 }
 
 /** A meteor's head: soft light with no edge, a bright core, and a glint on the bright ones. */

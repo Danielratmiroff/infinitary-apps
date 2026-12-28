@@ -13,11 +13,8 @@ import { band, clamp01, easeInOut, easeOut, TAU } from "./face";
 // colder than the microwave background and invisible; the escaping pairs are
 // a deliberate cartoon of Hawking's pair-at-the-horizon picture.
 //
-// The character keeps its identity through the emote: the same 16 vertices
-// wind into the disk (firstmatePainter.ts owns the projection and hands the points
-// here), the wires follow them as disk streamlines, and the eyes become two
-// hot spots caught in the disk, the far one riding up the lensed arc. The
-// emote's envelope, gaze and squint are unchanged from the shipped fidget.
+// The bird flies beside it (./glasswingFlight): sixteen lights leave its outline
+// and wind into the disk, and the wires follow them as disk streamlines.
 //
 // Everything is DOM-free apart from the CanvasRenderingContext2D it paints.
 
@@ -100,7 +97,7 @@ const bhPhi = new Float64Array(16);
 /**
  * Wind the 16 vertices into the disk. `pts` arrive at their normal projected
  * positions and leave at the blended emote positions; `progress[i]` reports
- * how far vertex i has wound in (the caller fades its wires by it). The same
+ * how far vertex i has wound in (the caller lights its star by it). The same
  * tangential wind-up as the shipped spiral - inner cell first, hexagons
  * wrapping after, every vertex swirling in so the wind-up reads as wrapping
  * itself up - into slots on the inclined disk: rank runs inner (ISCO) to
@@ -148,35 +145,6 @@ export function placeBlackholeVertices(
     p[0] = sx + (tmp[0] - sx) * bi;
     p[1] = sy + (tmp[1] - sy) * bi;
   }
-}
-
-/**
- * Where an eye goes during the emote: caught in the disk just outside the
- * ISCO, the near leg passing in front of the shadow, the far leg riding up
- * the lensed arc. Returns the blended position and a depth size factor;
- * outside the emote (bh ~ 0) the base position comes back unchanged.
- */
-export function blackholeEye(
-  bh: number,
-  side: number,
-  base: [number, number],
-  c: number,
-  R: number,
-  tSec: number,
-): { x: number; y: number; depthMul: number } {
-  if (bh <= 0.001) return { x: base[0], y: base[1], depthMul: 1 };
-  const rsFull = R * SHADOW_K;
-  const rho = rsFull * (LENS_INNER + 0.22);
-  const phi = tSec * 1.35 + (side === 1 ? 0 : Math.PI);
-  const tmp: [number, number] = [0, 0];
-  lensedPoint(c, rsFull, rho, phi, tmp);
-  const k = Math.min(1, bh * 1.25);
-  const far = Math.sin(phi) > 0;
-  return {
-    x: base[0] + (tmp[0] - base[0]) * k,
-    y: base[1] + (tmp[1] - base[1]) * k,
-    depthMul: 1 + (far ? -0.12 : 0.1) * bh,
-  };
 }
 
 export type BhColors = {
@@ -229,7 +197,7 @@ function dopplerStroke(env: BhEnv, extent: number, alpha: number, whiten: number
 
 /**
  * Painted BEFORE the crisp geometry: the disk's soft halo, then the shadow
- * and its bright rim, so dots and wires passing in front of the shadow really
+ * and its bright rim, so dots passing in front of the shadow really
  * are in front of it.
  */
 export function drawBlackholeUnder(env: BhEnv): void {
@@ -238,15 +206,17 @@ export function drawBlackholeUnder(env: BhEnv): void {
   const wire = wireRgb(colors);
   // The disk's diffuse light: a soft ring-shaped halo outside the shadow.
   const outer = LENS_OUTER_R * R;
-  const g = ctx.createRadialGradient(c, c, hr * 0.9, c, c, outer);
+  const g = ctx.createRadialGradient(0, 0, hr * 0.9, 0, 0, outer);
   g.addColorStop(0, rgba(wire, 0));
   g.addColorStop(0.12, rgba(wire, 0.14 * bh * colors.boost));
   g.addColorStop(0.5, rgba(wire, 0.063 * bh * colors.boost));
   g.addColorStop(1, rgba(wire, 0));
+  ctx.save();
+  ctx.translate(c, c);
+  ctx.scale(1, LENS_Q + 0.32);
   ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.ellipse(c, c, outer, outer * (LENS_Q + 0.32), 0, 0, TAU);
-  ctx.fill();
+  ctx.fillRect(-outer, -outer, 2 * outer, 2 * outer);
+  ctx.restore();
   if (hr <= 0.5) return;
   // The shadow: the app background, swallowing whatever sits inside it.
   ctx.fillStyle = rgba(colors.bg, 0.97 * Math.min(1, bh * 1.5));
@@ -254,7 +224,8 @@ export function drawBlackholeUnder(env: BhEnv): void {
   ctx.arc(c, c, hr, 0, TAU);
   ctx.fill();
   // The photon ring: a thin bright rim just outside the shadow.
-  ctx.strokeStyle = rgba(mixRgb(wire, WHITE, 0.55), 0.8 * bh * colors.boost);
+  const lift = colors.bg[0] > 128 ? 0 : 0.55;
+  ctx.strokeStyle = rgba(mixRgb(wire, WHITE, lift), 0.8 * bh * colors.boost);
   ctx.lineWidth = Math.max(1.2, env.size * 0.006);
   ctx.beginPath();
   ctx.arc(c, c, hr * 1.06, 0, TAU);
@@ -360,8 +331,7 @@ function drawHawkingPairs(env: BhEnv, hr: number): void {
 /**
  * Painted AFTER the crisp geometry: the disk's streamlines with their lensed
  * far side, the secondary image under the shadow, the wound wires, and the
- * escaping quanta. The eyes are drawn by the caller on top, as in every
- * other state.
+ * escaping quanta.
  */
 export function drawBlackholeOver(env: BhEnv): void {
   const { ctx, bh, c, R, colors } = env;
@@ -374,16 +344,16 @@ export function drawBlackholeOver(env: BhEnv): void {
   const tmp: [number, number] = [0, 0];
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  // Streamlines of the disk: five rings from the ISCO out. Each is one closed
+  // Streamlines of the disk, close together from the ISCO out. Each is one closed
   // curve - near side below, far side lifted over the top - so the disk and
   // its lensed image are literally the same ring. The approaching (left)
   // side is beamed brighter.
-  const N = 5;
+  const N = 21;
   const segs = 64;
   for (let k = 0; k < N; k++) {
     const t = k / (N - 1);
     const rho = inner + (outer - inner) * t ** 1.15;
-    const alpha = (0.55 - 0.22 * t) * form * colors.boost;
+    const alpha = (k % 4 ? 0.24 : 0.55 - 0.22 * t) * form * colors.boost;
     ctx.strokeStyle = dopplerStroke(env, outer, alpha, 0.6);
     ctx.lineWidth = Math.max(1, env.size * 0.0045) * (1.25 - 0.4 * t);
     ctx.beginPath();
