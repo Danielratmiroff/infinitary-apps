@@ -12,6 +12,7 @@ import {
   contractChange,
 } from "../connection/contractChanges";
 import { GENERATE_IMAGE_TOOL_NAME } from "../pi/generateImageTool";
+import { GENERATE_VIDEO_TOOL_NAME } from "../pi/generateVideoTool";
 import { compactionNow } from "../session/compaction";
 import type { SessionBackend, SessionShape, SessionSpec } from "../session/session";
 import { sameNames } from "../session/workRecovery";
@@ -48,6 +49,8 @@ export function runbooksThere(
 
 /** A computer that opens a session at the Max reasoning level (`reasoning-max.md`). */
 const REASONING_ABOVE_XHIGH = contractChange("reasoning-max");
+/** A computer that sends a crew conversation's requests at Persistent (`persistent-reasoning.md`). */
+export const PERSISTENT_REASONING = contractChange("persistent-reasoning");
 /** A computer that serves the routed `web_search` and takes `providerSearch` (`web-search-list.md`). */
 const WEB_SEARCH_LIST = contractChange("web-search-list");
 
@@ -243,6 +246,9 @@ export function askedSpec(backend: SessionBackend, spec: HeldSpec, there: OpenTh
     },
     ...(spec.model ? { model: spec.model } : {}),
     ...(spec.speed && supportsSpeed ? { speed: true } : {}),
+    ...(spec.persistent && takes.listsChange(deviceId, PERSISTENT_REASONING)
+      ? { persistent: true }
+      : {}),
     thinking: {
       // An older computer refuses the whole spec over a level it has no word for.
       level:
@@ -274,12 +280,14 @@ export function askedSpec(backend: SessionBackend, spec: HeldSpec, there: OpenTh
     // Only to a computer that builds the fence, refused above for any other.
     ...(spec.fenced ? { fenced: true } : {}),
     // Served commands, it binds the bridged tools there too, for its shell alone
-    // or for the command tool that computer builds over them in place of the home's.
+    // or for the command tool that computer builds over them in place of the home's;
+    // served tools, it binds the command-only ones there for its shell alone.
     tools: [
       ...(spec.appCommandTool
         ? spec.tools.filter((tool) => tool.name !== APP_COMMAND_TOOL_NAME)
         : spec.tools),
       ...(spec.appCommands ?? []),
+      ...(spec.shellCommands ?? []),
     ].map((tool) => tool.name),
     ...(spec.appCommands
       ? spec.appCommandTool
@@ -341,9 +349,14 @@ export function askedSpec(backend: SessionBackend, spec: HeldSpec, there: OpenTh
 /**
  * The tools a session is served beside its crewmate's own (`crewHostedTools`),
  * each only where its instructions name it: the routed `web_search`
- * (docs/web-search.md) and `generate_image` (docs/image-generation.md).
+ * (docs/web-search.md), `generate_image` (docs/image-generation.md) and
+ * `generate_video` (docs/video-generation.md).
  */
-const HOSTED_TOOLS: ReadonlySet<string> = new Set([ROUTED_SEARCH.tool, GENERATE_IMAGE_TOOL_NAME]);
+const HOSTED_TOOLS: ReadonlySet<string> = new Set([
+  ROUTED_SEARCH.tool,
+  GENERATE_IMAGE_TOOL_NAME,
+  GENERATE_VIDEO_TOOL_NAME,
+]);
 
 /**
  * The spec to open there again. Instructions stay exactly as the home

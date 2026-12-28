@@ -269,6 +269,34 @@
       <string>%1$ld 项冲突</string>
     </dict>
   </dict>
+  <key>batchesPanelPracticeClashesKey</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项与 %2$@ 冲突</string>
+    </dict>
+  </dict>
+  <key>batchesPanelPracticeClashesWith</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%2$ld 项与 %1$@ 冲突</string>
+    </dict>
+  </dict>
   <key>batchesPanelPracticeFits</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -283,6 +311,20 @@
       <string>%1$ld 项可合入</string>
     </dict>
   </dict>
+  <key>batchesPanelPracticeMoved</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项批准后有改动</string>
+    </dict>
+  </dict>
   <key>batchesPanelPracticeRebuilding</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -295,6 +337,34 @@
       <string>ld</string>
       <key>other</key>
       <string>%1$ld 项重建中</string>
+    </dict>
+  </dict>
+  <key>batchesPanelPracticeRefused</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项无法加入</string>
+    </dict>
+  </dict>
+  <key>batchesPanelPracticeTrying</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项正在尝试</string>
     </dict>
   </dict>
   <key>batchesPanelPracticeUnchecked</key>
@@ -675,6 +745,20 @@
       <string>%2$@，事件 %3$@。</string>
     </dict>
   </dict>
+  <key>cardContributionUncredited</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 个提交未计入任何人名下：其作者或提交者地址不属于任何人</string>
+    </dict>
+  </dict>
   <key>cardFilesAll</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -843,6 +927,20 @@
       <string>你的 %1$ld 条消息</string>
     </dict>
   </dict>
+  <key>cardRecordSpendUnpriced</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@responses@</string>
+    <key>responses</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 条回复无价格</string>
+    </dict>
+  </dict>
   <key>cardRevisedPartsNew</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -883,6 +981,48 @@
       <string>ld</string>
       <key>other</key>
       <string>另外 %1$ld 个小节</string>
+    </dict>
+  </dict>
+  <key>cardRevisionLineNamedNumbered</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@number@</string>
+    <key>number</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>“%1$@ %2$ld”</string>
+    </dict>
+  </dict>
+  <key>cardRevisionLinkChange</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@number@</string>
+    <key>number</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>改动 %1$ld</string>
+    </dict>
+  </dict>
+  <key>cardRevisionLinkNumbered</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@number@</string>
+    <key>number</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$@ %2$ld</string>
     </dict>
   </dict>
   <key>cardRunFinished</key>
@@ -939,6 +1079,20 @@
       <string>ld</string>
       <key>other</key>
       <string>%1$@ 有 %2$ld 次已保存的重置可以立即使用，用来恢复额度。</string>
+    </dict>
+  </dict>
+  <key>cardShareAllowanceUnlimited</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>已使用 %1$ld 个免费链接，数量不限。</string>
     </dict>
   </dict>
   <key>cardShareDayCount</key>
@@ -1051,6 +1205,202 @@
       <string>ld</string>
       <key>other</key>
       <string>设置 · %1$ld 个值</string>
+    </dict>
+  </dict>
+  <key>communityFileCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 个文件</string>
+    </dict>
+  </dict>
+  <key>communityPanelCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 个面板</string>
+    </dict>
+  </dict>
+  <key>communityPanelsBest</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 个面板，最匹配在前</string>
+    </dict>
+  </dict>
+  <key>communityPanelsNewest</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 个面板，最新在前</string>
+    </dict>
+  </dict>
+  <key>communityPartCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 个卡片部件</string>
+    </dict>
+  </dict>
+  <key>communityRunbooksBest</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 个操作手册，最匹配在前</string>
+    </dict>
+  </dict>
+  <key>communityRunbooksNewest</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 个操作手册，最新在前</string>
+    </dict>
+  </dict>
+  <key>communityShowAllCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>显示全部 %1$ld 个</string>
+    </dict>
+  </dict>
+  <key>communityShowAllPanels</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>显示全部 %1$ld 个面板</string>
+    </dict>
+  </dict>
+  <key>communityShowAllRunbooks</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>显示全部 %1$ld 个操作手册</string>
+    </dict>
+  </dict>
+  <key>communityShowAllVersions</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>显示全部 %1$ld 个版本</string>
+    </dict>
+  </dict>
+  <key>communityShowMoreCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>再显示 %1$ld 个</string>
+    </dict>
+  </dict>
+  <key>communitySkillCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 个技能</string>
+    </dict>
+  </dict>
+  <key>communityVersions</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>版本</string>
     </dict>
   </dict>
   <key>composerLines</key>
@@ -1207,6 +1557,20 @@
       <string>%1$ld 个项目</string>
     </dict>
   </dict>
+  <key>feedBatchAnswerSendBack</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>从暂缓的这批改动中退回了 %1$ld 个改动</string>
+    </dict>
+  </dict>
   <key>feedBatchFormedMany</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -1261,6 +1625,34 @@
       <string>ld</string>
       <key>other</key>
       <string>%1$ld 次修复仍未让检查通过——你的大副会问你接下来怎么办</string>
+    </dict>
+  </dict>
+  <key>feedServerRestarted</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@minutes@</string>
+    <key>minutes</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>Infinitary 在%1$@上有 %2$ld 分钟完全没有运行，唤醒也不起作用，因此已重新启动。</string>
+    </dict>
+  </dict>
+  <key>feedServerWoken</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@minutes@</string>
+    <key>minutes</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>系统在%1$@上把 Infinitary 暂停了 %2$ld 分钟。它已被唤醒，并从停下的地方继续。</string>
     </dict>
   </dict>
   <key>feedTagCheckFinished</key>
@@ -1627,7 +2019,7 @@
       <string>另有 %1$ld 个提供的模型没有级别</string>
     </dict>
   </dict>
-  <key>nowPanelBoardDroppedToggle</key>
+  <key>nowPanelBoardAskFold</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
     <string>%1$#@count@</string>
@@ -1638,7 +2030,21 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>已放弃 · %1$ld</string>
+      <string>%1$ld 个已完成</string>
+    </dict>
+  </dict>
+  <key>nowPanelBoardAsksLabel</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>你的请求，%1$ld 条消息</string>
     </dict>
   </dict>
   <key>nowPanelBoardListLabel</key>
@@ -2229,6 +2635,20 @@
       <string>%1$ld 个工作中</string>
     </dict>
   </dict>
+  <key>projectFilesFaultLongKey</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@limit@</string>
+    <key>limit</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%2$@ 的名称超过 %1$ld 个字符；更短的名称即可。</string>
+    </dict>
+  </dict>
   <key>projectSummaryIdle</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2283,6 +2703,20 @@
       <string>ld</string>
       <key>other</key>
       <string>%2$@ 中的 %1$ld 个任务现在改为在本地构建，不创建拉取请求。</string>
+    </dict>
+  </dict>
+  <key>projectsFolderFollowed</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%2$@ 现在使用移动后的文件夹。%1$ld 项未完成的任务随之转移。</string>
     </dict>
   </dict>
   <key>projectsMoveAsks</key>
@@ -2523,6 +2957,76 @@
       <string>%1$ld 分钟前</string>
     </dict>
   </dict>
+  <key>recordAttentionPartsDo</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>由它的 %1$ld 个部分完成工作</string>
+    </dict>
+  </dict>
+  <key>recordCompacted</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>已折叠 %1$ld 条较早的事件</string>
+    </dict>
+  </dict>
+  <key>recordDeliveredCopyCommits</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 个不在主分支上的提交，已保存</string>
+    </dict>
+  </dict>
+  <key>recordDeliveredCopyCommitsEdits</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 个不在主分支上的提交和未提交的改动，已保存</string>
+    </dict>
+  </dict>
+  <key>recordDeliveredPartsPlanned</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>未完成的部分 %2$@ 保持已计划状态</string>
+    </dict>
+  </dict>
   <key>recordFoldedMore</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2577,6 +3081,188 @@
       <string>ld</string>
       <key>other</key>
       <string>知识 %1$ld</string>
+    </dict>
+  </dict>
+  <key>recordMoveHoursAgo</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 小时前</string>
+    </dict>
+  </dict>
+  <key>recordMoveMinutesAgo</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 分钟前</string>
+    </dict>
+  </dict>
+  <key>recordNoteCrewAnsweringAgain</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>在其服务商处失败 %1$ld 次后，正在重新作答</string>
+    </dict>
+  </dict>
+  <key>recordNoteCrewLintAtCommit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>提交时的 lint 检查：%1$ld 条发现——%2$@</string>
+    </dict>
+  </dict>
+  <key>recordNoteCrewQuietSteersUnread</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 条引导未读</string>
+    </dict>
+  </dict>
+  <key>recordNoteHostKeptCommits</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>它尚未合并的 %1$ld 个提交</string>
+    </dict>
+  </dict>
+  <key>recordNoteHostKeptCommitsAndEdits</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>它尚未合并的 %1$ld 个提交和未提交的改动</string>
+    </dict>
+  </dict>
+  <key>recordNoteMergeBatchSentBack</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>已从暂缓的这批改动中退回 %1$ld 个改动：%2$@</string>
+    </dict>
+  </dict>
+  <key>recordNoteMergeBatchSentBackFix</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>已从暂缓的这批改动中退回 %1$ld 个改动，并声明此任务的改动是它的修正：%2$@</string>
+    </dict>
+  </dict>
+  <key>recordNoteTaskLeftoverKeepsHanded</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>它保留的 %1$ld 个作业已交给 %2$@</string>
+    </dict>
+  </dict>
+  <key>recordNoteTaskLeftoverStopsHanded</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>它的 %1$ld 个停止步骤已交给 %2$@</string>
+    </dict>
+  </dict>
+  <key>recordNoteTaskLeftoversRemoved</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>已移除剩余文件：船员留下的 %1$ld 项，%2$@</string>
+    </dict>
+  </dict>
+  <key>recordNoteTaskLeftoversRemovedEvidenceAnd</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>已移除剩余文件：证据文件夹和船员留下的其他 %1$ld 项，%2$@</string>
     </dict>
   </dict>
   <key>recordPartsClosedFold</key>
@@ -2731,6 +3417,62 @@
       <string>ld</string>
       <key>other</key>
       <string>还有 %1$ld 项。</string>
+    </dict>
+  </dict>
+  <key>refuseNoCardInThisProjectIsPutAside</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>此项目中没有放到一边的卡片；其他项目中有 %1$ld 张卡片放到了一边</string>
+    </dict>
+  </dict>
+  <key>remoteLoginNeedsToolsNext</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>请在那里用它的软件应用或软件包管理器安装，然后再请求一次。</string>
+    </dict>
+  </dict>
+  <key>remoteLoginStoppedAddLimit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>为 %2$@ 准备 Infinitary 达到了 %1$ld 分钟的时间上限，已停止。</string>
+    </dict>
+  </dict>
+  <key>remoteLoginStoppedUpdateLimit</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>在 %2$@ 上更新 Infinitary 达到了 %1$ld 分钟的时间上限，已停止。</string>
     </dict>
   </dict>
   <key>secretsAllowShort</key>
@@ -2929,6 +3671,62 @@
       <string>%1$@ · %2$ld 个需要登录</string>
     </dict>
   </dict>
+  <key>settingsAppearanceThemeAll</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>显示全部 %1$ld 个主题</string>
+    </dict>
+  </dict>
+  <key>settingsAutomationCostDay</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>每天约运行 %1$ld 次。即使没有变化，每次运行也是大副的一轮。</string>
+    </dict>
+  </dict>
+  <key>settingsAutomationCostWatch</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>每 %1$ld 分钟查看一次，不占用你的额度。每次变化是大副的一轮，每小时最多 %2$@ 轮。</string>
+    </dict>
+  </dict>
+  <key>settingsAutomationCostWeek</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>每周约运行 %1$ld 次。即使没有变化，每次运行也是大副的一轮。</string>
+    </dict>
+  </dict>
   <key>settingsAutomationRunCatchingUpMissed</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2985,6 +3783,20 @@
       <string>%1$ld 个标签符合</string>
     </dict>
   </dict>
+  <key>settingsDecisionsModelCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 个决定模型</string>
+    </dict>
+  </dict>
   <key>settingsDevicesCarryAsk</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -2997,6 +3809,20 @@
       <string>ld</string>
       <key>other</key>
       <string>它的 %1$ld 个任务在%2$@上继续，每个都从这台电脑带回的最后一次提交开始。</string>
+    </dict>
+  </dict>
+  <key>settingsDevicesCarryAskOnThis</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>它的 %1$ld 个任务在这台电脑上继续，每个都从这台电脑带回的最后一次提交开始。</string>
     </dict>
   </dict>
   <key>settingsDevicesCarryEarlier</key>
@@ -3053,6 +3879,20 @@
       <string>ld</string>
       <key>other</key>
       <string>它在 %2$@ 上的 %1$ld 个任务会停止。随后 Infinitary 会移除它在那里设置的内容，包括它的登录。</string>
+    </dict>
+  </dict>
+  <key>settingsDevicesSchedulerOffWaiting</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>在那里等候的 %1$ld 个运行会立即开始。</string>
     </dict>
   </dict>
   <key>settingsDevicesStandbyCatchingUp</key>
@@ -3319,6 +4159,20 @@
       <string>ld</string>
       <key>other</key>
       <string>大副所在的电脑。每台电脑上的大副和船员都通过这里的登录访问 %2$@。</string>
+    </dict>
+  </dict>
+  <key>settingsKeyboardKeylessShow</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>显示 %1$ld 条无按键的命令</string>
     </dict>
   </dict>
   <key>settingsPhoneAutomationActive</key>
@@ -3769,6 +4623,104 @@
       <string>%2$@显示 %1$ld 个数字，峰值船员始终排在首位。在图片上按下一个数字即可更换。</string>
     </dict>
   </dict>
+  <key>settleAgoDays</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 天前</string>
+    </dict>
+  </dict>
+  <key>settleAgoHours</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 小时前</string>
+    </dict>
+  </dict>
+  <key>settleAgoMinutes</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 分钟前</string>
+    </dict>
+  </dict>
+  <key>settleBatchSentBackSummaryTimes</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>从这批改动中退回过 %1$ld 次</string>
+    </dict>
+  </dict>
+  <key>settleBatchSentBackTimes</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>退回过 %1$ld 次</string>
+    </dict>
+  </dict>
+  <key>settleDurationHours</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld小时 %2$@分</string>
+    </dict>
+  </dict>
+  <key>settleDurationMinutes</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld分</string>
+    </dict>
+  </dict>
   <key>shareNotesCount</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3853,6 +4805,230 @@
       <string>还有 %1$ld 个项目</string>
     </dict>
   </dict>
+  <key>shellProjectWaitingElsewhere</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>其他项目有 %1$ld 个等你处理</string>
+    </dict>
+  </dict>
+  <key>taskChecksAllowedToFailCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项允许失败</string>
+    </dict>
+  </dict>
+  <key>taskChecksCancelledCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项已取消</string>
+    </dict>
+  </dict>
+  <key>taskChecksDidNotStartCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项未开始</string>
+    </dict>
+  </dict>
+  <key>taskChecksErrorCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项出错</string>
+    </dict>
+  </dict>
+  <key>taskChecksFailedCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项未通过</string>
+    </dict>
+  </dict>
+  <key>taskChecksNeedsDecisionCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项需要决定</string>
+    </dict>
+  </dict>
+  <key>taskChecksNeutralCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项中性</string>
+    </dict>
+  </dict>
+  <key>taskChecksOutOfDateCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项已过时</string>
+    </dict>
+  </dict>
+  <key>taskChecksPassedCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项已通过</string>
+    </dict>
+  </dict>
+  <key>taskChecksRequiredNotReportedCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项必需，未报告</string>
+    </dict>
+  </dict>
+  <key>taskChecksRunningCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项运行中</string>
+    </dict>
+  </dict>
+  <key>taskChecksSkippedCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项已跳过</string>
+    </dict>
+  </dict>
+  <key>taskChecksTimedOutCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项已超时</string>
+    </dict>
+  </dict>
+  <key>taskChecksWaitingInQueueCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项在 CI 队列中等待</string>
+    </dict>
+  </dict>
+  <key>taskChecksWaitingToStartCount</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 项等待启动</string>
+    </dict>
+  </dict>
   <key>taskLeftoversEvidenceAnd</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3879,6 +5055,34 @@
       <string>ld</string>
       <key>other</key>
       <string>船员留下的 %1$ld 项，%2$@</string>
+    </dict>
+  </dict>
+  <key>taskStatusPartsDoWork</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>由它的 %1$ld 个部分完成工作</string>
+    </dict>
+  </dict>
+  <key>taskStatusWaitingOnTasks</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>正在等待 %1$ld 个任务</string>
     </dict>
   </dict>
   <key>uiCardListAside</key>
@@ -3934,7 +5138,7 @@
       <key>NSStringFormatValueTypeKey</key>
       <string>ld</string>
       <key>other</key>
-      <string>已完成 %1$ld 项</string>
+      <string>完成 %1$ld 项</string>
     </dict>
   </dict>
   <key>uiTaskFactsFoldedMore</key>
@@ -3965,6 +5169,20 @@
       <string>· 已跳过 %1$ld 项</string>
     </dict>
   </dict>
+  <key>uiTaskResourceRunDeclared</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%2$#@processors@</string>
+    <key>processors</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%2$ld 个处理器 · 申报 %1$@ GB</string>
+    </dict>
+  </dict>
   <key>uiTaskResourceRunFree</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -3993,6 +5211,20 @@
       <string>%1$@ 上的命令已结束 · 剩余 %2$ld 个进程</string>
     </dict>
   </dict>
+  <key>uiTaskResourceRunProgramEndedHere</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@processes@</string>
+    <key>processes</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>这台电脑上的命令已结束 · 剩余 %1$ld 个进程</string>
+    </dict>
+  </dict>
   <key>uiTaskResourceRunWaited</key>
   <dict>
     <key>NSStringLocalizedFormatKey</key>
@@ -4005,6 +5237,34 @@
       <string>ld</string>
       <key>other</key>
       <string>已等待 %1$ld 分钟</string>
+    </dict>
+  </dict>
+  <key>uiTaskResourceUseProcesses</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@processes@</string>
+    <key>processes</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%1$ld 个进程</string>
+    </dict>
+  </dict>
+  <key>uiTaskResourceUseProcessors</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@processors@</string>
+    <key>processors</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>%2$@ 个处理器</string>
     </dict>
   </dict>
   <key>updateSourceAvailable</key>
@@ -4033,6 +5293,20 @@
       <string>ld</string>
       <key>other</key>
       <string>%1$@ 仍有 %3$ld 个更新的提交，最新到 %2$@。</string>
+    </dict>
+  </dict>
+  <key>updateWorkResuming</key>
+  <dict>
+    <key>NSStringLocalizedFormatKey</key>
+    <string>%1$#@count@</string>
+    <key>count</key>
+    <dict>
+      <key>NSStringFormatSpecTypeKey</key>
+      <string>NSStringPluralRuleType</string>
+      <key>NSStringFormatValueTypeKey</key>
+      <string>ld</string>
+      <key>other</key>
+      <string>正在恢复更新暂停的工作，共 %1$ld 个任务。</string>
     </dict>
   </dict>
   <key>wrappedRunUnit</key>

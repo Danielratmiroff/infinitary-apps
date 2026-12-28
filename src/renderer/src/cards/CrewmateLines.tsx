@@ -15,6 +15,7 @@ import { FactDot, PlanMark } from "../design/core/TaskFacts";
 import { useWindowedRows } from "../design/core/windowedRows";
 import { useCardFind } from "./cardFind";
 import { cardOfBlock } from "./crewmateState";
+import { SaidText } from "./SaidText";
 import { SentRows } from "./SentRows";
 
 /**
@@ -323,7 +324,9 @@ type RowProps = {
  * (`useWindowedRows`, docs/renderer.md "Long lists"), so a session of
  * thousands of lines opens at its newest line as fast as a short one; the
  * lines above and below stand as space of their height. `log` is the
- * transcript's scroller, and `atEnd` whether the captain reads at its end.
+ * transcript's scroller, `atEnd` whether the captain reads at its end, and
+ * `onScroll` hears each of its scrolls the rows read, told whether it moved
+ * up (`useWindowedRows`).
  */
 export function CrewmateLines({
   taskId,
@@ -340,6 +343,7 @@ export function CrewmateLines({
   onOpenChange,
   log,
   atEnd,
+  onScroll,
 }: {
   taskId: string;
   detail: TaskDetail;
@@ -356,6 +360,7 @@ export function CrewmateLines({
   onOpenChange: (url: string) => void;
   log: React.RefObject<HTMLElement | null>;
   atEnd: () => boolean;
+  onScroll: (movedUp: boolean) => void;
 }) {
   const list = useRef<HTMLDivElement | null>(null);
   const keys = useMemo(() => lines.map((line) => line.id), [lines]);
@@ -368,6 +373,7 @@ export function CrewmateLines({
     estimate: LINE_ESTIMATE_PX,
     follow: atEnd,
     all: finding,
+    onScroll,
   });
   return (
     <>
@@ -399,9 +405,12 @@ export function CrewmateLines({
       {live && (
         <div className="fm-crew-row">
           <Line line={{ kind: "live", id: "live" }} mark={<Dot />} tone="hot">
-            <div className="fm-crew-said fm-crew-live" data-crew-live="">
-              {live}
-            </div>
+            <SaidText
+              className="fm-crew-said"
+              data-crew-live=""
+              text={live}
+              tail={<span className="fm-crew-caret" aria-hidden="true" />}
+            />
           </Line>
         </div>
       )}
@@ -436,7 +445,7 @@ const Row = memo(function Row({
     case "said":
       return (
         <Line line={line} mark={<Dot />}>
-          <div className="fm-crew-said">{line.text}</div>
+          <SaidText className="fm-crew-said" text={line.text} />
         </Line>
       );
     case "tool":

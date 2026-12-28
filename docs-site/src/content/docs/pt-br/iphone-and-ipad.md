@@ -1,45 +1,4 @@
 ---
-source:
-  start:
-    "335b5731a5818aed"
-  "#getting-it":
-    "bdcf9aaa5370aeb3"
-  "#join-your-computer":
-    "cab3b9b0fefecd83"
-  "#look-around-a-sample":
-    "1b8a8ac29e9d0ee5"
-  "#more-than-one-computer":
-    "3a759e701433a8cc"
-  "#what-it-shows":
-    "d1dac04ffb8c65a6"
-  "#swipe-to-decide":
-    "e09f1059c2e57852"
-  "#open-a-cards-files":
-    "97fd70c6ffe7b5f2"
-  "#a-tasks-files-in-one-place":
-    "d9a763349f0e0c7a"
-  "#where-a-tasks-time-went":
-    "f7785ecd38503d70"
-  "#your-phones-own-theme":
-    "30937530742d2a87"
-  "#group-the-crew-animation":
-    "7716df78f3cf8f4c"
-  "#read-a-card-on-an-open-foldable-iphone":
-    "9259d8f54a0ee6a1"
-  "#talk-to-your-first-mate":
-    "de2a4bfff31ed2f5"
-  "#infinitary-on-your-home-screen":
-    "b204efba7410bbd9"
-  "#shortcuts-and-siri":
-    "87b7285fd69ba52f"
-  "#settings-on-the-phone":
-    "554e13f8183ecd46"
-  "#when-your-computer-is-out-of-reach":
-    "cf4c2031d74d70f7"
-  "#tailscale-in-this-app":
-    "12d0371968b9a16a"
-  "#leave-or-remove":
-    "3c0511c00174cc33"
 title: iPhone e iPad
 description: Baixe o Infinitary para iPhone e iPad na App Store e depois conecte-se ao seu computador para ler cartões e enviar mensagens.
 ---
@@ -55,7 +14,6 @@ Ele precisa do iOS 18 ou posterior.
 ## Como obter {#getting-it}
 
 Baixe o Infinitary para iPhone e iPad na [App Store](https://apps.apple.com/app/infinitary/id6838484382).
-Para experimentar as versões novas antes, [envie um e-mail para help@getinfinitary.com para entrar no TestFlight](mailto:help@getinfinitary.com?subject=Infinitary%20TestFlight%20request).
 
 ## Conectar-se ao seu computador {#join-your-computer}
 
@@ -113,6 +71,17 @@ Os botões de um painel também funcionam ali, como **Começar agora** e **Pausa
 Pelo celular, um painel não pode mudar a aparência do próprio computador, como o tema.
 Enquanto **Filtro** foca o celular em um projeto, um painel que você configurou para aparecer só em outros projetos sai de **Painéis**, e **Todos os projetos** o traz de volta ao mesmo lugar; veja [Mostrar um painel só em alguns projetos](/pt-br/panels/#show-a-panel-only-in-some-projects).
 
+## Ler um cartão com mais espaço {#read-a-card-with-more-room}
+
+Num iPhone em pé ou deitado, enquanto **Início** mostra um cartão, o paginador de cartões fica embaixo à esquerda, ao lado de uma caixa de mensagem mais curta que diz **Pergunte ao imediato**; no iPad também, enquanto a janela do Infinitary estiver estreita.
+Toque na caixa para escrever: ela ocupa a linha inteira, e o botão de fotos e suas últimas mensagens voltam.
+Ao rolar para baixo num cartão longo, a barra superior, o paginador, a caixa de mensagem e os botões no pé do cartão saem do caminho, e o cartão ocupa a tela enquanto as palavras que você lê ficam onde estão.
+Perto do fim do cartão, os botões e a caixa de mensagem voltam junto com a rolagem.
+Role um pouco para cima, toque na linha do título do cartão, mova o foco do teclado ou chegue ao fim dele, e eles voltam.
+Enquanto estão fora, a linha do título do cartão mostra em qual cartão você está.
+Com o VoiceOver ou o Controle Assistivo por botão ligado, ou durante uma chamada, eles ficam no lugar.
+**Painéis** tira a barra superior do caminho da mesma forma ao rolar; **Tarefas** e **Atividade** a mantêm.
+
 ## Deslizar para decidir {#swipe-to-decide}
 
 Ative **Deslizar para decidir** em Ajustes → **Aparência** para transformar **Início** em um baralho que você responde deslizando.
@@ -146,7 +115,7 @@ Use **Abrir** em um arquivo como no cartão dele, toque em uma imagem para passa
 ## Para onde foi o tempo de uma tarefa {#where-a-tasks-time-went}
 
 No registro de uma tarefa, **Linha do tempo** vem depois de **Info** e mostra para onde foi o tempo da tarefa, desde que foi criada até ser fechada, ou até agora.
-Cada faixa (Trabalhando, Verificações, Revisão, Aguardando você, Esperando na fila, Mesclagem e Nada registrado) mostra seus trechos em um só relógio com seu total; toque em uma faixa para listar seus trechos.
+Cada faixa (Trabalhando, Verificações, Revisão, Aguardando você, Aguardando outro trabalho, Aguardando Iniciar, Esperando na fila, Mesclagem e Nada registrado) mostra seus trechos em um só relógio com seu total; toque em uma faixa para listar seus trechos. As esperas antes do início dizem por que a tarefa ainda não tinha começado: precisava antes de outro trabalho, ninguém tinha pedido o início dela ou ela esperava a vez na fila.
 
 ## O tema próprio do seu celular {#your-phones-own-theme}
 

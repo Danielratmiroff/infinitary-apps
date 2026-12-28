@@ -101,6 +101,8 @@ public struct PhoneIntelligencePage: Decodable, Sendable, Equatable {
         public let line: String?
         public let note: String?
         public let empty: String?
+        /// While its computer's pick carries the warn mark: the pick's spoken name, its label and why.
+        public let marked: String?
         public let rows: [Row]
     }
     public struct Mark: Decodable, Sendable, Equatable {
@@ -109,6 +111,8 @@ public struct PhoneIntelligencePage: Decodable, Sendable, Equatable {
     }
     public let summary: String
     public let asOf: String?
+    /// With more than one computer, the pick's name: the page shows one computer's group at a time.
+    public let computers: String?
     public let groups: [Group]
     public let marks: [Mark]
     public let foot: String
@@ -301,6 +305,13 @@ public struct PhoneProjectsPage: Decodable, Sendable, Equatable {
         public let value: String
         public let choices: [PhoneChoice]
     }
+    /// Whether work that merges on its own leaves a note, and what on and off do behind the row's info mark; absent for
+    /// the personal workspace and from an older computer.
+    public struct MergeNotes: Decodable, Sendable, Equatable {
+        public let title: String
+        public let info: String
+        public let on: Bool
+    }
     /// Who answers its crewmates' decision cards; absent for the personal workspace and from an older computer.
     public struct DecisionCards: Decodable, Sendable, Equatable {
         public let title: String
@@ -337,6 +348,7 @@ public struct PhoneProjectsPage: Decodable, Sendable, Equatable {
         public let personal: Bool
         public let delivery: Delivery
         public let asks: Asks
+        public let mergeNotes: MergeNotes?
         public let decisionCards: DecisionCards?
         public let rigor: Rigor
         public let cost: Cost?
@@ -356,12 +368,29 @@ public struct PhoneRunbooksPage: Decodable, Sendable, Equatable {
         public let description: String
         public let enabled: Bool
         public let error: String?
-        /// A project's runbook: the repository and commit it comes from.
+        /// Where an added or a project's runbook comes from.
         public let from: String?
-        /// A project's runbook: what waits on the person, each its own line.
+        /// What waits on the person, each its own line.
         public let notes: [String]?
         /// A project's runbook: the change waiting for Apply, at the commit shown.
         public let apply: Apply?
+        /// An added runbook: its Update or Turn back on, and its Remove.
+        public let presses: [Press]?
+    }
+    /// A press on an added runbook's row, by its record's id; `ask` is the question that comes first.
+    public struct Press: Decodable, Sendable, Equatable, Identifiable {
+        public enum Kind: String, Decodable, Sendable { case update, turnOn = "turn-on", remove }
+        public struct Ask: Decodable, Sendable, Equatable {
+            public let question: String
+            public let confirm: String
+            public let keep: String
+        }
+        public let kind: Kind
+        public let id: String
+        public let label: String
+        public let ask: Ask?
+        /// What an Update that changed nothing says.
+        public let refused: String?
     }
     public struct Apply: Decodable, Sendable, Equatable {
         public let commit: String

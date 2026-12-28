@@ -222,17 +222,33 @@ import Testing
             == .pressAction(abandon))
     }
 
-    /// #426, "Critique on plan cards": a tap on Critique leaves the card up, so it has no fly-off; the plan's own buttons keep theirs.
-    @Test func critiqueTapFliesNothing() throws {
+    /// #426, "Critique on plan cards", and the captain's choice to send a critiqued plan away until its critique is in:
+    /// a tap on Critique flies the card down as any other button does; the plan's own buttons keep their ways.
+    @Test func critiqueTapFliesTheCardDown() throws {
         let abandon = action("abandon", label: "Abandon", declines: true)
         let approve = action("approve", label: "Approve and build", default: true)
         let card = try makeCard(actions: [abandon, critique, approve])
 
-        #expect(PhoneSwipeDecision.isCritique(critique))
-        #expect(!PhoneSwipeDecision.isCritique(approve))
-        #expect(PhoneSwipeDecision.tapDirection(for: critique, on: card) == nil)
+        #expect(PhoneSwipeDecision.asksSecondRead(critique))
+        #expect(!PhoneSwipeDecision.asksSecondRead(approve))
+        #expect(PhoneSwipeDecision.tapDirection(for: critique, on: card) == .downward)
         #expect(PhoneSwipeDecision.tapDirection(for: approve, on: card) == .towardMain)
         #expect(PhoneSwipeDecision.tapDirection(for: abandon, on: card) == .towardOther)
+    }
+
+    /// The ask, an "advise" button on review finding cards "somewhat similar to critique": Advise sits just before the
+    /// finding's default, a tap flies the card down, and no throw presses or lists it.
+    @Test func adviseIsNeverThrownAndItsTapFliesTheCardDown() throws {
+        let leave = action("leave", label: "Leave it")
+        let advise: PhoneJSON = .object(["id": .string("advise"), "label": .string("Advise"), "advise": .bool(true)])
+        let fix = action("fix", label: "Fix it", default: true)
+        let card = try makeCard(actions: [leave, advise, fix])
+
+        #expect(PhoneSwipeDecision.footerOrder(of: card).map { $0["id"].text } == ["leave", "advise", "fix"])
+        #expect(PhoneSwipeDecision.tapDirection(for: advise, on: card) == .downward)
+        #expect(PhoneSwipeDecision.resolve(card, side: .towardMain, state: PhoneSwipeCardState()) == .pressAction(fix))
+        #expect(PhoneSwipeDecision.resolve(card, side: .towardOther, state: PhoneSwipeCardState(showsBack: true))
+            == .pressAction(leave))
     }
 
     @Test func noteCardPressesNoteOnMainAndPutsAsideOnOther() throws {
@@ -245,7 +261,7 @@ import Testing
     /// throw toward it resists until then; the minus reads nothing from the body, so a throw away still puts it aside.
     @Test func undrawnNoteResistsItsButtonAndStillPutsAside() throws {
         let card = try makeCard(actions: [], noteDoneLabel: "Got it")
-        let undrawn = PhoneSwipeCardState(revealed: false)
+        let undrawn = PhoneSwipeCardState(revealed: PhoneCardDraw.ready(revealed: false, stopped: false, hasChoices: !card.actions.isEmpty))
         #expect(PhoneSwipeDecision.resolve(card, side: .towardMain, state: undrawn) == .resist(.unavailable))
         #expect(PhoneSwipeDecision.resolve(card, side: .towardOther, state: undrawn) == .putAside)
     }

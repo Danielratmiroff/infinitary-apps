@@ -44,6 +44,7 @@ import {
 } from "@shared/standby";
 import type { SystemPackageKind } from "@shared/workUpdate";
 import type { WebSocket } from "ws";
+import { whileAnswering } from "../connection/answerNote";
 import {
   CONTRACT_CHANGES,
   changeLists,
@@ -297,6 +298,8 @@ export type HomeLinkOptions = {
    * `replayed` for one a welcome sent again because the device missed it.
    */
   onPush: (channel: string, payload: unknown, replayed: boolean) => void;
+  /** A change this device asked is made, but the home's disk did not confirm its save: a window says so. */
+  onSaveUnconfirmed?: () => void;
   /**
    * A push for this connection alone, never numbered or replayed, such as a
    * picture of a task's page it watches (docs/connection.md, "Live pushes").
@@ -885,9 +888,11 @@ export class HomeLink {
           const pending = asked ?? sent;
           if (!pending) return;
           this.pending.delete(id);
-          if (frame.ok)
+          if (frame.ok) {
+            // Said before the answer, so a window that hears both shows the change with it.
+            if (frame.unconfirmed) this.options.onSaveUnconfirmed?.();
             pending.resolve(!asked && sent?.read ? sent.read.answered(frame) : frame.value);
-          else pending.reject(new HomeRefusalError(frame.error));
+          } else pending.reject(new HomeRefusalError(frame.error));
         } else if (frame.t === "invoke") {
           void this.answer(socket, { ...frame, channel: ownChannel(frame.channel) });
         } else if (frame.t === "unpaired") {
@@ -1255,22 +1260,28 @@ export class HomeLink {
     }
     // An answer for a connection that went is dropped: the home asks again.
     if (socket.readyState !== socket.OPEN) return;
-    let text: string;
-    try {
-      text = JSON.stringify({ t: "result", id: frame.id, ...outcome });
-    } catch {
-      text = JSON.stringify({
-        t: "result",
-        id: frame.id,
-        ok: false,
-        error: `The answer to ${frame.channel} could not be sent.`,
-      });
-    }
-    try {
-      socket.send(text);
-    } catch {
-      // The close that follows ends the attempt.
-    }
+    const channel = frame.channel;
+    const send = () => {
+      let text: string;
+      try {
+        text = JSON.stringify({ t: "result", id: frame.id, ...outcome });
+      } catch {
+        text = JSON.stringify({
+          t: "result",
+          id: frame.id,
+          ok: false,
+          error: `The answer to ${channel} could not be sent.`,
+        });
+      }
+      try {
+        socket.send(text);
+      } catch {
+        // The close that follows ends the attempt.
+      }
+    };
+    // Only a request this device answered has a channel of the app's own.
+    if (outcome.ok) whileAnswering(channel, send);
+    else send();
   }
 
   private sendAsked(socket: WebSocket, asked: Asked): void {
@@ -1310,6 +1321,8 @@ export class HomeLink {
       // wait, so a switch turned back on lets it in with no new link.
       this.grace = false;
       this.update({ contact: "lost", controlOff: true });
+      // The reads that waited for this attempt: a joining window draws nothing until its look's is answered.
+      this.wake();
       const slowest = this.retryMs[this.retryMs.length - 1] ?? 60_000;
       this.retryTimer = setTimeout(() => {
         this.retryTimer = undefined;

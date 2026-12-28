@@ -98,6 +98,9 @@ export const recordFileSchema = z.object({
 });
 export type RecordFile = z.infer<typeof recordFileSchema>;
 
+/** The most remotes a moved project carries: a destination refuses a project with more. */
+export const MOVED_PROJECT_REMOTES = 32;
+
 /**
  * What the move sends beside the record files, in its manifest: each project
  * folder outside the data folder, as a bundle of every branch and the
@@ -108,6 +111,8 @@ export const movedProjectSchema = z.object({
   path: z.string().min(1).max(4096),
   /** The bundle's place among the move's files; absent for a folder that is not a repository. */
   bundle: recordPathSchema.optional(),
+  /** An empty repository has no bundle for Git to read the object format from. */
+  objectFormat: z.enum(["sha1", "sha256"]).optional(),
   remotes: z
     .array(
       z.object({
@@ -133,7 +138,7 @@ export const movedProjectSchema = z.object({
           .optional(),
       }),
     )
-    .max(32),
+    .max(MOVED_PROJECT_REMOTES),
 });
 export type MovedProject = z.infer<typeof movedProjectSchema>;
 
@@ -163,7 +168,14 @@ export const homeMoveManifestSchema = z.object({
         .array(z.object({ id: z.string().min(1).max(64), name: z.string().min(1).max(64) }))
         .max(64),
       forges: z
-        .array(z.object({ host: z.string().min(1).max(253), name: z.string().min(1).max(64) }))
+        .array(
+          z.object({
+            host: z.string().min(1).max(253),
+            name: z.string().min(1).max(64),
+            /** The host's permanent number for the account, which names it on every computer; its key does not. */
+            user: z.string().min(1).max(100).optional(),
+          }),
+        )
         .max(64),
     })
     .optional(),
@@ -223,6 +235,13 @@ export const homeMoveFactsSchema = z.object({
    * `startAtLogin` asks (`home-move-start-at-login`).
    */
   canStartAtLogin: z.literal(true).optional(),
+  /**
+   * Whether the first mate started there could update itself
+   * (`home-move-self-update`): false where it would run from a copy macOS
+   * reads as outside Applications. Absent where that computer cannot say,
+   * and from one without the change.
+   */
+  selfUpdate: z.boolean().optional(),
 });
 export type HomeMoveFacts = z.infer<typeof homeMoveFactsSchema>;
 
