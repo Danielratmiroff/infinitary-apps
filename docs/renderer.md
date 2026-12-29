@@ -138,7 +138,7 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   The rig's internal listening targets (two hexagons, the frame behind them, the dots and the size rest, `sa`, `sb`, `pulse` and `breath` at 0) still ease for every other effect to start from, and a keystroke, a tap or the voice moves nothing.
   Entering listening raises the bird at least linearly over `LISTEN_SETTLE_S` (350 ms), so an interrupted effect leaves it whole at that deadline, and the working-only cinch ring and motes and the egg fade out linearly over the same 350 ms.
   The visible pose is the bird's own tilt settle and its bounded light: the calm breath rises to `breathMax` and back every `breathS` seconds from when listening began, never rising faster than `riseS` from off to full or falling faster than `fallS` (`CALM`, `Sim.calm`), and lights only the bird, never the rings.
-  Every other state, emote and fidget moves as before; under reduced motion the listening bird stands in its settled pose with no breath light.
+  Every other state, emote and fidget moves as before; a reduced-motion still drawn while listening stands in the settled pose with no breath light.
   The phone draws the earlier hexagons with the same listening light cycle (`CharacterCalm.swift`, `docs/ios.md`).
   Fleet moments reach the character via `emoteSignal.ts` (task_landed → celebrate; turn_failed / task_finished-failed → confused; a card landing unseen → the notice pulse, `requestCharacterNotice` + `notice.ts`, which is NOT an emote and changes no machine state), a module-ref side channel like liveVoiceLevel - never store state.
   The token flicker (captain's board verdict 2026-09-23, `character/flicker.ts`) rides the same kind of channel: every usage-bearing `turn_end` (per request on Pi, per turn on Claude) flickers the character that spent it - `crewSignal.ts` routes the first mate session id to the character's queue and a task id to its orbit member - filament on the wires, `glowSpill` whispering into the halo, log-mapped over `FLICKER_TUNING` (the captain's exact parameters).
@@ -166,6 +166,16 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   The first mate's part (the hush, a passing meteor's light on its wires, the storm's points, the eyes and the wish) is drawn in `firstmatePainter.ts`; the sky is painted on the crew's far canvas, with the storm's nearest streaks on the near canvas, and the light on the crew is `crew/meteors.ts` (`docs/crew-orbits.md` "The meteors").
   The phone draws the same fidgets from the generated settings, schedule and tables (`CharacterMeteors.swift`).
   `FirstmateMachine.requestEmote(name, now, variant)` with a named variant and `pinEmote` exist for tests and review pages only - the product never forces a fidget's pick; the character's reduced-motion promise is held by `tests/e2e/last-turn.spec.ts` (a whole turn with no state change), while how each fidget draws is judged by eye.
+  Under reduced motion nothing redraws the still when a state runs out by itself,
+  so the character plays no emote,
+  the opening hello,
+  a reply and an idle fidget included,
+  and anticipates no turn (`FirstmateMachine.rest`):
+  only listening and the first mate's own turn move its state.
+  A still at rest holds through a turn;
+  one drawn while the first mate worked or listened,
+  such as when a card leaves or the window shows again mid-turn,
+  is drawn again at each input until it is at rest (`tests/browser/firstmate-still.test.ts`).
   A theme switch (the `theme` prop) re-reads the colors on the next frame; the reduced-motion still, which has no next frame, is drawn again from its last frame's own inputs, so the same picture returns in the new theme's colors and the machine never steps - a switch the first mate makes mid-turn cannot leave the still showing work that has ended (`tests/e2e/still-character.spec.ts`).
   A new pixel ratio - the size control's zoom, or another display - leaves the size prop alone, so the moving loop refits the canvas on its next frame, and the still is drawn again the same way at the new sharpness instead of stretched (`onPixelRatioChange` in `src/renderer/src/character/pixelRatio.ts`, a `resolution` media query re-armed at each change, which the crew ring shares, `docs/crew-orbits.md`).
   `MachineInputs.crystalActive` is the second parameter beside `busy`, not a state: while working it closes a glowing egg around the bird, and on the answer the shell cracks open over `CRYSTAL_ANSWER_MS`.
@@ -415,7 +425,7 @@ The state name on the first mate's canvas and the crew's working and idle count 
 Each changes only on an event, so the loop's `step` runs one frame that draws nothing when one comes: a prop of the first mate, a request on its channel (`character/emoteSignal.ts`, `character/flicker.ts`), or a change to the crew model.
 A state that ends on its own time, an emote or a submit's grace, steps again when it ends (`FirstmateMachine.nextChangeAt`).
 Shown again, a loop draws at once; the stage clock has run on meanwhile, and on that first frame the crew model first runs the last 2.5 s it missed in 50 ms steps (`crew/catchUp.ts`), so its springs stand where a loop that never stopped would have them and the first frame shown does not jump.
-A reduced-motion still draws once more when shown, so it shows the state reached meanwhile.
+A reduced-motion still draws once more when shown, so it shows the state reached meanwhile, and again as that state ends.
 `figuresSeen` and `onFiguresSeenChange` read and follow the same three facts for anything else that runs only while the crew can be seen: the crew's state-word clock (`docs/first-launch.md`, "The crewmate's state words") stops with the loop, after one read that cuts a word being shown.
 `tests/browser/figures-pause.test.tsx` holds the three facts, the label behind the stack and the given-back pixels drawn again in the first frame seen, and `tests/browser/crew-state-word-unseen.test.ts` the state-word clock.
 
