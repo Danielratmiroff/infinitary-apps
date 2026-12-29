@@ -384,6 +384,9 @@ describe("the signed channel workflow", () => {
       lanes: workflowValue(String(mainCall.lanes), {
         needs: { sort: { outputs: { kind: "full" } } },
       }),
+      few_mac_jobs: workflowValue(String(mainCall.few_mac_jobs), {
+        github: { event: { repository: { fork: false } } },
+      }),
     });
     expect(linuxJourneys(checks)).toBe(false);
     // The project's own Mac, or GitHub's Macs when the project names none,

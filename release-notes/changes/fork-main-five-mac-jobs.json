@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-main-five-mac-jobs",
+      "reason": "Internal: a fork's check of its main runs its Mac tests in five jobs, as many as GitHub runs at once for a personal account, asks again for the ones GitHub never gave it, and starts no alpha; the project's own check stays the same."
+    }
+  ]
+}

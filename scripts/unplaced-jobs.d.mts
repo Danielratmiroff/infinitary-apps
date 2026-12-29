@@ -10,8 +10,13 @@ export type RunJob = {
   runner_name?: string | null;
   steps?: readonly unknown[] | null;
 };
-/** The batch run being judged, as a workflow_run event or GitHub's run reading gives it. */
-export type JudgedRun = BatchPullRun & { id: number; head_sha: string; run_attempt?: number };
+/** The run being judged, as a workflow_run event or GitHub's run reading gives it. */
+export type JudgedRun = BatchPullRun & {
+  id: number;
+  head_sha: string;
+  run_attempt?: number;
+  repository?: { fork?: boolean };
+};
 /** What to do with one attempt: rerun its failed jobs, or nothing and why (`reason`, set whenever `act` is none). */
 export type Verdict = {
   act: "rerun" | "none";
@@ -24,6 +29,10 @@ export type Verdict = {
 export const NEVER_PLACED: string;
 /** The run's last attempt, at which nothing more is asked, so a run reruns itself at most twice. */
 export const LAST_ATTEMPT: number;
+/** The last attempt of a fork's main check. */
+export const LAST_FORK_ATTEMPT: number;
+/** Whether `run` is main's own check in `repository`, and `repository` is a fork. */
+export function isForkMainRun(run: JudgedRun, repository: string): boolean;
 /** Whether GitHub's record of `job` says it never placed it on a runner, given the annotations on its check. */
 export function neverPlaced(job: RunJob, messages: readonly unknown[]): boolean;
 /** The run's jobs of `attempt` that neither passed nor skipped, split into those GitHub never placed and the rest. */

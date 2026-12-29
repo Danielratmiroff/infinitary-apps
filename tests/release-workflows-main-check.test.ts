@@ -582,6 +582,47 @@ describe("main's sort saying why", () => {
   });
 });
 
+// The owner of a fork, on its main reading failed after every merge because
+// GitHub ran few of its 23 Mac jobs: "let's find the [good] balance where we
+// can keep as many Mac jobs available as our GitHub tier allows". GitHub runs
+// five at once on a personal account (docs/testing/fork-main-check.md).
+describe("main's check in a fork", () => {
+  it.each(["push", "workflow_dispatch"])(
+    "runs every lane, with five Mac jobs, and starts no alpha, on a %s",
+    (event_name) => {
+      const shown = runJobNames("main.yml", {
+        github: { event_name, sha: "a".repeat(40), event: { repository: { fork: true } } },
+        needs: {
+          find: { outputs: { alphas: "[]", waited: "false" } },
+          sort: { outputs: { kind: "full", lanes: "[]", startup: "false" } },
+        },
+      });
+      expect(shown.map((name) => name.replace(/^.* · /, ""))).toEqual([
+        "Find the alpha cuts to wait for",
+        "Compare with checked batches",
+        "Check verification request",
+        "Code checks and build (Linux)",
+        "Replay and package (Mac)",
+        "Unit tests (Mac)",
+        "Parallel journeys (Mac)",
+        "Desktop journeys (Mac; group 1/2)",
+        "Desktop journeys (Mac; group 2/2)",
+        "Unit tests (Linux; group 1/3)",
+        "Unit tests (Linux; group 2/3)",
+        "Unit tests (Linux; group 3/3)",
+        "Integration tests (Linux; group 1/3)",
+        "Integration tests (Linux; group 2/3)",
+        "Integration tests (Linux; group 3/3)",
+        "Environment checks (Linux; group 1/2)",
+        "Environment checks (Linux; group 2/2)",
+        "Browser tests (Linux; group 1/2)",
+        "Browser tests (Linux; group 2/2)",
+        "Automatic startup checks (Linux)",
+      ]);
+    },
+  );
+});
+
 // The velocity review's fix 3, the captain's pick "Let main's sort step
 // wait out GitHub errors for up to 10 minutes": main run 117's sort read
 // "Server Error" once and ran the full check, and its alpha every journey.
