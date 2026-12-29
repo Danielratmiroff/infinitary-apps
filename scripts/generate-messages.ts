@@ -258,9 +258,15 @@ function placeholdersOf(message: Message): string[] {
   return [...names].sort();
 }
 
-/** The plural forms a language's messages must each give, from the runtime's own plural rules. */
+/**
+ * Languages whose forms the project states itself, since Node versions disagree on them: CLDR 49 (Node 26) gave
+ * Vietnamese a `one` that CLDR 48 (Node 24) lacks. Its nouns do not inflect, so a count that picks `one` reads `other`.
+ */
+const STATED_PLURAL_FORMS: Readonly<Record<string, readonly string[]>> = { vi: ["other"] };
+
+/** The plural forms a language's messages must each give: the stated ones, or the runtime's own plural rules. */
 function categoriesOf(tag: string): string[] {
-  return [...new Intl.PluralRules(tag).resolvedOptions().pluralCategories].sort();
+  return [...(STATED_PLURAL_FORMS[tag] ?? new Intl.PluralRules(tag).resolvedOptions().pluralCategories)].sort();
 }
 
 function checkPluralForms(message: Message, tag: string, where: string, problems: string[]): void {

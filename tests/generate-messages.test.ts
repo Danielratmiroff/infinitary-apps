@@ -34,6 +34,8 @@ function german(edit: (messages: Record<string, unknown>) => void): string {
 }
 
 describe("the message compiler", () => {
+  afterEach(() => vi.restoreAllMocks());
+
   it("compiles the project's own catalogs with no problem", () => {
     expect(
       compileCatalogs(readCatalogs(), readFileSync(PHONE_INFO_PLIST, "utf8")).problems,
@@ -105,6 +107,30 @@ describe("the message compiler", () => {
         ),
       ]),
     );
+  });
+
+  it("asks Vietnamese for one form on a computer whose language data gives it two", () => {
+    const forms = Intl.PluralRules.prototype.resolvedOptions;
+    vi.spyOn(Intl.PluralRules.prototype, "resolvedOptions").mockImplementation(function (
+      this: Intl.PluralRules,
+    ) {
+      const options = forms.call(this);
+      return options.locale === "vi" ? { ...options, pluralCategories: ["one", "other"] } : options;
+    });
+    const vietnamese = JSON.parse(readCatalogs().vi ?? "{}") as Record<string, unknown>;
+    const problemsOf = (messages: Record<string, unknown>) =>
+      compileCatalogs({ en: english, vi: JSON.stringify(messages) }).problems;
+    expect(problemsOf(vietnamese)).toEqual([]);
+    expect(
+      problemsOf({
+        ...vietnamese,
+        composerLines: { plural: "count", one: "{count} dòng", other: "{count} dòng" },
+      }),
+    ).toEqual([
+      expect.stringContaining(
+        "vi/composer.json: composerLines: vi never uses the plural forms one",
+      ),
+    ]);
   });
 
   it("refuses a hand-written pseudo-language and a placeholder that is not one", () => {
