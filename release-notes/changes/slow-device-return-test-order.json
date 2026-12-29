@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "slow-device-return-test-order",
+      "reason": "Repairs a browser test of the task browser's page guard: a camera still opening when control is given back is kept back until the return has reached the page, so a slow machine no longer decides the test, and the late camera is now read as ended too. Tests only; the app does not change."
+    }
+  ]
+}
