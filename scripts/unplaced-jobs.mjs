@@ -23,9 +23,14 @@
  * It asks only while the run's attempt is below LAST_ATTEMPT, only while the
  * batch's pull request is open at the run's version, and never once the run
  * is running again or has a newer attempt, so a repair's own rerun is never
- * doubled. Main's check, an alpha cut and an outside pull request are never
- * read here: a main check is never retried (the captain's direction), and an
- * outside run waits for a maintainer's approval.
+ * doubled. The project's main check, an alpha cut and an outside pull request
+ * are never read here: a main check is never retried (the captain's
+ * direction), and an outside run waits for a maintainer's approval.
+ *
+ * A fork's own main check is read by the same rule, up to LAST_FORK_ATTEMPT
+ * and only while it is main's newest: GitHub gives a personal account too few
+ * Macs for one attempt to place all five of its Mac jobs
+ * (docs/testing/fork-main-check.md).
  *
  * Started by hand with a run's id, it is a dry run: it reads that run's
  * newest attempt, or the attempt named, writes what it would do to the job
@@ -39,6 +44,25 @@ export const NEVER_PLACED = "The job was not acquired by Runner of type hosted";
 
 /** The run's last attempt, at which nothing more is asked, so a run reruns itself at most twice. */
 export const LAST_ATTEMPT = 3;
+
+/**
+ * A fork's main check's last attempt. GitHub placed two of its five Mac jobs
+ * in the attempt this was measured on, so three attempts place all five; this
+ * allows twice as many.
+ */
+export const LAST_FORK_ATTEMPT = 6;
+
+/** Main's check, as GitHub names a run's file. */
+const MAIN_RUN = ".github/workflows/main.yml";
+
+/** Whether `run` is main's own check in `repository`, and `repository` is a fork. */
+export const isForkMainRun = (run, repository) =>
+  run.path === MAIN_RUN &&
+  run.event !== "pull_request" &&
+  run.head_branch === "main" &&
+  run.head_repository?.full_name === repository &&
+  run.repository?.full_name === repository &&
+  run.repository.fork === true;
 
 const PASSED = new Set(["success", "skipped"]);
 
@@ -96,6 +120,44 @@ export async function unplacedJobs({ github, owner, repo, runId, attempt }) {
   return { unplaced, others };
 }
 
+/** A batch: read while its pull request is open at the run's version. */
+const BATCH = {
+  last: LAST_ATTEMPT,
+  left: "the batch's repair reads the run",
+  gone: "The batch's pull request is no longer open at this version",
+  current: async ({ github, owner, repo, run }) =>
+    (
+      await github.paginate(github.rest.pulls.list, {
+        owner,
+        repo,
+        head: `${owner}:${run.head_branch}`,
+        state: "open",
+        per_page: 100,
+      })
+    ).some((pull) => pull.head?.sha === run.head_sha),
+};
+
+/**
+ * A fork's main: read while no newer push or start by hand has asked for a
+ * check of main. A rerun joins main.yml's concurrency group, where it would
+ * drop a newer run that waits there.
+ */
+const FORK_MAIN = {
+  last: LAST_FORK_ATTEMPT,
+  left: "main's check stays failed",
+  gone: "Main has a newer check",
+  current: async ({ github, owner, repo, run }) => {
+    const { data } = await github.rest.actions.listWorkflowRuns({
+      owner,
+      repo,
+      workflow_id: "main.yml",
+      branch: "main",
+      per_page: 1,
+    });
+    return data.workflow_runs[0]?.id === run.id;
+  },
+};
+
 /**
  * What to do with one attempt of a run that ended: `{ act: "rerun", unplaced,
  * words }` when every job of it that neither passed nor skipped is one GitHub
@@ -106,24 +168,25 @@ export async function judge({ github, owner, repo, run, attempt }) {
   const repository = `${owner}/${repo}`;
   const label = `Run ${Number(run.id)}, attempt ${attempt}`;
   const none = (reason, words, unplaced = []) => ({ act: "none", reason, unplaced, words });
-  if (!isBatchPullRun(run, repository))
-    return none("not-batch", `${label} is not a batch pull request's own run, so nothing reruns.`);
+  const kind = isBatchPullRun(run, repository) ? BATCH : isForkMainRun(run, repository) ? FORK_MAIN : null;
+  if (!kind)
+    return none("not-batch", `${label} is neither a batch pull request's own run nor a fork's main check, so nothing reruns.`);
   const { unplaced, others } = await unplacedJobs({ github, owner, repo, runId: run.id, attempt });
   if (unplaced.length === 0 && others.length === 0)
     return none("passed", `${label} passed every job, so nothing reruns.`);
   if (unplaced.length === 0)
-    return none("ended", `${label} has no job GitHub never placed, so nothing reruns; its repair reads it.`);
+    return none("ended", `${label} has no job GitHub never placed, so nothing reruns and ${kind.left}.`);
   const never = `GitHub never placed these jobs on a runner:\n\n${listed(unplaced)}\n\n`;
   if (others.length > 0)
     return none(
       "others",
-      `${label}: ${never}These jobs ended another way, which a rerun does not answer, so nothing reruns and the batch's repair reads the run:\n\n${listed(others)}`,
+      `${label}: ${never}These jobs ended another way, which a rerun does not answer, so nothing reruns and ${kind.left}:\n\n${listed(others)}`,
       unplaced,
     );
-  if (attempt >= LAST_ATTEMPT)
+  if (attempt >= kind.last)
     return none(
       "limit",
-      `${label}: ${never}It is the run's attempt ${attempt}, and a run reruns itself only until attempt ${LAST_ATTEMPT}, so nothing reruns and the batch's repair reads the run.`,
+      `${label}: ${never}It is the run's attempt ${attempt}, and a run reruns itself only until attempt ${kind.last}, so nothing reruns and ${kind.left}.`,
       unplaced,
     );
   const { data: now } = await github.rest.actions.getWorkflowRun({ owner, repo, run_id: run.id });
@@ -133,19 +196,8 @@ export async function judge({ github, owner, repo, run, attempt }) {
       `${label}: ${never}The run has run again since (attempt ${Number(now.run_attempt)}, ${now.status}), so nothing more reruns.`,
       unplaced,
     );
-  const pulls = await github.paginate(github.rest.pulls.list, {
-    owner,
-    repo,
-    head: `${owner}:${run.head_branch}`,
-    state: "open",
-    per_page: 100,
-  });
-  if (!pulls.some((pull) => pull.head?.sha === run.head_sha))
-    return none(
-      "moved",
-      `${label}: ${never}The batch's pull request is no longer open at this version, so nothing reruns.`,
-      unplaced,
-    );
+  if (!(await kind.current({ github, owner, repo, run })))
+    return none("moved", `${label}: ${never}${kind.gone}, so nothing reruns.`, unplaced);
   return {
     act: "rerun",
     unplaced,

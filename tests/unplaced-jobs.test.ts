@@ -41,7 +41,7 @@ type Run = {
   head_branch: string;
   head_sha: string;
   head_repository: { full_name: string };
-  repository: { full_name: string };
+  repository: { full_name: string; fork?: boolean };
 };
 type Fixture = { run: Run; jobs: Job[]; annotations: Record<string, string[]> };
 
@@ -66,8 +66,20 @@ const batch105 = fixture(105);
 const alpha107 = JSON.parse(
   readFileSync(new URL("./fixtures/unplaced-jobs/alpha-run-107.json", import.meta.url), "utf8"),
 ) as Fixture;
+// A fork's main check (run 52507056484), started by hand on a branch: GitHub
+// placed two of its five Mac jobs, and every other job passed or skipped.
+// Recorded the same way, with the fork's owner renamed, and read here as the
+// check of main itself.
+const forkTrial = JSON.parse(
+  readFileSync(new URL("./fixtures/unplaced-jobs/fork-main-run.json", import.meta.url), "utf8"),
+) as Fixture;
+const forkMain: Fixture = {
+  ...forkTrial,
+  run: { ...forkTrial.run, event: "push", head_branch: "main" },
+};
 
 const project = { owner: "infinitary-labs", repo: "infinitary-apps" };
+const fork = { owner: "octo-fork", repo: "infinitary-apps" };
 const UNPLACED_91 = 139100151348;
 
 /** The same run at a later attempt that ended the same way, as GitHub copies its jobs into it. */
@@ -87,11 +99,13 @@ function gitHub(
       head: { sha: string };
     }[],
     refuse = null as null | { after: Partial<Run> },
+    mainRuns = [{ id: given.run.id }],
   } = {},
 ) {
   const annotationsRead: number[] = [];
   const reruns: unknown[] = [];
   const pullsAsked: unknown[] = [];
+  const mainAsked: unknown[] = [];
   let current = now;
   const github = {
     rest: {
@@ -111,6 +125,10 @@ function gitHub(
         getWorkflowRun: async ({ run_id }: { run_id: number }) => ({
           data: run_id === given.run.id ? current : undefined,
         }),
+        listWorkflowRuns: async (params: unknown) => {
+          mainAsked.push(params);
+          return { data: { workflow_runs: mainRuns } };
+        },
         reRunWorkflowFailedJobs: async (params: unknown) => {
           if (refuse) {
             current = { ...current, ...refuse.after };
@@ -138,7 +156,7 @@ function gitHub(
     paginate: async <T>(list: (params: T) => Promise<{ data: unknown[] }>, params: T) =>
       (await list(params)).data,
   };
-  return { github, annotationsRead, reruns, pullsAsked };
+  return { github, annotationsRead, reruns, pullsAsked, mainAsked };
 }
 
 function core() {
@@ -186,11 +204,12 @@ async function runWorkflow(
   {
     run = undefined as Run | undefined,
     dry = undefined as { run: string; attempt?: string } | undefined,
+    repo = project,
   } = {},
 ) {
   const reported = core();
   const context = {
-    repo: project,
+    repo,
     eventName: dry ? "workflow_dispatch" : "workflow_run",
     payload: dry ? { inputs: dry } : { action: "completed", workflow_run: run },
   };
@@ -629,6 +648,85 @@ async function runAfterServerError(
   return { failure, jobReads, lines, notices, outputs };
 }
 
+// The captain of a fork: "keep as many Mac jobs available as our GitHub tier
+// allows". GitHub gives a personal account fewer Macs than one run of main
+// asks for, so the run asks again for the rest (docs/testing/fork-main-check.md).
+describe("a fork's main check whose Macs GitHub never gave", () => {
+  const TRIAL = 52507056484;
+  const UNPLACED = [162513282481, 162513282753, 162513282809];
+  const LINUX_GROUP = 162513282958;
+
+  it("asks again for the three Mac jobs with no machine, and for nothing else", async () => {
+    const api = gitHub(forkMain);
+    const reported = await runWorkflow(api, { run: forkMain.run, repo: fork });
+    expect(api.reruns).toEqual([{ ...fork, run_id: TRIAL }]);
+    expect(api.annotationsRead.toSorted()).toEqual(UNPLACED);
+    expect(api.mainAsked).toEqual([
+      { ...fork, workflow_id: "main.yml", branch: "main", per_page: 1 },
+    ]);
+    expect(api.pullsAsked).toEqual([]);
+    expect(reported.notices).toHaveLength(1);
+    for (const words of [
+      "- Manual request · Replay and package (Mac) (job 162513282481)",
+      "- Manual request · Unit tests (Mac) (job 162513282753)",
+      "- Manual request · Desktop journeys (Mac; group 2/2) (job 162513282809)",
+      "as attempt 2",
+    ])
+      expect(reported.notices[0]).toContain(words);
+  });
+
+  it("stays failed when a Linux test group failed beside the missing Macs", async () => {
+    const failed: Fixture = {
+      ...forkMain,
+      jobs: forkMain.jobs.map((each) =>
+        each.id === LINUX_GROUP ? { ...each, conclusion: "failure" } : each,
+      ),
+    };
+    const api = gitHub(failed);
+    const reported = await runWorkflow(api, { run: failed.run, repo: fork });
+    expect(api.reruns).toEqual([]);
+    expect(reported.summary.text[0]).toContain("main's check stays failed");
+    expect(reported.summary.text[0]).toContain(
+      `- Manual request · Integration tests (Linux; group 3/3) (job ${LINUX_GROUP})`,
+    );
+  });
+
+  it("asks at the fifth attempt and no more at the sixth", async () => {
+    const fifth = atAttempt(forkMain, 5);
+    const asked = gitHub(fifth);
+    await runWorkflow(asked, { run: fifth.run, repo: fork });
+    expect(asked.reruns).toEqual([{ ...fork, run_id: TRIAL }]);
+    const sixth = atAttempt(forkMain, 6);
+    const ended = gitHub(sixth);
+    const reported = await runWorkflow(ended, { run: sixth.run, repo: fork });
+    expect(ended.reruns).toEqual([]);
+    expect(reported.summary.text[0]).toContain("only until attempt 6");
+  });
+
+  it("leaves main to a newer check, which a rerun could push out of its queue", async () => {
+    const api = gitHub(forkMain, { mainRuns: [{ id: TRIAL + 1 }] });
+    const reported = await runWorkflow(api, { run: forkMain.run, repo: fork });
+    expect(api.reruns).toEqual([]);
+    expect(reported.summary.text[0]).toContain("Main has a newer check");
+  });
+
+  it("reads no job of the project's own main check, another branch or a pull request", async () => {
+    const own = { full_name: "infinitary-labs/infinitary-apps" };
+    for (const [repo, run] of [
+      [project, { ...forkMain.run, head_repository: own, repository: { ...own, fork: false } }],
+      [fork, forkTrial.run],
+      [fork, { ...forkMain.run, event: "pull_request" }],
+      [fork, { ...forkMain.run, head_repository: own }],
+    ] as const) {
+      const api = gitHub({ ...forkMain, run });
+      const reported = await runWorkflow(api, { run, repo });
+      expect(api.reruns).toEqual([]);
+      expect(api.annotationsRead).toEqual([]);
+      expect(reported.summary.text[0]).toContain("so nothing reruns");
+    }
+  });
+});
+
 describe("each reading of the Mac lanes GitHub never placed waits out GitHub not answering", () => {
   it("plans batch #91's retry after a server error on the batch's reading of its jobs", async () => {
     const step = await runAfterServerError(batchChecks.jobs["read-mac-retry"], batch91, {});
@@ -687,13 +785,17 @@ describe("unplaced-jobs.yml", () => {
     "utf8",
   );
 
-  it("starts when a batch pull request's check ends, or by hand", () => {
+  it("starts when a batch pull request's check or main's ends, or by hand", () => {
     expect(Object.keys(workflow.on).toSorted()).toEqual(["workflow_dispatch", "workflow_run"]);
-    expect(workflow.on.workflow_run).toEqual({ workflows: ["batch"], types: ["completed"] });
+    expect(workflow.on.workflow_run).toEqual({
+      workflows: ["batch", "main"],
+      types: ["completed"],
+    });
     // workflow_run matches a workflow by its name: line, not its file.
     expect(
       (loadYamlFile(".github/workflows/batch-pull-request.yml") as { name: string }).name,
     ).toBe("batch");
+    expect((loadYamlFile(".github/workflows/main.yml") as { name: string }).name).toBe("main");
     expect(workflow.concurrency["cancel-in-progress"]).toBe(false);
   });
 
@@ -703,6 +805,7 @@ describe("unplaced-jobs.yml", () => {
         event_name: "workflow_run",
         repository: "infinitary-labs/infinitary-apps",
         event: {
+          repository: { fork: false },
           workflow_run: {
             conclusion: "failure",
             event: "pull_request",
@@ -725,6 +828,33 @@ describe("unplaced-jobs.yml", () => {
     expect(workflowValue(job.if, ended({ head_branch: "inf/some-change" }))).toBe(false);
     expect(workflowValue(job.if, ended({ event: "push" }))).toBe(false);
     expect(workflowValue(job.if, { github: { event_name: "workflow_dispatch" } })).toBe(true);
+  });
+
+  it("runs for a fork's main check that did not pass, and never for the project's", () => {
+    const ended = (repository: string, isFork: boolean, run: Record<string, unknown> = {}) => ({
+      github: {
+        event_name: "workflow_run",
+        repository,
+        event: {
+          repository: { fork: isFork },
+          workflow_run: {
+            conclusion: "failure",
+            event: "push",
+            path: ".github/workflows/main.yml",
+            head_branch: "main",
+            head_repository: { full_name: repository },
+            ...run,
+          },
+        },
+      },
+    });
+    const inFork = (run?: Record<string, unknown>) => ended("octo-fork/infinitary-apps", true, run);
+    expect(workflowValue(job.if, inFork())).toBe(true);
+    expect(workflowValue(job.if, inFork({ event: "workflow_dispatch" }))).toBe(true);
+    expect(workflowValue(job.if, inFork({ conclusion: "success" }))).toBe(false);
+    expect(workflowValue(job.if, inFork({ head_branch: "inf/some-change" }))).toBe(false);
+    expect(workflowValue(job.if, inFork({ event: "pull_request" }))).toBe(false);
+    expect(workflowValue(job.if, ended("infinitary-labs/infinitary-apps", false))).toBe(false);
   });
 
   it("checks out only its scripts from the default branch, on GitHub's machines", () => {

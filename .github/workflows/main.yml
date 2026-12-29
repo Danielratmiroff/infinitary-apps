@@ -40,7 +40,8 @@ name: main
 #
 # In a fork the run checks every lane too, with its Mac lanes in five jobs,
 # as many as GitHub runs at once for a personal account, and cuts no alpha,
-# since a fork gets none of the project's signing keys
+# since a fork gets none of the project's signing keys. unplaced-jobs.yml
+# asks again for the Macs GitHub never gave it
 # (docs/testing/fork-main-check.md).
 
 # Phone-only and docs-only pushes do not start this workflow (INF-2492), the
@@ -282,7 +283,7 @@ jobs:
       # A failed Linux test group confirms its failed test files, three
       # rounds, in its own job, and passes when they pass, as the swept batch
       # confirms its own (INF-8458's fix; docs/testing.md, "Main's desktop
-      # release check"). Main's check is still never retried.
+      # release check"). The project's main check is still never retried.
       confirm_in_group: true
       few_mac_jobs: ${{ github.event.repository.fork == true }}
       lanes: ${{ needs.sort.outputs.kind == 'partial' && needs.sort.outputs.lanes || '' }}

@@ -1521,7 +1521,7 @@ The rerun is a new attempt of the same run, so the app reads the checks running 
 Any other ended job reruns nothing, since a rerun does not answer it: a failed test, or a check cancelled by a newer version of the batch or by the batch's own stop; the repair reads that run as before, the job GitHub never placed included.
 It asks at most twice for one run, so the run's third attempt is its last, only while the batch's pull request is open at the run's version, and never once the run has run again, so a repair's own rerun is never doubled; a rerun GitHub refuses because the run started again first counts as that rerun.
 The runner policy is unchanged: the rerun asks for the same kind on the same queue, and the desktop journeys keep the project's Macs.
-Main's check, an alpha cut and an outside pull request never start it, since a main check is never retried and an outside run waits for a maintainer's approval.
+The project's main check, an alpha cut and an outside pull request never rerun this way, since a main check is never retried and an outside run waits for a maintainer's approval; a fork's main check does (`docs/testing/fork-main-check.md`).
 GitHub runs a `workflow_run` workflow from the default branch, so it checks out only `scripts/unplaced-jobs.mjs` and `scripts/batch-pull.mjs` from there, never the batch's code, reads jobs and annotations from GitHub as data, holds only Actions writes and check and pull request reads, uses no secret beyond its own token, and runs on GitHub's hosted Ubuntu.
 Its job summary names each job GitHub never placed and why it reran or did not.
 Started by hand with a batch run's id, and an attempt when wanted, it is a dry run: its summary says what it would do, and it reruns nothing.
