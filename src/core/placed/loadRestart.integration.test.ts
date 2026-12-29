@@ -53,9 +53,9 @@ function run(shell: TaskShell, dir: string, program: string): Run {
   const child = spawn(
     join(bin, "infinitary-load-axi"),
     ["run", "--processors", "4", "--memory-mib", "4096", "--", process.execPath, "-e", program],
-    // A run killed outright cannot remove the two files its launch receipt keeps in TMPDIR
-    // (infinitary-load-run, infinitary-load-axi), and Linux's mktemp puts them in the unit run's
-    // own temp root, which must end empty: here they go with the test's folder.
+    // A run killed outright while its launch receipt makes one of its two files in TMPDIR
+    // (infinitary-load-run, infinitary-load-axi) cannot remove it, and Linux's mktemp puts it in
+    // the unit run's own temp root, which must end empty: here it goes with the test's folder.
     { cwd: dir, env: hostEnv({ ...shell.env, TMPDIR: dir }), stdio: ["pipe", "pipe", "pipe"] },
   );
   children.push(child);
