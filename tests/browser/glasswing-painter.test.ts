@@ -4,7 +4,13 @@ import {
   drawFrame,
   resolvePointerSetup,
 } from "../../src/renderer/src/character/firstmatePainter";
-import type { MachineSnapshot } from "../../src/renderer/src/character/machine";
+import { onBird } from "../../src/renderer/src/character/flightSky";
+import { SHELL } from "../../src/renderer/src/character/glasswing";
+import {
+  FIDGET_DURATION_MS,
+  type FidgetVariant,
+  type MachineSnapshot,
+} from "../../src/renderer/src/character/machine";
 import { simulateReducedMotion } from "../../src/renderer/src/character/reducedMotion";
 
 /**
@@ -350,24 +356,115 @@ test("reduced motion draws no trick", () => {
   expect(foldThenListen(0).held).toBeNull();
 });
 
-// The desktop bird design keeps the dotted bird for replies, short fidgets and the feather burst.
-// Read a real frame midway through each: handing the stage to the cube drops the bird's show.
-test("the bird owns the chosen moments, but not the existing space shows", () => {
-  const plays: MachineSnapshot[] = [
+// The desktop bird designs keep the dotted bird through every reply and all 22 idle slots, the twelve
+// Flight shows included: "The existing face must not flash on entry, interruption or exit."
+const FLIGHTS = [
+  "orion",
+  "dipper",
+  "saturn",
+  "galaxy",
+  "algol",
+  "blackhole",
+  "tunnel",
+  "sphere",
+  "corkscrew",
+  "shower",
+  "storm",
+  "fireball",
+] as const;
+
+type Play = Pick<MachineSnapshot, "state" | "variant">;
+
+/** Plays `play` to `until`, then listens: the least the bird showed and the farthest its outline reached. */
+function playThrough(play: Play, until: number, listenFrames: number) {
+  vi.spyOn(Math, "random").mockImplementation(seeded(8768));
+  const canvas = document.createElement("canvas");
+  canvas.style.setProperty("--accent", "#7fdcff");
+  canvas.style.setProperty("--bg-0", "#05070d");
+  document.body.append(canvas);
+  const sim = createSim(SIZE, canvas, 0, 0);
+  sim.last = 0;
+  sim.lastReal = 0;
+  const pointer = resolvePointerSetup(false);
+  let least = 1;
+  let reach = 0;
+  let frame = 0;
+  const draw = (s: MachineSnapshot) => {
+    frame++;
+    const t = frame * FRAME_MS;
+    drawFrame(sim, canvas, t, t, s, 0, 0, pointer);
+    least = Math.min(least, sim.bird.show);
+    for (const point of SHELL)
+      reach = Math.max(reach, ...onBird(point, sim.bird.place).map(Math.abs));
+  };
+  const steps = 60;
+  for (let i = 0; i <= steps; i++) {
+    draw({ ...snap(play.state), variant: play.variant, emoteT: (until * i) / steps });
+  }
+  const held = sim.bird.trick;
+  for (let i = 0; i < listenFrames; i++) draw(snap("listening"));
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("No 2D canvas");
+  return {
+    sim,
+    canvas,
+    held,
+    least,
+    reach,
+    drawn: ctx.getImageData(0, 0, canvas.width, canvas.height).data,
+  };
+}
+
+test("the bird owns every reply and all 22 idle slots from entry to exit", () => {
+  const slots = Object.keys(FIDGET_DURATION_MS) as FidgetVariant[];
+  expect(slots).toHaveLength(22);
+  const plays: Play[] = [
     ...(["celebrate", "ponder", "confused", "nod", "salute", "tick", "tuck", "aww"] as const).map(
-      snap,
+      (state) => ({ state, variant: null }),
     ),
-    ...(["roll", "yawn", "orbit", "supernova", "cygnus", "murmuration", "preen"] as const).map(
-      (variant) => ({ ...snap("fidget"), variant }),
-    ),
+    ...slots.map((variant) => ({ state: "fidget" as const, variant })),
   ];
   for (const play of plays) {
     const name = play.variant ?? play.state;
-    const { sim, held } = foldThenListen(0, { ...play, emoteT: 0.5 });
-    expect(sim.bird.show, name).toBeGreaterThan(0.99);
+    const { held, least } = playThrough(play, 1, 0);
+    expect(least, name).toBeGreaterThan(0.99);
     expect(held, name).toMatchObject({ variant: name, k: 1 });
   }
-  expect(foldThenListen(0, { ...folding, variant: "orion" }).sim.bird.show).toBeLessThan(0.05);
+});
+
+// The stage gives the character one 300 px canvas and its tap area, which the shows must not grow.
+test("the flying bird stays whole inside its own canvas through every Flight show", () => {
+  for (const variant of FLIGHTS) {
+    const { reach } = playThrough({ state: "fidget", variant }, 1, 0);
+    // At rest it already reaches 78 px from the middle.
+    expect(reach, variant).toBeGreaterThan(75);
+    expect(reach, variant).toBeLessThan(SIZE / 2);
+  }
+});
+
+test("listening has an interrupted Flight show back to the resting bird by its 350 ms deadline", () => {
+  const rested = playThrough({ state: "idle", variant: null }, 1, 21);
+  for (const variant of FLIGHTS) {
+    const cut = playThrough({ state: "fidget", variant }, 0.5, 21);
+    expect(cut.least, variant).toBeGreaterThan(0.99);
+    expect(cut.sim.bird.trick, variant).toBeNull();
+    expect(differing(cut.drawn, rested.drawn), variant).toBeLessThan(40);
+  }
+});
+
+// The careful review's case for the approved shows: a card covers the stage during one and is put away, and no sky is
+// left over. Nothing draws under a card, so the first frame back carries the whole time covered.
+test("a Flight show that ended while nothing was drawn does not come back, and one cut short on screen fades", () => {
+  const backAfter = (gapMs: number) => {
+    const { sim, canvas } = playThrough({ state: "fidget", variant: "saturn" }, 0.5, 0);
+    const t = sim.last + gapMs;
+    drawFrame(sim, canvas, t, t, snap("idle"), 0, 0, resolvePointerSetup(false));
+    return sim.bird.trick;
+  };
+  expect(backAfter(4000)).toBeNull();
+  const onScreen = backAfter(FRAME_MS)?.k;
+  expect(onScreen).toBeGreaterThan(0.9);
+  expect(onScreen).toBeLessThan(1);
 });
 
 // Shortening and consultation draw the puffball and the egg on the bird, not on the wire-frame rig.

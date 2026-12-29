@@ -161,7 +161,7 @@
   "shellReducedMotionInterfaceText": "aparecen de inmediato en lugar de deslizarse o desvanecerse. Quedan algunos fundidos breves.",
   "shellReducedMotionLabel": "Movimiento reducido",
   "shellReducedMotionMateSubject": "Tu primer oficial",
-  "shellReducedMotionMateText": "es una sola imagen fija. No muestra cuándo escucha o trabaja, ni reacciona, parpadea o sigue tu puntero.",
+  "shellReducedMotionMateText": "puede cambiar de pose, pero no se anima ni sigue tu puntero.",
   "shellReducedMotionWaveformSubject": "La onda de voz",
   "shellReducedMotionWaveformText": "se queda quieta mientras hablas.",
   "shellSectionFigure": "Figura",

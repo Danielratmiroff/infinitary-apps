@@ -114,29 +114,73 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   The pager's new count includes the shown update until this window reports it drawn; arrow dots still locate only unread updates before and after it.
   "N new" (`newCardIndex`) shows each new entry besides the shown one once, in the pager's order, and goes away once it has shown them all, whether or not their seen marks reached the owner, rather than going round again; before it goes, it comes back once to each entry it passed before that entry's body drew while shown (the same drawn reading the sighting waits for); a newer update of a card is new to it again (`newKey`), as on the phone (`docs/ios.md`).
   An older home without `card-current-update-seen` keeps the legacy offer request and local unread fallback; `tests/e2e/stack-visibility.spec.ts` and `card-current-seen.spec.ts` cover retention, news and multiple views.
-- The character (the first mate's body is now Glasswing, below; the tesseract this paragraph describes is the rig for the original space shows; captain-approved spec, `firstmate/data/fm3000-character-animation-prototypes-s1/report.md`): `src/renderer/src/character/machine.ts` is an explicit input-reconciled state machine - base states idle|listening|working, one-shot emotes (greet/celebrate/ponder/confused/fidget pool: roll, yawn, orbit, the five sky fidgets, the three 6s warps, the 6s supernova, the three meteor fidgets, Glasswing's six desktop tricks and a 5.6s pretend black hole), and a `busy` parameter that carries the ember INDEPENDENTLY of state (heat is deliberately not in the state targets - listening mid-turn runs hot and cools in place).
+- The character (the first mate's body is Glasswing,
+  below;
+  captain-approved spec,
+  `firstmate/data/fm3000-character-animation-prototypes-s1/report.md`):
+  `src/renderer/src/character/machine.ts` is an explicit input-reconciled state machine - base states idle|listening|working,
+  one-shot emotes (greet/celebrate/ponder/confused/fidget pool:
+  roll,
+  yawn,
+  orbit,
+  the five sky fidgets,
+  the three 6s warps,
+  the 6s supernova,
+  the three meteor fidgets,
+  Glasswing's six desktop tricks and a 5.6s pretend black hole),
+  and a `busy` parameter that carries the ember INDEPENDENTLY of state (heat is deliberately not in the state targets - listening mid-turn runs hot and cools in place).
   **Glasswing** (`character/glasswing.ts`, measured art in `glasswingData.ts`) is the first mate's body on desktop: the picture-matched dotted rim, raised point, pointed tail, sparse mesh of 202 stars and 226 threads, hollow crescent and scattered wisps, with no eyes, feet or fill.
   Its centre (512,233) and radius 146 map to 50 of the 300 stage units.
   `birdPose` owns the motion: a 4.8 s breath, the 350 ms listening settle (the bird's own clock stops, so the light stays bounded by `calm`'s six-second breath), the working lift with seven travelling rim lights, and the 2.1 s hello's jump and bow.
   Heat tints the ink without moving the bird.
   The working lift is scaled by `1 - listen`, so it ends with the 350 ms settle, and a token flicker lights the mesh threads and bead bands white-hot on their own phases.
   The wake wraps by whole periods, so its wisps keep circulating in a long session, and a crewmate in focus opens its wing to show its tier solid 1.9 times larger so the tiers read apart at a small glyph.
-  `Sim.bird.show` stays at 1 for the bird and falls to 0 for the original sky, warp, meteor and black hole shows; only those shows dissolve into the separate tesseract rig.
+  `Sim.bird.show` stays at 1 through every state, emote and fidget; the earlier wireframe rig is still resolved behind the bird, unseen, because the cinch hangs its motes on that rig's points.
+  In the twelve Flight shows - the five sky fidgets,
+  the black hole,
+  the three warps and the three meteor fidgets - `character/glasswingFlight.ts` flies the bird one loop beside or inside the show's figure,
+  small enough to stay whole on its own canvas,
+  and lands it on its perch.
+  `character/flightSky.ts` draws what surrounds it on the crew's far canvas,
+  behind every crewmate and also with nobody out:
+  sixteen lights leave the bird's outline to become the figure's stars and come home,
+  sparks follow them,
+  a bright thread runs from the raised tip to the figure,
+  and a trail as long as a body's width and an eighth streams behind the tip.
+  The figure stands beside the bird, not over it, and a warp's or a meteor show's lines are cleared from the bird's open body.
+  Attention holds the show where it stands and fades it with the bird's own 350 ms settle, and reduced motion draws none.
   `character/glasswingMoments.ts` gives Glasswing its loop with sparks, three thought dots, ruffle and loose feather, five short replies, roll, yawn and orbit.
   The send-off lifts the wing and throws a light into the departing spark; an arriving report carries light to the raised tip.
   `character/glasswingTricks.ts` sets the lengths of the six desktop tricks in the same idle pool.
-  The particle fold (4.8 s) gathers the dotted curves into the tesseract's 16 vertices and 32 links, holds them with two eyes from 1.76 to 3.04 s and lets them go; the star catch (5.4 s) meets a falling star at the raised tip at 1.42 s and lights the mesh above the open wing; the ribbon flight (6.2 s) flies two loops, closes the infinity sign at 4.79 s and gathers its trail as it lands.
+  The paper fold (4.8 s) gathers the dotted curves into 16 points,
+  creases them into a paper bird that leans one way and back,
+  holds it from 1.76 to 3.04 s and lets it go;
+  the star catch (5.4 s) meets a falling star at the raised tip at 1.42 s and lights the mesh above the open wing;
+  the ribbon flight (6.2 s) flies two loops,
+  closes the infinity sign at 4.79 s and gathers its trail as it lands.
   In Cygnus (5.4 s) the same 16 clusters trace the Swan with a gold and blue Albireo; in the murmuration (6.2 s) the home crew and motes form one giant bird; in preen (2.3 s) the point dips to the wing and shakes lights loose.
-  Each pose is a pure function of the seconds into the trick and is back at rest when it ends; an interrupted trick fades where it stands, gone by listening's 350 ms, and reduced motion draws none.
+  Each pose is a pure function of the seconds into the trick and is back at rest when it ends;
+  an interrupted trick fades where it stands,
+  gone by listening's 350 ms,
+  one that ended behind a card or a hidden window does not come back,
+  and reduced motion draws none.
   These six tricks are drawn on the computer only: the phones have no Glasswing body, so `scripts/generate-phone-scene.ts` leaves them out of the phones' pool.
   The phones keep their earlier drawing until their own port.
   Each crewmate (`crew/crewmate.ts`, "The crew") is a tiny solid bird with its tier solid inside the open wing; an active worker's frame carries `lift` from `crew/crewLift.ts`, a 270 ms eased wing lift, tip and rise on each seeded 900 ms tick, and idle birds glide.
   Checks and local jobs wait in dashed rings, cyan and ember.
   Attention (voice or text presence) always wins and cuts emotes short; emotes fire only from idle/working and return home through busy.
   A turn starting, or the captain sending a message, never cuts an emote: it plays to its end as the ember eases in, then returns to working, and the sky fidgets' traced figures take the wires' ember too.
-  Listening shows the Glasswing bird as the whole body: `bird.show` (see `drawFrame`) eases to 1 as it leaves any space show, and the retained rig's hexagons, eyes, ring light and halo scale by `(1 - show)`, so none of them is visible over the bird; the ambient wash behind it keeps 15% of its strength at full show.
+  Listening shows the Glasswing bird as the whole body:
+  `bird.show` (see `drawFrame`) is 1,
+  and the retained rig's hexagons,
+  eyes,
+  ring light and halo scale by `(1 - show)`,
+  so none of them is visible over the bird;
+  the ambient wash behind it keeps 15% of its strength at full show.
   The rig's internal listening targets (two hexagons, the frame behind them, the dots and the size rest, `sa`, `sb`, `pulse` and `breath` at 0) still ease for every other effect to start from, and a keystroke, a tap or the voice moves nothing.
-  Entering listening raises the bird at least linearly over `LISTEN_SETTLE_S` (350 ms), so an interrupted effect leaves it whole at that deadline, and the working-only cinch ring and motes and the egg fade out linearly over the same 350 ms.
+  Entering listening raises the bird at least linearly over `LISTEN_SETTLE_S` (350 ms),
+  so an interrupted show leaves it whole and on its perch at that deadline,
+  and the working-only cinch ring and motes and the egg fade out linearly over the same 350 ms.
   The visible pose is the bird's own tilt settle and its bounded light: the calm breath rises to `breathMax` and back every `breathS` seconds from when listening began, never rising faster than `riseS` from off to full or falling faster than `fallS` (`CALM`, `Sim.calm`), and lights only the bird, never the rings.
   Every other state, emote and fidget moves as before; a reduced-motion still drawn while listening stands in the settled pose with no breath light.
   The phone draws the earlier hexagons with the same listening light cycle (`CharacterCalm.swift`, `docs/ios.md`).
@@ -146,14 +190,50 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   `machine.test.ts` pins the captain-verified behaviors; don't regress them without a new captain call.
   Reply emotes (captain's board verdict 2026-09-22, `fm-homes/mini-default/data/fm3000-emote-prototypes-s1/report.md`) are nod/salute/tick/tuck/aww in `replies.ts`, listed once in `src/shared/emotes.ts`: `FirstmateAgent.replyEmote` fires nod, tuck and tick itself for a captain turn's delivered steer, kept note and applied personalize (never on an operational or scheduled wake), the first mate may mark any of the five in its words (`src/core/orchestrator/emoteMarks.ts`), and the machine holds a reply requested while busy and plays it as the turn ends - one per turn, dropped if attention or another emote holds the character then.
   Nothing is written above the character: an emote's words reach the window only as the reply line beside the captain's message, when the turn that read it chooses them (`docs/composer.md` "The last turn").
-  The sky fidgets (the captain's picks from the eleven-fidget prototype review, 2026-09-29) are `src/renderer/src/character/constellations.ts` (Orion and the Big Dipper: J2000 star positions laid out as a chart, north up and east left, the figure tracing itself line by line), `saturn.ts` (the listening hexagons as the A and B rings with the Cassini division, the square as the globe's belt, the far ring half under the globe and the near half over it), `galaxy.ts` (two logarithmic arms, the eyes in the bulge; the spin turns the angle only, never the radius - `galaxy.test.ts` pins the prototype's bug) and `algol.ts` (the eyes as the eclipsing pair, the whole light dipping at each eclipse); `sky.ts` holds what they share, the black hole's envelope first of all.
-  Each keeps the black hole's shape - the same envelope, the same 16 vertices moved by it with the wires fading by each vertex's progress, under- and over-layers around the crisp geometry - and the black hole stays LAST in `FIDGET_DURATION_MS` because the pool draws by key order (`machine.test.ts` pins the order).
+  The sky fidgets (the captain's picks from the eleven-fidget prototype review,
+  2026-09-29) are `src/renderer/src/character/constellations.ts` (Orion and the Big Dipper:
+  J2000 star positions laid out as a chart,
+  north up and east left,
+  the figure tracing itself line by line),
+  `saturn.ts` (the A and B rings with the Cassini division,
+  the globe's belt,
+  the far ring half under the globe and the near half over it),
+  `galaxy.ts` (two logarithmic arms round a glowing bulge;
+  the spin turns the angle only,
+  never the radius - `galaxy.test.ts` pins the prototype's bug) and `algol.ts` (the eclipsing pair on its orbit,
+  the bird's light dipping at each eclipse);
+  `sky.ts` holds what they share,
+  the black hole's envelope first of all.
+  Each keeps the black hole's shape - the same envelope,
+  16 lights moved by it and lit by how far each has come,
+  under- and over-layers around them - and the black hole stays LAST in `FIDGET_DURATION_MS` because the pool draws by key order (`machine.test.ts` pins the order).
   The captain kept the stars in the character's own light (no ember on Betelgeuse) and left out the Dipper's pointer line to Polaris.
   The pretend-black-hole fidget's geometry is `src/renderer/src/character/blackhole.ts` (captain's pick from the three-treatment review, `firstmate/data/fm3000-blackhole-emote-proto-s1/report.md`, 2026-09-05): one inclined accretion disk whose far side is lensed over the shadow, Doppler-beamed, with escaping quanta as an explicitly stylized Hawking cue - the physics-vs-license notes in its header are part of the design, keep them honest.
-  It paints an under-layer (halo, shadow, rim) before the wires and an over-layer after, so occlusion is by construction; while it plays, the crew race their orbits (`crew/rush.ts`, `docs/crew-orbits.md` "The black hole's rush"), keyed off the envelope's own schedule (`BH_SCHEDULE`); the emote's envelope, gaze and squint are the shipped ones and the eyes keep their own look over the pointer (PR 60's natural priority).
-  The warps (captain's ask, INF-1750: "i want this fidget animation to look like the whole crew is traveling through space at warp speed like through a wormhole"; the captain chose all three prototype treatments with "add all 3 actually") are `src/renderer/src/character/warp.ts`: the tunnel (looking down the wormhole, rings pouring out from behind the eyes, stars stretched into streaks), the sphere (the first mate opening into a round wormhole the crew dive through) and the corkscrew (a side view of an hourglass wormhole with the crew in a spiral line through its throat).
+  It paints an under-layer (halo,
+  shadow,
+  rim) before the lights and an over-layer after,
+  so occlusion is by construction;
+  while it plays,
+  the crew race their orbits (`crew/rush.ts`,
+  `docs/crew-orbits.md` "The black hole's rush"),
+  keyed off the envelope's own schedule (`BH_SCHEDULE`).
+  The warps (captain's ask,
+  INF-1750:
+  "i want this fidget animation to look like the whole crew is traveling through space at warp speed like through a wormhole";
+  the captain chose all three prototype treatments with "add all 3 actually") are `src/renderer/src/character/warp.ts`:
+  the tunnel (looking down the wormhole,
+  rings pouring out from its middle,
+  stars stretched into streaks),
+  the sphere (a round wormhole that opens round the flying bird and that the crew dive through) and the corkscrew (a side view of an hourglass wormhole with the crew in a spiral line through its throat).
   All three share one envelope and one schedule (`WARP_SCHEDULE`: spool, jump, cruise, exit, settle) and the captain's settings from the prototype card (`WARP`: 6 s, warp speed 1×, 120 stars); they sit in `FIDGET_DURATION_MS` before the black hole.
-  The first mate's own carriage (spin, scale, squint, the corkscrew's lean, the sphere's rim of vertices) is drawn in `firstmatePainter.ts` from `warpPose`; the backdrop (stars, tunnel, hourglass, the jump and exit rings) is painted on the crew's far canvas so it reaches the crew's 560 px square and passes behind the character; the crew's ride is `crew/warp.ts` (`docs/crew-orbits.md` "The warps").
+  The bird's flight through each is `glasswingFlight.ts`,
+  leading the crew's spiral in the corkscrew,
+  and the sphere with the lights on its rim is `flightSky.ts`;
+  the backdrop (stars,
+  tunnel,
+  hourglass,
+  the jump and exit rings) is painted on the crew's far canvas so it reaches the crew's 560 px square and passes behind the character;
+  the crew's ride is `crew/warp.ts` (`docs/crew-orbits.md` "The warps").
   The phone draws the same warps from the generated settings, schedule, travel table and stars (`CharacterWarp.swift`).
   In the desktop supernova (`character/supernova.ts` and `character/glasswingMoments.ts`), Glasswing puffs up, bursts into 32 tumbling feathers and gathers again as the feathers fly home through straight rays, sparks and a pulsar's turning beams.
   After the captain's preview feedback ("the outer border doesn't look great. it makes it feel liquidy, not something celestial and space-y") the blast has no outline, ring or filled edge anywhere.
@@ -161,9 +241,24 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   The crew's far canvas paints the blast even with nobody out, so it reaches through the orbits behind every crewmate; `crew/supernova.ts` moves the crew (`docs/crew-orbits.md` "The supernova").
   The phones keep the flying vertices and shards from the same generated settings, schedule and tables.
   The meteor fidgets (captain's ask: "a few variants of a meteor shower fidget animation to the pool of first mate fidget animations. it should look visually pleasing and inspire a sense of awe"; all three treatments approved on a playable preview) are `src/renderer/src/character/meteors.ts`: a sky of stars comes out round the first mate as it hushes and dims, and the meteors cross it.
-  The shower runs 50 meteors on lines from one point of the sky, short near it and long far from it, and its brightest crosses behind the first mate and lights it before the first mate makes a wish (happy eyes and a small bow); the storm's 200 near-parallel streaks fall in three depths, the nearest in front of the crew, while the frame fades where it stands and its 16 points rain home down the stream, inner cell first, each with a landing glint; the fireball crosses slowly after two faint heralds, flaring three times, throwing 30 pieces and leaving a wake of dust, and the first mate turns its frame to follow it.
+  The shower runs 50 meteors on lines from one point of the sky,
+  short near it and long far from it,
+  and its brightest crosses behind the first mate and lights it before the first mate makes a wish,
+  a single dip of its tip;
+  the storm's 200 near-parallel streaks fall in three depths,
+  the nearest in front of the crew,
+  while 16 lights that left the bird rain home down the stream onto its outline,
+  nearest the open wing first,
+  each lit a moment as it lands;
+  the fireball crosses slowly after two faint heralds,
+  flaring three times,
+  throwing 30 pieces and leaving a wake of dust,
+  and the first mate turns to follow it.
   `METEORS` holds the captain's settings (6.5 s, 6.5 s and 7 s; a full trail; 90 stars; a 0.6 crew light) and `METEOR_SCHEDULE` its fractions; they sit in `FIDGET_DURATION_MS` before the black hole.
-  The first mate's part (the hush, a passing meteor's light on its wires, the storm's points, the eyes and the wish) is drawn in `firstmatePainter.ts`; the sky is painted on the crew's far canvas, with the storm's nearest streaks on the near canvas, and the light on the crew is `crew/meteors.ts` (`docs/crew-orbits.md` "The meteors").
+  The hush and a passing meteor's light on the bird are drawn in `firstmatePainter.ts` and the lights in `flightSky.ts`;
+  the sky is painted on the crew's far canvas,
+  with the storm's nearest streaks on the near canvas,
+  and the light on the crew is `crew/meteors.ts` (`docs/crew-orbits.md` "The meteors").
   The phone draws the same fidgets from the generated settings, schedule and tables (`CharacterMeteors.swift`).
   `FirstmateMachine.requestEmote(name, now, variant)` with a named variant and `pinEmote` exist for tests and review pages only - the product never forces a fidget's pick; the character's reduced-motion promise is held by `tests/e2e/last-turn.spec.ts` (a whole turn with no state change), while how each fidget draws is judged by eye.
   Under reduced motion nothing redraws the still when a state runs out by itself,
@@ -185,6 +280,18 @@ Moved verbatim from `AGENTS.md` on 2026-09-24; `docs/README.md` lists this page.
   `src/renderer/src/character/cinch.ts` owns the look - the envelope (`cinchFrame`: throw and draw tight over `inMs`, a pump on `rhythmS` while it holds, a spring back past its size over `outMs`), the motes, the ring and `CINCH`, the captain's settings - and its `CinchClock` begins a cinch on each new start, so one heard only ending plays the start and the end back to back.
   Glasswing draws its dotted outline into a puffball inside the ring and springs back as the ring releases.
   The phone draws the same ring around its earlier body (`CharacterCinch.swift`, `cinch` in the generated scene data, its frames checked against the desktop's own readings in `PhoneCinchTraces.generated.json`); `tests/e2e/character-cinch.spec.ts` watches the character draw in during a held shortening on the Claude seat.
+- **Small birds.**
+  Where the first mate or a crewmate stands as a small still,
+  `character/glasswingMark.ts` gives it the live bird's own silhouette:
+  one SVG path through the same measured knots,
+  which a canvas reads with `Path2D`,
+  the open wing cut out of it (even-odd),
+  and a small solid in that wing for a crewmate.
+  The Devices map's home (`settings/DeviceTopology.tsx`) is that bird at 42 of the tile's 56 px, in `--accent`, and when its tile is chosen it lifts 3 px and tips 11° once over `--dur-slow`.
+  The mark beside each reply (`app/LastTurn.tsx`) is the bird in a ring at 14 px (`docs/composer.md`, "Working").
+  The welcome's and the first crewmate note's stills are redrawn as birds when a desktop window mounts the card (`cards/birdStills.ts`; `docs/card-authoring.md`, "The app's own stage").
+  Wrapped's Crew orbit draws them on its canvas (`settings/wrappedDraw.ts`).
+  The app icon, the wordmark and the hexagon in Wrapped's header and foot are the brand, not the character, and stay as they are.
 - The last-card fidget (the captain's ask, INF-6157's plan): when the captain's own press in this window takes the last card off the stage, the first mate plays one fidget drawn from the pool as it fades back in.
   This window's presses on cards - a choice, Done or Got it, Put aside by click or key, and Put every card aside - are noted in `src/renderer/src/app/stageCleared.ts` (`noteCardPress`, from `cardActions.ts` and `stackActions.ts`), and `HomeMate.tsx` watches the store's stack: `clearedByPress` says whether every card that left a now-empty stage was pressed here within 15 s, so Keep on a secret card, which the app withdraws once kept, still counts.
   A card its author or the app withdraws, one closed on another computer, a project focus switch and a view hidden last (a task's record, a past card, a panel's card) leave the stage still.

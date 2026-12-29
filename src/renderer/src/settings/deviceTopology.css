@@ -229,25 +229,20 @@
   inline-size: 56px;
   block-size: 48px;
   flex: none;
-  color: var(--accent);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 0.85;
-  filter: drop-shadow(0 0 5px currentColor);
+  fill: var(--accent);
+  filter: drop-shadow(0 0 5px var(--accent-glow));
 }
-.fm-topology-home circle {
-  fill: currentColor;
-  stroke: none;
+.fm-topology-home g {
+  transform-origin: 28px 21px;
 }
-.fm-topology-home[data-turn="true"] {
-  animation: fm-topology-turn var(--dur-slow) ease-out;
+.fm-topology-home[data-turn="true"] g {
+  animation: fm-topology-lift var(--dur-slow) ease-in-out;
 }
-@keyframes fm-topology-turn {
-  from {
-    transform: perspective(100px) rotateY(-45deg);
-  }
-  to {
-    transform: none;
+/* Up by the first 200 ms, a short hold, then settled home. */
+@keyframes fm-topology-lift {
+  28%,
+  40% {
+    transform: translateY(-3px) rotate(-11deg);
   }
 }
 .fm-topology-stage[data-layout="list"] {

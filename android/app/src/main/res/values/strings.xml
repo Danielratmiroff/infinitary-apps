@@ -11140,7 +11140,7 @@
     <string name="shellReducedMotionInterfaceText">appear at once instead of sliding or fading. A few short fades remain.</string>
     <string name="shellReducedMotionLabel">Reduced motion</string>
     <string name="shellReducedMotionMateSubject">Your first mate</string>
-    <string name="shellReducedMotionMateText">is one still picture. It does not show when it is listening or working, react, blink or follow your pointer.</string>
+    <string name="shellReducedMotionMateText">can change poses but doesn’t animate or follow your pointer.</string>
     <string name="shellReducedMotionWaveformSubject">The voice waveform</string>
     <string name="shellReducedMotionWaveformText">holds still while you talk.</string>
     <string name="shellSectionFigure">Figure</string>

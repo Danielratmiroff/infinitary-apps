@@ -1,12 +1,20 @@
 import { clamp01, easeInOut, TAU } from "./face";
-import { mixRgb, rgba, type SkyColors, type SkyDots, type SkyPt, WHITE } from "./sky";
+import {
+  Motes,
+  mixRgb,
+  rgba,
+  type SkyColors,
+  type SkyDots,
+  type SkyPt,
+  scatter,
+  WHITE,
+} from "./sky";
 
-// Saturn: the listening form's two hexagons become the ring system - the
-// outer hexagon the A ring, the inner one the B ring, with the Cassini
-// division between them - and the retired square becomes the globe's cloud
+// Saturn: the bird's lights become the planet - six the A ring, six the B
+// ring, with the Cassini division between them, and four the globe's cloud
 // belt. The rings are an inclined ellipse (27 degrees, Saturn's tilt), the
-// inner ring turns faster as Kepler says, the far half passes behind the
-// globe and the near half in front of it, and the eyes keep the globe.
+// inner ring turns faster as Kepler says, and the far half passes behind the
+// globe and the near half in front of it.
 //
 // Honesty notes: the ring radii are in proportion to the real C, B and A
 // rings and the gap is the Cassini division; the ring shadow on the globe
@@ -19,9 +27,9 @@ export const SATURN = {
   tilt: -0.24,
   /** Globe radius, in units of R. */
   globe: 0.6,
-  /** Where the outer hexagon sits: the A ring, in units of R. */
+  /** The A ring's radius for the lights on it, in units of R. */
   ringA: 1.52,
-  /** Where the inner hexagon sits: the B ring, in units of R. */
+  /** The B ring's radius for the lights on it, in units of R. */
   ringB: 1.22,
   /** Angular speeds of the A ring, the B ring and the belt, rad/s: inner faster. */
   spinA: 0.55,
@@ -42,7 +50,7 @@ export const SATURN = {
   ] as readonly (readonly [number, number])[],
 } as const;
 
-/** The vertex layout the host hands over: the two hexagons and the square. */
+/** The lights by where they go, as ids: the A ring, the B ring and the globe's cloud belt. */
 export type SaturnLayout = {
   outer: readonly number[];
   inner: readonly number[];
@@ -71,7 +79,7 @@ export const saturnNear = (th: number): boolean => Math.sin(th) > 0;
 
 /**
  * Move the vertices onto the rings and the belt by the eased amount of `k`.
- * `progress[i]` reports the amount (the caller fades every wire by it);
+ * `progress[i]` reports the amount (the caller lights every star by it);
  * dots on the far side that fall behind the globe fade out through `dots`.
  */
 export function placeSaturnVertices(
@@ -118,10 +126,13 @@ export type SaturnEnv = {
   c: number;
   R: number;
   size: number;
+  tSec: number;
   colors: SkyColors;
 };
 
-/** One half of every streamline: the far half (behind the globe) or the near half. */
+const GRAINS = 410;
+
+/** One half of the rings, streamlines and grains: the far half (behind the globe) or the near half. */
 function drawRings(env: SaturnEnv, near: boolean, e: number): void {
   const { ctx, c, R, colors } = env;
   const tmp: [number, number] = [0, 0];
@@ -139,12 +150,24 @@ function drawRings(env: SaturnEnv, near: boolean, e: number): void {
     }
     ctx.stroke();
   }
+  const grains = new Motes();
+  for (let i = 0; i < GRAINS; i++) {
+    const q = 0.63 + 0.42 * scatter(i);
+    const r = q * SATURN.ringA;
+    // The Cassini division stays dark.
+    if (Math.abs(r - (SATURN.ringA + SATURN.ringB) / 2) < 0.04) continue;
+    const th = scatter(i + 522) * TAU + (env.tSec * 0.34) / q ** 1.5;
+    if (saturnNear(th) !== near) continue;
+    saturnPoint(r, th, c, R, tmp);
+    grains.add(tmp[0], tmp[1], env.size * (0.0014 + 0.0027 * scatter(i + 611)), 0.73);
+  }
+  grains.fill(ctx, mixRgb(colors.acc, WHITE, 0.3), e * colors.boost);
 }
 
 /**
  * Painted BEFORE the crisp geometry: the far half of the rings, then the
  * globe - the app background swallowing them, a soft limb, two cloud belts
- * and the ring shadow - so the wires and dots in front of the globe really
+ * and the ring shadow - so the dots in front of the globe really
  * are in front of it.
  */
 export function drawSaturnUnder(env: SaturnEnv): void {

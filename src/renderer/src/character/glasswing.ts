@@ -27,17 +27,17 @@ import {
 import {
   BIRD_TRICK_MS,
   bell,
-  type CubePoint,
   dot,
   FOLD_PILOTS,
-  foldCube,
+  type FoldPoint,
   glint,
   haze,
   isBirdTrick,
   type Pt,
   paintFallingStar,
-  paintFoldCube,
+  paintPaperBird,
   paintRibbon,
+  paperBird,
   rgb,
   ribbonBird,
   smooth,
@@ -346,15 +346,21 @@ export type BirdColors = {
   ink: readonly number[];
   warm: readonly number[];
   light: boolean;
-  /** The theme's wire accent: the ink of the tesseract the fold gathers into. */
+  /** The theme's wire accent: the ink of the figures it gathers into. */
   accent: readonly number[];
 };
 
-const mixRgb = (a: readonly number[], b: readonly number[], t: number): number[] =>
-  [0, 1, 2].map((i) => mixN(a[i] as number, b[i] as number, t));
+const mixRgb = (
+  a: readonly number[],
+  b: readonly number[],
+  t: number,
+): [number, number, number] => {
+  const at = (i: number): number => mixN(a[i] as number, b[i] as number, t);
+  return [at(0), at(1), at(2)];
+};
 
 /** The ink under `heat` (0..1): the rest ink warming toward the ember. */
-function birdInk(c: BirdColors, heat: number): number[] {
+export function birdInk(c: BirdColors, heat: number): [number, number, number] {
   return mixRgb(c.ink, c.warm, clamp(heat));
 }
 
@@ -368,13 +374,13 @@ function paintBird(
   ink: readonly number[],
   z: number,
   clock: number,
-  cube: readonly CubePoint[] | null,
+  figure: readonly FoldPoint[] | null,
 ): void {
   const sw = pose.wing;
   const { cygnus, ruffle, preen, salute, gape } = pose.motion;
   const puff = clamp(pose.cues?.cinch ?? 0);
   const fold = Math.max(pose.trick.fold, cygnus);
-  // The mesh and outline give way first; the beads stay until they have reached the vertices.
+  // The mesh and outline give way first; the beads stay until they have reached the figure's points.
   const dissolve = 1 - smooth(0.02, 0.84, fold);
   const t = pose.time;
   const compact = z < 0.46;
@@ -498,8 +504,8 @@ function paintBird(
       const b = bead[4] * 0.895 + i;
       x += (Math.sin(b + t * 1.5) - Math.sin(b)) * 0.61;
       y += (Math.cos(b + t * 2) - Math.cos(b)) * 0.69;
-      if (cube) {
-        const to = cube[bead[5]] as CubePoint;
+      if (figure) {
+        const to = figure[bead[5]] as FoldPoint;
         const from = FOLD_PILOTS[bead[5]] as Pt;
         const u = smooth(0, 0.91, fold);
         // The sine turns each cluster as it travels, so the outline streams rather than slides.
@@ -585,9 +591,22 @@ export function birdScale(size: number): number {
   return (size / GLASSWING.stageUnits) * GLASSWING_UNIT;
 }
 
+/** Where a bird that is neither folded nor flocking stands: px from its perch, its turn and its px per art unit. */
+export type BirdPlace = { x: number; y: number; theta: number; z: number };
+
+export function birdPlace(pose: BirdPose, size: number): BirdPlace {
+  const z = birdScale(size);
+  return {
+    x: pose.motion.x * z,
+    y: pose.ty * z,
+    theta: pose.theta,
+    z: z * pose.trick.scale * pose.motion.scale,
+  };
+}
+
 /**
  * Paint the whole first mate: wake, warm light behind, then the bird, centered on (cx, cy).
- * `alpha` is how much of the bird shows (the rest is the tesseract's effects taking over).
+ * `alpha` is how much of the bird shows; Algol's eclipses lower it.
  */
 export function paintGlasswing(
   ctx: CanvasRenderingContext2D,
@@ -641,17 +660,14 @@ export function paintGlasswing(
   ctx.rotate(pose.theta * still);
   ctx.scale(scale, scale * mixN(1, pose.sy, still));
   ctx.translate(-GLASSWING.center[0], -GLASSWING.center[1]);
-  const cube = play?.variant === "fold" && fold > 0 ? foldCube(play.t) : null;
+  const paper = play?.variant === "fold" && fold > 0 ? paperBird(play.t) : null;
   if (fold < 0.999) {
     // Heat can stay on while listening, without replacing the independent breath.
     const glow = 0.1 * pose.work + 0.08 * pose.lit + 0.05 * heat;
     haze(ctx, 546, 211, 247, colors.light ? colors.warm : ink, glow * still);
-    paintBird(ctx, pose, ink, z * scale, clock, cygnus > 0 ? SWAN : cube);
+    paintBird(ctx, pose, ink, z * scale, clock, cygnus > 0 ? SWAN : paper);
   }
-  if (cube && play) {
-    const eyes = colors.light ? [24, 57, 83] : [255, 248, 235];
-    paintFoldCube(ctx, cube, fold, accent, eyes, z);
-  }
+  if (paper) paintPaperBird(ctx, paper, fold, accent, z);
   if (cygnus > 0) paintSwan(ctx, cygnus, accent, colors.light);
   if (pose.moment || pose.cues) paintMoment(ctx, pose.moment, pose.cues, ink, accent);
   if (play?.variant === "catchstar") paintFallingStar(ctx, play, star, colors.light);

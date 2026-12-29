@@ -1,8 +1,17 @@
 import { clamp01, easeInOut, noise1, TAU } from "./face";
-import { mixRgb, rgba, type SkyColors, type SkyDots, type SkyPt, WHITE } from "./sky";
+import {
+  Motes,
+  mixRgb,
+  rgba,
+  type SkyColors,
+  type SkyDots,
+  type SkyPt,
+  scatter,
+  WHITE,
+} from "./sky";
 
-// A spiral galaxy seen almost face on: the vertices swirl out along two
-// logarithmic arms while the eyes keep the bulge, the whole disc turns
+// A spiral galaxy seen almost face on: the lights swirl out along two
+// logarithmic arms round a glowing bulge, the whole disc turns
 // slowly with the arms trailing, and faint field stars ride the arms. A
 // face-on cousin of the black hole's inclined disc.
 //
@@ -119,7 +128,7 @@ export type GalaxyEnv = {
 };
 
 /**
- * Painted BEFORE the crisp geometry: the bulge's glow behind the eyes, the
+ * Painted BEFORE the crisp geometry: the bulge's glow, the
  * two arms as a soft wide stroke under a thin bright one, and the field
  * stars scattered along them.
  */
@@ -140,6 +149,7 @@ export function drawGalaxyUnder(env: GalaxyEnv): void {
   ctx.fill();
   ctx.lineCap = "round";
   const SEG = 60;
+  const stars = new Motes();
   for (const arm of [0, 1] as const) {
     for (const pass of [0, 1] as const) {
       ctx.lineWidth = pass ? Math.max(1, env.size * 0.004) : Math.max(3, env.size * 0.018);
@@ -155,20 +165,20 @@ export function drawGalaxyUnder(env: GalaxyEnv): void {
       }
       ctx.stroke();
     }
-    // Field stars along the arm, each on its own fixed jitter, twinkling.
-    const dotR = Math.max(0.7, env.size * 0.0032);
-    for (let d = 0; d < 26; d++) {
-      galaxyArmPoint(arm, d * 0.14 + 0.1, spin, c, R, tmp);
-      const jx = noise1(d * 2.1 + arm * 9) * R * 0.07;
-      const jy = noise1(d * 3.3 + arm * 5) * R * 0.06;
-      ctx.fillStyle = rgba(
-        mixRgb(colors.acc, WHITE, 0.4),
-        (0.25 + 0.2 * noise1(tSec * 3 + d)) * e * colors.boost,
+    // Field stars along the arm, each on its own fixed jitter, wider and fainter outward.
+    for (let d = 0; d < 280; d++) {
+      const u = scatter(d + 193);
+      galaxyArmPoint(arm, GALAXY.armFrom + u * GALAXY.armSpan, spin, c, R, tmp);
+      const a = scatter(d + arm * 41 + 100) * TAU;
+      const w = scatter(d + 302) * (0.15 + u) * R * 0.2;
+      stars.add(
+        tmp[0] + Math.sin(a) * w,
+        tmp[1] + Math.cos(a) * w,
+        env.size * (0.001 + 0.0037 * scatter(d + 129)),
+        (1 - u * 0.77) * (0.32 + 0.65 * scatter(d)) * (0.85 + 0.15 * noise1(tSec * 3 + d)),
       );
-      ctx.beginPath();
-      ctx.arc(tmp[0] + jx, tmp[1] + jy, dotR, 0, TAU);
-      ctx.fill();
     }
   }
+  stars.fill(ctx, mixRgb(colors.acc, WHITE, 0.3), e * colors.boost);
   ctx.restore();
 }

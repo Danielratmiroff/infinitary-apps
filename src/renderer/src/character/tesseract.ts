@@ -1,5 +1,5 @@
-// The 4-cube the effects rig draws (./firstmatePainter) and Glasswing's fold gathers into
-// (./glasswingTricks): vertex `i` takes its four signs from the bits of `i`.
+// The 4-cube the effects rig draws (./firstmatePainter): vertex `i` takes its four signs from the
+// bits of `i`.
 
 export function tesseract(): { v: number[][]; e: [number, number][] } {
   const v: number[][] = [];

@@ -1,12 +1,9 @@
 import { clamp01, easeInOut, TAU } from "./face";
-import { rgba, type SkyColors } from "./sky";
 
 // Algol, the Demon Star: two stars eclipsing each other every 2.87 days.
-// Here the eyes are the pair. They leave their places in the inner cell for
-// an orbit around their midpoint seen almost edge on, one passes in front of
-// the other twice a turn, the eye behind fades while it is covered, and the
-// whole character's light dips at each eclipse - the wink the star is named
-// for. The structure itself only carries a faint dashed orbit.
+// The pair turns on an orbit around its midpoint seen almost edge on, one
+// passes in front of the other twice a turn, and the star behind fades while
+// it is covered - the wink the star is named for.
 //
 // Honesty notes: Algol's real dip is about 1.3 magnitudes; here the light
 // drops by about a third, and two orbits stand in for the 2.87 day period.
@@ -14,15 +11,15 @@ import { rgba, type SkyColors } from "./sky";
 export const ALGOL = {
   /** Orbits over the hold. */
   orbits: 2,
-  /** Orbit semi-major axis, in units of R: the eyes' resting half-separation. */
+  /** Orbit semi-major axis, in units of R. */
   sep: 0.34,
   /** Minor over major of the orbit on screen: almost edge on. */
   flatten: 0.22,
   /** How much of the whole character's light an eclipse takes. */
   dip: 0.35,
-  /** How much of the covered eye's light an eclipse takes. */
+  /** How much of the covered star's light an eclipse takes. */
   cover: 0.8,
-  /** The eyes' resting height above the character's center, in units of R. */
+  /** The orbit's height above the center, in units of R: the phones' eyes rest there, and ./flightSky takes it back out. */
   eyeRise: 0.1,
 } as const;
 
@@ -50,8 +47,8 @@ export type AlgolEye = {
 };
 
 /**
- * Where an eye goes during the emote: from its resting `base` onto the
- * orbit by the envelope. `side` is -1 for the left eye and 1 for the right,
+ * Where a star of the pair goes during the emote: from its resting `base` onto the
+ * orbit by the envelope. `side` is -1 for the fainter star and 1 for the brighter,
  * half a turn apart. Outside the emote (k ~ 0) the base comes back unchanged.
  */
 export function algolEye(
@@ -76,29 +73,4 @@ export function algolEye(
     alpha: 1 - (front < 0 ? ALGOL.cover * align * e : 0),
     z: front * e,
   };
-}
-
-export type AlgolEnv = {
-  ctx: CanvasRenderingContext2D;
-  /** The envelope this frame, > 0. */
-  k: number;
-  c: number;
-  R: number;
-  size: number;
-  colors: SkyColors;
-};
-
-/** Painted BEFORE the crisp geometry: the pair's orbit, a faint dashed ellipse. */
-export function drawAlgolUnder(env: AlgolEnv): void {
-  const { ctx, k, c, R, colors } = env;
-  const e = easeInOut(clamp01(k));
-  if (e <= 0.02) return;
-  ctx.save();
-  ctx.strokeStyle = rgba(colors.dim, 0.4 * e * colors.boost);
-  ctx.lineWidth = Math.max(1, env.size * 0.0036);
-  ctx.setLineDash([2, 4]);
-  ctx.beginPath();
-  ctx.ellipse(c, c - ALGOL.eyeRise * R, ALGOL.sep * R, ALGOL.sep * R * ALGOL.flatten, 0, 0, TAU);
-  ctx.stroke();
-  ctx.restore();
 }

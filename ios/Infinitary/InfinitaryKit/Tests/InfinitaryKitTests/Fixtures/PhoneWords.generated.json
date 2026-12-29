@@ -9490,7 +9490,7 @@
   {"said":{"m":"shellReducedMotionInterfaceText"},"words":"appear at once instead of sliding or fading. A few short fades remain."},
   {"said":{"m":"shellReducedMotionLabel"},"words":"Reduced motion"},
   {"said":{"m":"shellReducedMotionMateSubject"},"words":"Your first mate"},
-  {"said":{"m":"shellReducedMotionMateText"},"words":"is one still picture. It does not show when it is listening or working, react, blink or follow your pointer."},
+  {"said":{"m":"shellReducedMotionMateText"},"words":"can change poses but doesn’t animate or follow your pointer."},
   {"said":{"m":"shellReducedMotionWaveformSubject"},"words":"The voice waveform"},
   {"said":{"m":"shellReducedMotionWaveformText"},"words":"holds still while you talk."},
   {"said":{"m":"shellSectionFigure"},"words":"Figure"},

@@ -11828,7 +11828,7 @@
     <string name="shellReducedMotionInterfaceText">pojawiają się od razu, bez wsuwania i przenikania. Zostaje kilka krótkich przenikań.</string>
     <string name="shellReducedMotionLabel">Redukcja ruchu</string>
     <string name="shellReducedMotionMateSubject">Twój pierwszy oficer</string>
-    <string name="shellReducedMotionMateText">jest jednym nieruchomym obrazem. Nie pokazuje, kiedy słucha lub pracuje, nie reaguje, nie mruga i nie podąża za twoim wskaźnikiem.</string>
+    <string name="shellReducedMotionMateText">może zmieniać pozę, ale nie porusza się i nie podąża za twoim wskaźnikiem.</string>
     <string name="shellReducedMotionWaveformSubject">Fala głosu</string>
     <string name="shellReducedMotionWaveformText">pozostaje nieruchoma, gdy mówisz.</string>
     <string name="shellSectionFigure">Rysunek</string>

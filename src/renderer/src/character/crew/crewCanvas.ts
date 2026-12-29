@@ -1,3 +1,4 @@
+import { drawFlightSky, type FlightFrame } from "../flightSky";
 import { drawMeteorSky, type MeteorFrame } from "../meteors";
 import { drawSupernovaBlast, type SupernovaFrame } from "../supernova";
 import { drawWarpBackdrop, type WarpFrame } from "../warp";
@@ -98,6 +99,7 @@ export function paintFrame(
   warp: WarpFrame | null,
   supernova: SupernovaFrame | null,
   meteors: MeteorFrame | null,
+  flight: FlightFrame | null,
 ): void {
   near.ctx.clearRect(0, 0, box.width, box.height);
   far.ctx.clearRect(0, 0, box.width, box.height);
@@ -134,6 +136,12 @@ export function paintFrame(
   });
   if (supernova) drawSupernovaBlast(far.ctx, supernova, cx, cy, lightOf(supernova.heat));
   if (meteors) drawMeteorSky(far.ctx, meteors, cx, cy, lightOf(meteors.heat), false);
+  // A Flight show draws round the bird, over its backdrop and behind every crewmate.
+  if (flight) {
+    const { wire, bg, boost } = lightOf(flight.heat);
+    const dim = colors.quiet ?? wire;
+    drawFlightSky(far.ctx, flight, cx, cy, { acc: wire, dim, hot: colors.hot, bg, boost });
+  }
   // The large fleet's star dust lies along the galaxy's arms, behind every crewmate.
   if (frame.galaxy) drawGalaxyDust(far.ctx, frame.galaxy.dust, cx, cy, colors);
   const byId = new Map(frame.crew.map((cm) => [cm.id, cm]));

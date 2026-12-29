@@ -16,6 +16,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { BIRD_PATH, birdAt } from "../character/glasswingMark";
 import { focusWithRing } from "../design/focus";
 import { useFirstMateName } from "../devices/useFirstMatePlace";
 import "./deviceTopology.css";
@@ -632,58 +633,22 @@ function DeviceGlyph({ phone }: { phone: boolean }) {
   );
 }
 
-// An oblique projection of the two cubes and eight joins of a tesseract.
-const corners: Point[] = [
-  [-1, -1],
-  [1, -1],
-  [1, 1],
-  [-1, 1],
-];
-const vertices = [13, 7].flatMap((radius) =>
-  [0, 1].flatMap((rear) =>
-    corners.map(
-      ([x, y]) =>
-        [
-          32 + x * radius + (rear ? 7 : -7),
-          29 + y * radius + (rear ? -6 : 6) + x * radius * 0.16,
-        ] as Point,
-    ),
-  ),
-);
-const wires = vertices.flatMap((_, i) =>
-  [(i & ~3) + ((i + 1) % 4), ...(i % 8 < 4 ? [i + 4] : []), ...(i < 8 ? [i + 8] : [])].map(
-    (j) => [i, j] as const,
-  ),
-);
-
 function line(start: Point, end: Point) {
   return `M${start[0]},${start[1]}L${end[0]},${end[1]}`;
 }
+/** The first mate on its computer: its own silhouette, which lifts once when home is picked. */
 function HomeGlyph({ turning, onEnd }: { turning: boolean; onEnd: () => void }) {
   return (
     <svg
       className="fm-topology-home"
       data-turn={turning}
       onAnimationEnd={onEnd}
-      viewBox="0 0 64 58"
+      viewBox="0 0 56 42"
       aria-hidden="true"
     >
-      {wires.map(([i, j]) => (
-        <path
-          key={`${i}-${j}`}
-          opacity={i % 8 >= 4 ? 0.45 : 0.82}
-          d={line(vertices[i] ?? center, vertices[j] ?? center)}
-        />
-      ))}
-      {vertices.map(([x, y], i) => (
-        <circle
-          key={`${x}-${y}`}
-          cx={x}
-          cy={y}
-          r={i < 4 ? 1.45 : 1.1}
-          opacity={i % 8 >= 4 ? 0.55 : 1}
-        />
-      ))}
+      <g>
+        <path d={BIRD_PATH} fillRule="evenodd" transform={birdAt(28, 21, 42)} />
+      </g>
     </svg>
   );
 }

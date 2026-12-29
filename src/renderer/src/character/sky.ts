@@ -1,12 +1,11 @@
-import { band } from "./face";
+import { band, TAU } from "./face";
 
 // The sky fidgets - Orion, the Big Dipper, Saturn, a spiral galaxy and Algol
 // (the captain's picks from the eleven-fidget prototype review, 2026-09-29):
 // what the five modules share. Each is a one-shot fidget like the pretend
-// black hole (./blackhole): the same wind-up / hold / unwind envelope, the
-// same 16 vertices handed over by firstmatePainter.ts at their projected positions
-// and moved into the figure by the envelope, the wires fading by each
-// vertex's progress, and the eyes kept as the character's own.
+// black hole (./blackhole): the same wind-up / hold / unwind envelope, and
+// 16 lights that leave the bird's outline (./flightSky) and are moved into
+// the figure by the envelope, while the bird flies beside it.
 //
 // Everything here and in the five modules is DOM-free apart from the
 // CanvasRenderingContext2D they paint.
@@ -50,3 +49,24 @@ export const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [
 
 export const rgba = (c: Rgb, a: number): string =>
   `rgba(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])},${Math.max(0, Math.min(1, a))})`;
+
+const fract = (n: number): number => n - Math.floor(n);
+/** A fixed scatter in 0..1: the same mote keeps its place in every frame. */
+export const scatter = (i: number): number => fract(Math.sin(i * 31.8147 + 75.27) * 8542.412);
+
+const BANDS = 6;
+/** Motes of one ink, batched by light so a frame fills a handful of paths instead of one per mote. */
+export class Motes {
+  private paths = Array.from({ length: BANDS }, () => new Path2D());
+  add(x: number, y: number, r: number, alpha: number): void {
+    const path = this.paths[Math.round(Math.min(1, alpha) * BANDS) - 1];
+    path?.moveTo(x + r, y);
+    path?.arc(x, y, r, 0, TAU);
+  }
+  fill(ctx: CanvasRenderingContext2D, ink: Rgb, alpha: number): void {
+    this.paths.forEach((path, i) => {
+      ctx.fillStyle = rgba(ink, ((i + 1) / BANDS) * alpha);
+      ctx.fill(path);
+    });
+  }
+}

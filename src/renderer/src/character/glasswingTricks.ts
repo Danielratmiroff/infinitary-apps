@@ -2,8 +2,6 @@
 // The original three run in seconds; the others share the emotes' normalized
 // clock in glasswingMoments so interruptions can freeze any of them mid-pose.
 
-import { tesseract } from "./tesseract";
-
 /** The tricks' lengths. Last in the pool stays the black hole's (./machine). */
 export const BIRD_TRICK_MS = {
   fold: 4800,
@@ -37,7 +35,7 @@ export const span = (a: number, b: number, c: number, d: number, t: number): num
 
 /** What a trick adds to the bird's pose. All zero (and scale 1) is no trick. */
 export type TrickPose = {
-  /** 0 the bird, 1 the held tesseract. */
+  /** 0 the bird, 1 the held paper bird. */
   fold: number;
   /** 0 perched at home, 1 out on the ribbon. */
   travel: number;
@@ -145,12 +143,10 @@ export function glint(
   ctx.fill(d);
 }
 
-const { v: CUBE_V, e: CUBE_E } = tesseract();
-
-/** The body's center in the art, which the tesseract turns about. */
+/** The body's center in the art. */
 const CENTER: Pt = [512, 233];
 
-/** Where each vertex stands among the outline's beads, so each gathers the beads nearest to it. */
+/** Where each folded point stands among the outline's beads, so each gathers the beads nearest to it. */
 export const FOLD_PILOTS: readonly Pt[] = [
   [326, 166],
   [421, 184],
@@ -170,78 +166,109 @@ export const FOLD_PILOTS: readonly Pt[] = [
   [597, 126],
 ];
 
-/** A projected vertex: x, y in art units and its 4D depth, 0 far to 1 near. */
-export type CubePoint = [x: number, y: number, depth: number];
+/** A point the beads gather into: x, y in art units and its depth, 0 far to 1 near. */
+export type FoldPoint = [x: number, y: number, depth: number];
 
-/** The first mate's own two-plane turn and two perspectives, `t` seconds into the fold. */
-export function foldCube(t: number): CubePoint[] {
-  const a = 0.4 + t * 0.05;
-  const b = 0.9 + t * 0.03;
-  return CUBE_V.map(([x = 0, y = 0, z = 0, w = 0]) => {
-    const x1 = x * Math.cos(a) - w * Math.sin(a);
-    const w1 = x * Math.sin(a) + w * Math.cos(a);
-    const y1 = y * Math.cos(b) - z * Math.sin(b);
-    const z1 = y * Math.sin(b) + z * Math.cos(b);
-    const k4 = 2.6 / (2.6 - w1 * 0.55);
-    const k3 = 3.4 / (3.4 - z1 * k4 * 0.5);
-    const q = 119 * k4 * k3;
-    return [CENTER[0] + x1 * q, CENTER[1] + y1 * q, clamp(0.5 + w1 * 0.6)];
-  });
+/** The approved paper bird, px from its center where an art unit is 0.32 px: 0-10 its outline, 11-15 the wing. */
+const PAPER: readonly Pt[] = [
+  [-98, -49],
+  [-55, -52],
+  [-38, -15],
+  [-12, -51],
+  [32, -63],
+  [70, -37],
+  [98, -1],
+  [61, 40],
+  [19, 58],
+  [-23, 38],
+  [-40, 3],
+  [-21, 1],
+  [46, -5],
+  [59, 16],
+  [22, 40],
+  [-8, 24],
+];
+const CREASES: readonly Pt[] = [
+  [0, 1],
+  [1, 2],
+  [0, 10],
+  [2, 10],
+  [2, 3],
+  [3, 4],
+  [4, 5],
+  [5, 6],
+  [6, 7],
+  [7, 8],
+  [8, 9],
+  [9, 10],
+  [11, 12],
+  [12, 13],
+  [13, 14],
+  [14, 15],
+  [15, 11],
+  [10, 11],
+  [2, 11],
+  [3, 11],
+  [3, 12],
+  [4, 12],
+  [5, 12],
+  [6, 12],
+  [6, 13],
+  [7, 13],
+  [7, 14],
+  [8, 14],
+  [9, 14],
+  [9, 15],
+  [10, 15],
+  [0, 2],
+];
+
+/** The paper bird `t` seconds into the fold: it leans one way and back over the trick's length. */
+export function paperBird(t: number): FoldPoint[] {
+  const lean = Math.sin((t / (BIRD_TRICK_MS.fold / 1000)) * Math.PI * 2);
+  return PAPER.map(([x, y]) => [
+    CENTER[0] + (x * 0.88 + 0.14 * y * lean) / 0.32,
+    CENTER[1] + (y * 0.88) / 0.32,
+    1,
+  ]);
 }
 
-/** The vertices part-way: each leaves its place on the bird for the cube as `fold` goes 0 to 1. */
-export function foldVertices(cube: readonly CubePoint[], fold: number): CubePoint[] {
-  return cube.map(([x, y, depth], i) => {
+/** The points part-way: each leaves its place on the bird for the figure as `fold` goes 0 to 1. */
+export function foldVertices(figure: readonly FoldPoint[], fold: number): FoldPoint[] {
+  return figure.map(([x, y, depth], i) => {
     const [px, py] = FOLD_PILOTS[i] as Pt;
     return [mix(px, x, fold), mix(py, y, fold), depth];
   });
 }
 
-/**
- * The tesseract the fold gathers into: its 32 links, 16 vertices and two eyes. `fold` is how far
- * the gathering has come, `z` pixels per art unit.
- */
-export function paintFoldCube(
+/** The folded bird's creases and points. `fold` is how far the gathering has come, `z` px per art unit. */
+export function paintPaperBird(
   ctx: CanvasRenderingContext2D,
-  cube: readonly CubePoint[],
+  paper: readonly FoldPoint[],
   fold: number,
   ink: readonly number[],
-  eyes: readonly number[],
   z: number,
 ): void {
-  const fade = smooth(0.15, 0.83, fold);
-  const points = foldVertices(cube, fold);
+  const points = foldVertices(paper, fold);
+  const creases = new Path2D();
+  for (const [i, j] of CREASES) {
+    const [ax, ay] = points[i] as FoldPoint;
+    const [bx, by] = points[j] as FoldPoint;
+    creases.moveTo(ax, ay);
+    creases.lineTo(bx, by);
+  }
+  const tips = new Path2D();
+  for (const [x, y] of points) {
+    haze(ctx, x, y, 25, ink, 0.21 * fold);
+    dot(tips, x, y, Math.max(1.3 / z, 6.6));
+  }
   ctx.save();
   ctx.lineCap = "round";
-  ctx.lineWidth = Math.max(3, 0.8 / z);
-  for (const [i, j] of CUBE_E) {
-    const a = points[i] as CubePoint;
-    const b = points[j] as CubePoint;
-    ctx.strokeStyle = rgb(ink, fade * (0.19 + (0.38 * (a[2] + b[2])) / 2));
-    ctx.beginPath();
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-    ctx.stroke();
-  }
-  for (const [x, y, d] of points) {
-    const r = Math.max(1.3 / z, 7 + d * 2);
-    const a = fade * (0.46 + 0.47 * d);
-    haze(ctx, x, y, r * 3.4, ink, a * 0.22);
-    const path = new Path2D();
-    dot(path, x, y, r);
-    ctx.fillStyle = rgb(ink, a);
-    ctx.fill(path);
-  }
-  const open = smooth(0.53, 0.96, fold);
-  for (const side of [-1, 1]) {
-    const x = CENTER[0] + 80 * side;
-    const y = 219;
-    haze(ctx, x, y, 46, ink, 0.8 * open);
-    const eye = new Path2D();
-    eye.ellipse(x, y, 12, 16, 0, 0, Math.PI * 2);
-    ctx.fillStyle = rgb(eyes, open);
-    ctx.fill(eye);
-  }
+  ctx.lineWidth = Math.max(3.2, 0.8 / z);
+  ctx.strokeStyle = rgb(ink, 0.78 * fold);
+  ctx.stroke(creases);
+  ctx.fillStyle = rgb(ink, fold);
+  ctx.fill(tips);
   ctx.restore();
 }
 

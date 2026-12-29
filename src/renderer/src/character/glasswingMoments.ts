@@ -1,35 +1,25 @@
 import { isReplyEmote, type ReplyEmote } from "@shared/emotes";
 import { CRYSTAL_ANSWER_MS, climbingBand } from "./crystal";
 import { clamp01, TAU } from "./face";
+import { flightPose, isFlight } from "./glasswingFlight";
 import {
-  type BirdTrick,
   bell,
-  type CubePoint,
   dot,
+  type FoldPoint,
   foldVertices,
   glint,
   haze,
-  isBirdTrick,
   type Pt,
   rgb,
   smooth,
   span,
 } from "./glasswingTricks";
-import type { MachineSnapshot } from "./machine";
+import type { FidgetVariant, MachineSnapshot } from "./machine";
 import { drawReplyGarnish, nodBeat, saluteSnap, saluteWind } from "./replies";
 import { drawFeather, SN_SCHEDULE } from "./supernova";
 
 // Only the desktop-only tricks belong in isBirdTrick: the phone generator filters by it.
-type Moment =
-  | BirdTrick
-  | ReplyEmote
-  | "celebrate"
-  | "ponder"
-  | "confused"
-  | "roll"
-  | "yawn"
-  | "orbit"
-  | "supernova";
+type Moment = FidgetVariant | ReplyEmote | "celebrate" | "ponder" | "confused";
 export type BirdPlay = { variant: Moment; p: number; k: number };
 export type BirdCues = {
   send: number;
@@ -43,15 +33,7 @@ export type BirdCues = {
 };
 
 export function birdMoment({ state, variant }: MachineSnapshot): Moment | null {
-  if (state === "fidget") {
-    return isBirdTrick(variant) ||
-      variant === "roll" ||
-      variant === "yawn" ||
-      variant === "orbit" ||
-      variant === "supernova"
-      ? variant
-      : null;
-  }
+  if (state === "fidget") return variant;
   return isReplyEmote(state) || state === "celebrate" || state === "ponder" || state === "confused"
     ? state
     : null;
@@ -80,6 +62,11 @@ export function momentPose(play: BirdPlay | null, cues?: BirdCues) {
   let flight = 0;
   const { p, k, variant } = play ?? { p: 0, k: 0 };
   const hold = k * span(0, 0.18, 0.8, 1, p);
+  if (isFlight(variant)) {
+    const show = flightPose(variant, p, k);
+    ({ x, y, theta, scale, wing } = show);
+    flight = show.amount;
+  }
   switch (variant) {
     case "celebrate":
     case "orbit": {
@@ -203,7 +190,7 @@ const chart: Pt[] = [
   [-7.7, 6.03],
   [-12.83, 9.77],
 ];
-export const SWAN: CubePoint[] = Array.from({ length: 16 }, (_, i) => {
+export const SWAN: FoldPoint[] = Array.from({ length: 16 }, (_, i) => {
   const [x, y] =
     chart[i] ?? (i === 11 ? [-6.7, -5.28] : [Math.sin(i * 7.3) * 12, Math.cos(i * 3.1) * 12]);
   return [
@@ -235,8 +222,8 @@ export function paintSwan(
   ctx.strokeStyle = rgb(ink, 0.64 * trace);
   ctx.beginPath();
   for (const [a, b] of joins) {
-    const [x, y] = stars[a] as CubePoint;
-    const [u, v] = stars[b] as CubePoint;
+    const [x, y] = stars[a] as FoldPoint;
+    const [u, v] = stars[b] as FoldPoint;
     ctx.moveTo(x, y);
     ctx.lineTo(x + (u - x) * trace, y + (v - y) * trace);
   }

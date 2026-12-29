@@ -88,17 +88,17 @@ export const WELCOME_CHAPTERS = 5;
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
-/** A wire's color between the far side and the near one, as the character mixes it. */
+/** A wire's color between the far side and the near one, as the phones' first mate mixes it. */
 const wire = (near: number) =>
   `color-mix(in srgb,var(--wire-accent) ${Math.round(near * 100)}%,var(--wire-dim))`;
 
 /**
- * The Firstmate as a still, drawn the way the real character draws itself
- * (src/renderer/src/character/firstmatePainter.ts, `drawFrame`): the tesseract
+ * The Firstmate as a still, drawn the way the phones draw it: the tesseract
  * turned in its two planes and projected the same way, each wire and dot
  * shaded from the far cell to the near one, a faint glow behind it, and its
  * two soft-light eyes - a little larger and closer than the real ones, each
- * with a highlight.
+ * with a highlight. The desktop shows the bird in its place
+ * (src/renderer/src/cards/birdStills.ts); a saved card keeps this drawing.
  */
 function firstmateStill(cx: number, cy: number, r: number): string {
   const xw = 0.2;

@@ -11828,7 +11828,7 @@
     <string name="shellReducedMotionInterfaceText">появляются сразу, без сдвига и плавного проявления. Остаётся лишь несколько коротких затуханий.</string>
     <string name="shellReducedMotionLabel">Уменьшение движения</string>
     <string name="shellReducedMotionMateSubject">Ваш старпом</string>
-    <string name="shellReducedMotionMateText">— одно неподвижное изображение. Он не показывает, что слушает или работает, не реагирует, не моргает и не следит за указателем.</string>
+    <string name="shellReducedMotionMateText">может менять позу, но не движется и не следит за указателем.</string>
     <string name="shellReducedMotionWaveformSubject">Волна голоса</string>
     <string name="shellReducedMotionWaveformText">остаётся неподвижной, пока вы говорите.</string>
     <string name="shellSectionFigure">Рисунок</string>

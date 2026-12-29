@@ -161,7 +161,7 @@
   "shellReducedMotionInterfaceText": "apparaissent d’un coup au lieu de glisser ou de s’estomper. Quelques courts fondus subsistent.",
   "shellReducedMotionLabel": "Animations réduites",
   "shellReducedMotionMateSubject": "Votre second",
-  "shellReducedMotionMateText": "est une image fixe. Il ne montre pas quand il écoute ou travaille, et ne réagit pas, ne cligne pas des yeux ni ne suit votre pointeur.",
+  "shellReducedMotionMateText": "peut changer de pose, mais ne s’anime pas et ne suit pas votre pointeur.",
   "shellReducedMotionWaveformSubject": "L’onde vocale",
   "shellReducedMotionWaveformText": "reste immobile pendant que vous parlez.",
   "shellSectionFigure": "Figure",

@@ -784,6 +784,14 @@ The frame does, and only the frame (`docs/live-prototype-security.md` is the sec
   It follows the theme through `inf.onTheme`, draws only what is on screen, and under reduced motion draws one settled frame.
   Its reference sits inside a `<figure>`, so a card that names it stays prose (Scripting, above).
   A drawing opened as a picture shows its stills, since the live drawing beside it does not travel with the copy (`framePictureScript.ts`).
+  A desktop window redraws those stills as the same birds when it mounts the card (`withBirdStills`,
+  `src/renderer/src/cards/birdStills.ts`),
+  so a picture of the drawing and a stage that could not start show Glasswing.
+  It swaps only what is inside an element the app marked,
+  after the body's offsets are read,
+  so notes and change bars stay in place;
+  the saved body keeps the drawings it was written with,
+  and the phones and a shared link's page draw those.
 - **The host's own actions stay the host's.**
   A `data-inf-action` button or an `inf.action(id)` call raises one of the card's declared actions - EXCEPT any action carrying an effect (`settle`, `open`, or the app's own `host` op).
   Those are run by the host from the footer button the captain clicks, are never declared to the frame, and are checked again against the current card when dispatched; a body that raises one is refused.

@@ -19,13 +19,14 @@ import {
 import {
   createSim,
   drawFrame,
-  FM_WINDING_RANK,
   fitBacking,
   type PointerGazeConfig,
   resolvePointerSetup,
   type Sim,
 } from "./firstmatePainter";
 import { flickerMerge, takeFirstmateFlicker } from "./flicker";
+import { crewFlight, flightFrame, writeStormHome } from "./flightSky";
+import { LIGHTS } from "./glasswingFlight";
 import {
   FIDGET_DURATION_MS,
   FirstmateMachine,
@@ -279,7 +280,7 @@ export function Firstmate({
           size * 0.27,
           sim.heat,
           sim.stormHome,
-          FM_WINDING_RANK,
+          LIGHTS.rank,
         );
       } else crewMeteors.stopped(now);
       if (snap.state !== ariaState.current) ariaState.current = snap.state;
@@ -320,8 +321,18 @@ export function Firstmate({
         drawn.kick,
         pointerSetupRef.current,
       );
-      const play = simRef.current.bird.trick;
+      const { bird, heat, stormHome } = simRef.current;
+      const play = bird.trick;
       crewFlock.current = play?.variant === "murmuration" ? { p: play.p, k: play.k, size } : null;
+      const flight = flightFrame(play, {
+        t: now / 1000,
+        size,
+        heat,
+        ink: bird.ink,
+        at: bird.place,
+      });
+      crewFlight.current = flight;
+      if (flight?.show === "storm") writeStormHome(flight.at, stormHome);
       pictureRef.current = true;
     },
     `${size}:${stills}`,
@@ -343,6 +354,7 @@ export function Firstmate({
     return () => {
       off();
       crewFlock.current = null;
+      crewFlight.current = null;
       window.clearTimeout(nextChangeRef.current);
     };
   }, [step]);
