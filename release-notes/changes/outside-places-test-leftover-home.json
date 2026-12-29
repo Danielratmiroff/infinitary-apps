@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "outside-places-test-leftover-home",
+      "reason": "Test-only fix: the test that checks where Google and X content is kept waits for its crew's client programs to exit before it removes their home folder, so none of them makes the folder again and fails the run. No app behavior changes."
+    }
+  ]
+}
