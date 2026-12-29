@@ -230,7 +230,7 @@ export const VERIFY_E2E_RUN = [
   "platform=mac",
   'workers="--workers=$(( cores > 1 ? cores / 2 : 1 ))"',
   'if [ "$RUNNER_KIND" = github-hosted ]; then',
-  "  platform=mac-hosted",
+  '  [ "$FEW_MAC_JOBS" = true ] || platform=mac-hosted',
   '  workers="--workers=$(( cores > 1 ? cores - 1 : 1 ))"',
   "fi",
   'if [ "${LANE#desktop-}" != "$LANE" ]; then',
@@ -699,17 +699,20 @@ export function journeysRun(
   {
     cores,
     hosted = false,
+    few = false,
     part = "",
   }: {
     cores?: string;
     hosted?: boolean;
+    few?: boolean;
     part?: string;
   },
 ): string {
   const verify = loadYamlFile(".github/workflows/verify.yml") as {
-    jobs: Record<string, { steps?: { id?: string; run?: string }[] }>;
+    jobs: Record<string, { steps?: { id?: string; run?: string; env?: Record<string, string> }[] }>;
   };
-  const run = verify.jobs.lane?.steps?.find((step) => step.id === "e2e")?.run ?? "";
+  const step = verify.jobs.lane?.steps?.find((each) => each.id === "e2e");
+  const run = step?.run ?? "";
   const dir = scratchDir("infinitary-job-cores-");
   const bin = join(dir, "bin");
   mkdirSync(bin);
@@ -730,6 +733,9 @@ export function journeysRun(
       LANE: lane,
       PART: part,
       RUNNER_KIND: hosted ? "github-hosted" : "self-hosted",
+      FEW_MAC_JOBS: workflowString(step?.env?.FEW_MAC_JOBS ?? "", {
+        inputs: { few_mac_jobs: few },
+      }),
       ...(cores === undefined ? {} : { RUNNER_UP_CORES: cores }),
     },
     encoding: "utf8",

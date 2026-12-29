@@ -144,6 +144,15 @@ on:
         required: false
         type: boolean
         default: false
+      # Only main.yml's call in a fork takes it (docs/testing/fork-main-check.md):
+      # GitHub runs five Mac jobs at once for a personal account and leaves
+      # most of a longer list with no machine until it cancels them. So the
+      # Mac lanes keep the split of the project's own Macs, five jobs in all.
+      few_mac_jobs:
+        description: Run the Mac lanes in five jobs, the split the project's own Macs take, when GitHub's Macs run them
+        required: false
+        type: boolean
+        default: false
       # Only a call takes it: a merge batch's and an alpha cut's retry of
       # the hosted Mac lanes GitHub never placed, main's rerun of the lanes a
       # batch that partly covered its push did not pass on its first try,
@@ -395,8 +404,8 @@ jobs:
         if: inputs.lanes != ''
         env:
           LANES: ${{ inputs.lanes }}
-          PARALLEL: ${{ startsWith(inputs.native_runner || fromJSON(vars.MAC_QUEUES || '{}').native || inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && '["parallel-1","parallel-2","parallel-3","parallel-4","parallel-5","parallel-6","parallel-7","parallel-8"]' || '["parallel"]' }}
-          DESKTOP: ${{ startsWith(inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && '["desktop-1","desktop-2","desktop-3","desktop-4","desktop-5","desktop-6","desktop-7","desktop-8","desktop-9","desktop-10","desktop-11","desktop-12","desktop-13"]' || '["desktop-1","desktop-2"]' }}
+          PARALLEL: ${{ !inputs.few_mac_jobs && startsWith(inputs.native_runner || fromJSON(vars.MAC_QUEUES || '{}').native || inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && '["parallel-1","parallel-2","parallel-3","parallel-4","parallel-5","parallel-6","parallel-7","parallel-8"]' || '["parallel"]' }}
+          DESKTOP: ${{ !inputs.few_mac_jobs && startsWith(inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && '["desktop-1","desktop-2","desktop-3","desktop-4","desktop-5","desktop-6","desktop-7","desktop-8","desktop-9","desktop-10","desktop-11","desktop-12","desktop-13"]' || '["desktop-1","desktop-2"]' }}
         run: |
           node --input-type=module <<'JS'
           import { appendFileSync } from 'node:fs';
@@ -486,11 +495,11 @@ jobs:
     # enters it.
     concurrency:
       group: ${{ format('batch-stop-{0}-{1}-verify-lane-{2}', github.run_id, github.run_attempt, matrix.lane) }}
-    name: ${{ format('{0} · {1}', inputs.trigger || 'Manual request', matrix.lane == 'linux-checks' && 'Code checks and build (Linux)' || matrix.lane == 'mac' && 'Replay and package (Mac)' || matrix.lane == 'mac-unit' && 'Unit tests (Mac)' || matrix.lane == 'parallel' && 'Parallel journeys (Mac)' || startsWith(matrix.lane, 'parallel-') && format('Parallel journeys (Mac; group {0}/8)', fromJSON('{"parallel-1":1,"parallel-2":2,"parallel-3":3,"parallel-4":4,"parallel-5":5,"parallel-6":6,"parallel-7":7,"parallel-8":8,"desktop-1":1,"desktop-2":2,"desktop-3":3,"desktop-4":4,"desktop-5":5,"desktop-6":6,"desktop-7":7,"desktop-8":8,"desktop-9":9,"desktop-10":10,"desktop-11":11,"desktop-12":12,"desktop-13":13}')[matrix.lane]) || format('Desktop journeys (Mac; group {0}/{1})', fromJSON('{"parallel-1":1,"parallel-2":2,"parallel-3":3,"parallel-4":4,"parallel-5":5,"parallel-6":6,"parallel-7":7,"parallel-8":8,"desktop-1":1,"desktop-2":2,"desktop-3":3,"desktop-4":4,"desktop-5":5,"desktop-6":6,"desktop-7":7,"desktop-8":8,"desktop-9":9,"desktop-10":10,"desktop-11":11,"desktop-12":12,"desktop-13":13}')[matrix.lane], startsWith(inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && 13 || 2)) }}
+    name: ${{ format('{0} · {1}', inputs.trigger || 'Manual request', matrix.lane == 'linux-checks' && 'Code checks and build (Linux)' || matrix.lane == 'mac' && 'Replay and package (Mac)' || matrix.lane == 'mac-unit' && 'Unit tests (Mac)' || matrix.lane == 'parallel' && 'Parallel journeys (Mac)' || startsWith(matrix.lane, 'parallel-') && format('Parallel journeys (Mac; group {0}/8)', fromJSON('{"parallel-1":1,"parallel-2":2,"parallel-3":3,"parallel-4":4,"parallel-5":5,"parallel-6":6,"parallel-7":7,"parallel-8":8,"desktop-1":1,"desktop-2":2,"desktop-3":3,"desktop-4":4,"desktop-5":5,"desktop-6":6,"desktop-7":7,"desktop-8":8,"desktop-9":9,"desktop-10":10,"desktop-11":11,"desktop-12":12,"desktop-13":13}')[matrix.lane]) || format('Desktop journeys (Mac; group {0}/{1})', fromJSON('{"parallel-1":1,"parallel-2":2,"parallel-3":3,"parallel-4":4,"parallel-5":5,"parallel-6":6,"parallel-7":7,"parallel-8":8,"desktop-1":1,"desktop-2":2,"desktop-3":3,"desktop-4":4,"desktop-5":5,"desktop-6":6,"desktop-7":7,"desktop-8":8,"desktop-9":9,"desktop-10":10,"desktop-11":11,"desktop-12":12,"desktop-13":13}')[matrix.lane], !inputs.few_mac_jobs && startsWith(inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && 13 || 2)) }}
     strategy:
       fail-fast: false
       matrix:
-        lane: ${{ fromJSON(inputs.lanes != '' && needs.request.outputs.lanes || format(inputs.part == 'journeys' && '[{0},{1}]' || inputs.mac_only && '["mac","mac-unit",{0},{1}]' || inputs.linux_only && '["linux-checks"]' || '["linux-checks","mac","mac-unit",{0},{1}]', startsWith(inputs.native_runner || fromJSON(vars.MAC_QUEUES || '{}').native || inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && '"parallel-1","parallel-2","parallel-3","parallel-4","parallel-5","parallel-6","parallel-7","parallel-8"' || '"parallel"', startsWith(inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && (inputs.skip_project_mac_group && '"desktop-1","desktop-2","desktop-3","desktop-4","desktop-5","desktop-6","desktop-7","desktop-8","desktop-9","desktop-10","desktop-11","desktop-12"' || '"desktop-1","desktop-2","desktop-3","desktop-4","desktop-5","desktop-6","desktop-7","desktop-8","desktop-9","desktop-10","desktop-11","desktop-12","desktop-13"') || '"desktop-1","desktop-2"')) }}
+        lane: ${{ fromJSON(inputs.lanes != '' && needs.request.outputs.lanes || format(inputs.part == 'journeys' && '[{0},{1}]' || inputs.mac_only && '["mac","mac-unit",{0},{1}]' || inputs.linux_only && '["linux-checks"]' || '["linux-checks","mac","mac-unit",{0},{1}]', !inputs.few_mac_jobs && startsWith(inputs.native_runner || fromJSON(vars.MAC_QUEUES || '{}').native || inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && '"parallel-1","parallel-2","parallel-3","parallel-4","parallel-5","parallel-6","parallel-7","parallel-8"' || '"parallel"', !inputs.few_mac_jobs && startsWith(inputs.mac_runner || fromJSON(vars.MAC_QUEUES || '{}').split || fromJSON(vars.MAC_QUEUES || '{}').journeys || fromJSON(vars.MAC_QUEUES || '{}').check || vars.MAC_RUNNER || 'macos-15', 'macos-') && (inputs.skip_project_mac_group && '"desktop-1","desktop-2","desktop-3","desktop-4","desktop-5","desktop-6","desktop-7","desktop-8","desktop-9","desktop-10","desktop-11","desktop-12"' || '"desktop-1","desktop-2","desktop-3","desktop-4","desktop-5","desktop-6","desktop-7","desktop-8","desktop-9","desktop-10","desktop-11","desktop-12","desktop-13"') || '"desktop-1","desktop-2"')) }}
     # Every Mac lane asks for the split kind, a size each Mac place can
     # take, so the lanes run side by side; until MAC_QUEUES names it, the
     # journeys kind's size, then the full check's old kind (docs/testing.md,
@@ -709,7 +718,7 @@ jobs:
           platform=mac
           workers="--workers=$(( cores > 1 ? cores / 2 : 1 ))"
           if [ "$RUNNER_KIND" = github-hosted ]; then
-            platform=mac-hosted
+            [ "$FEW_MAC_JOBS" = true ] || platform=mac-hosted
             workers="--workers=$(( cores > 1 ? cores - 1 : 1 ))"
           fi
           if [ "${LANE#desktop-}" != "$LANE" ]; then
@@ -744,6 +753,7 @@ jobs:
           LANE: ${{ matrix.lane }}
           PART: ${{ inputs.part }}
           RUNNER_KIND: ${{ runner.environment }}
+          FEW_MAC_JOBS: ${{ inputs.few_mac_jobs == true }}
           INFINITARY_E2E_TAG: ${{ !inputs.all_journeys && '@mac-only' || '' }}
           INFINITARY_E2E_RUN_MINUTES: 150
           PLAYWRIGHT_JSON_OUTPUT_FILE: playwright-report/e2e-results.json

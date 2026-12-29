@@ -68,9 +68,6 @@ export const testGroupName = ({ tests, shard, shards }) =>
 
 const journeyLane = ({ lane, shard }) => `linux-${lane === "desktop" ? "serial" : lane}-${shard}`;
 
-/** Main's lanes that need a Mac, which main.yml leaves out in a fork. */
-export const MAC_LANES = ["mac", "mac-unit"];
-
 /**
  * verify.yml's lane matrix ids. `mac` is the replay gate, the Claude client
  * check and the package, and `mac-unit` the Mac's unit files, in jobs of
@@ -87,7 +84,7 @@ export const MAC_LANES = ["mac", "mac-unit"];
  * the 50 the organization runs, which leaves room for an alpha's run beside
  * a batch's and for requests (docs/testing.md, "The swept batch").
  */
-const MATRIX_LANES = ["linux-checks", ...MAC_LANES];
+const MATRIX_LANES = ["linux-checks", "mac", "mac-unit"];
 const MAC_JOURNEY_LANES = ["parallel", "desktop"];
 const groups = (lane, count) => Array.from({ length: count }, (_, at) => `${lane}-${at + 1}`);
 export const PARALLEL_GROUPS = groups("parallel", 8);
