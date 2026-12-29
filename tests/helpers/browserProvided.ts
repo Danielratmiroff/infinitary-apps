@@ -208,6 +208,7 @@ export type GuardCaptureStates = {
   given: string[];
   copies: string[];
   taken: string[];
+  opened: string[];
   drawn: string[];
   ended: number;
 };
