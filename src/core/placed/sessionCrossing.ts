@@ -110,6 +110,7 @@ export const PLACED_SPEC_FIELDS = {
   instructions: { carries: ["instructions"] },
   builtins: { home: "the home refuses any but the coding set before it sends (`refuseUnheld`)" },
   fenced: { carries: ["fenced"] },
+  runsIn: { carries: ["runsIn"] },
   providerSearch: { carries: ["providerSearch"] },
   clientSearch: {
     home: "only the app's one-shot search opens with it, and the home refuses a one-shot before it sends (`refuseUnheld`)",
@@ -133,7 +134,6 @@ export const PLACED_SPEC_FIELDS = {
   tools: { carries: ["tools"] },
   appCommands: { carries: ["appCommands", "tools"] },
   appCommandTool: { carries: ["appCommandTool", "tools"] },
-  shellCommands: { carries: ["tools"] },
   shape: { carries: ["resume", "reattach", "fresh"] },
   bounds: { carries: ["retries"] },
   compaction: { carries: ["compaction"] },

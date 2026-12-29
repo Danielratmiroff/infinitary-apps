@@ -1,6 +1,5 @@
 import type { FmEvent } from "@shared/events";
 import type { AntigravityHome } from "../antigravity/antigravityHome";
-import { appToolCommandsOn } from "../axi/appToolSwitch";
 import type { Batches } from "../batches/batches";
 import { afterDueTimers } from "../bootRecovery";
 import type { CoreServices } from "../coreServices";
@@ -19,6 +18,7 @@ import { appPanelGates } from "../personal/appPanelsServed";
 import type { HomePersonal } from "../personal/homePersonal";
 import type { PersonalExtensions } from "../personal/personalExtensions";
 import type { AccountVault } from "../pi/accountVault";
+import { onlyComputerKeyServed } from "../pi/modelRuntime";
 import type { PiAuthService } from "../pi/piAuth";
 import { parseAccountKey } from "../placed/placedAccounts";
 import type { WorkDevices } from "../placed/workDevices";
@@ -42,6 +42,7 @@ import type { SettingsStore } from "../storage/settingsStore";
 import type { UsageStore } from "../storage/usageStore";
 import type { KeptJobs } from "../tasks/keptJobs";
 import type { TaskService } from "../tasks/taskService";
+import type { InstalledUpdateChecker } from "../update/updateChecker";
 import type { ProjectChanges } from "../workspace/projectChanges";
 import type { ProjectSetups } from "../workspace/projectSetups";
 import type { RepoRegistry } from "../workspace/repoRegistry";
@@ -72,6 +73,7 @@ export function startHomeFirstmate({
   corrections,
   decisions,
   workDevices,
+  updates,
   computers,
   ownKeyAt,
   homeComputerName,
@@ -130,6 +132,8 @@ export function startHomeFirstmate({
   corrections: Pick<ReturnType<typeof startCorrections>, "cases">;
   decisions: Pick<DecisionModels, "active" | "allowsUse">;
   workDevices: Pick<WorkDevices, "runningVersions">;
+  /** This computer's update checker, for its channel and the version offered on it. */
+  updates: Pick<InstalledUpdateChecker, "known">;
   /** Your devices' computers, for the versions each one runs. */
   computers: Pick<Computers, "list">;
   /** Whether Infinitary let its own key in at an address, which no task's SSH can use. */
@@ -212,6 +216,7 @@ export function startHomeFirstmate({
           name: homeComputerName(),
           ownName: sourceLocation.computer,
           version: host.app.version,
+          update: updates.known(),
         },
         devices: computers.list(),
         running: workDevices.runningVersions(),
@@ -222,8 +227,6 @@ export function startHomeFirstmate({
     ...(host.mediaProbe ? { mediaProbe: host.mediaProbe } : {}),
     ...(host.typefaceProbe ? { typefaceProbe: host.typefaceProbe } : {}),
     platform: host.app.platform,
-    appToolCommands: (backend) =>
-      appToolCommandsOn("firstmate", backend, { version: host.app.version, env: process.env }),
     ...(host.installedKeys ? { installedKeys: host.installedKeys } : {}),
     inbox,
     now: ticker.now,
@@ -285,6 +288,7 @@ export function startHomeFirstmate({
     seats: sessionFactories,
     ...(localSeat ? { localOrchestrator: localSeat } : {}),
     availableModels: routing.availableModels,
+    onlyComputerKeyServed: (providerId) => onlyComputerKeyServed(auth.modelRuntime, providerId),
     listedModels: () => slots.listedOf(routing.availableModels()),
     slotsOf: (ref) => slots.slotsOf(ref),
     offeredModels: () => slots.view(),

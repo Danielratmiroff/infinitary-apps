@@ -66,6 +66,7 @@ Veja [Seus outros computadores](/pt-br/your-other-computers/).
 Quando você pressiona **Criar link** ou **Atualizar link** no painel de compartilhamento de um cartão, esse cartão vai para o nosso serviço de compartilhamento, lacrado no seu computador com uma chave que faz parte do link, então não conseguimos lê-lo.
 Ele leva só o que o painel mostrou a você: o que você ocultou continua oculto, e a conversa, a tarefa e os arquivos anexados ficam no seu computador.
 Os votos e as notas na página são lacrados do mesmo jeito, e o seu computador os lê de volta para mostrá-los no cartão.
+A exceção são a imagem e o título que o painel mostra em **Prévia em posts e chats**: quem vê o link vê os dois, e o nosso serviço de compartilhamento pode lê-los enquanto responde a um pedido do link.
 **Encerrar link** apaga tudo isso.
 Veja [Compartilhar um cartão como link](/pt-br/share-a-card/).
 
@@ -140,6 +141,7 @@ Essa verificação não envia nenhum conteúdo seu e nenhum ID.
 A primeira verificação de cada dia, e a primeira de cada mês, também diz que é a primeira, para que a Infinitary Labs possa contar quantos computadores usam o Infinitary.
 Isso acontece seja qual for a posição do botão **Diagnóstico**, e uma cópia instalada com o Homebrew não envia esse aviso.
 Ele só baixa uma nova versão quando você escolhe atualizar.
+Se esse download estiver lento ou for interrompido, o Infinitary pode buscar o mesmo arquivo no GitHub, que então vê o endereço de internet de onde vem a solicitação, como qualquer site.
 Você também pode pressionar **Verificar atualizações** por conta própria.
 Veja [Atualizar e remover o Infinitary](/pt-br/update-and-remove/).
 

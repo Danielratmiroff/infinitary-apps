@@ -411,6 +411,12 @@ const invokeFrameSchema = z.object({
    * docs/connection.md, "A read the view already holds"). Absent, the home answers whole.
    */
   held: z.string().min(1).max(64).optional(),
+  /**
+   * A view's own id for a request that sends a message, which it asks about when the connection
+   * drops before the answer comes (`request-outcomes`; docs/connection.md, "A message whose
+   * answer was lost"). Absent, nothing is kept of the request.
+   */
+  once: z.string().uuid().optional(),
 });
 
 /**
@@ -447,6 +453,11 @@ const resultFrameSchemas = [
     error: z.string(),
     /** The order waits for, or was refused by, the person at the computer that answered (`local-yes`). */
     refusal: localYesRefusalSchema.optional(),
+    /**
+     * Only to an `outcome` question: the request it names never arrived and will not be carried
+     * out, or it was, and its answer is no longer kept (`request-outcomes`).
+     */
+    missed: z.enum(["never", "forgotten"]).optional(),
   }),
 ] as const;
 
@@ -460,7 +471,9 @@ const resultFrameSchemas = [
  * `CATCH_UP_SHOWN` sends one `shown` once its catch-up shows. A view whose
  * home lists `message-picture-sets` sends a request longer than a frame as
  * `stage` frames, one per long string, then the request naming each by its
- * key (docs/connection.md, "A request longer than a frame").
+ * key (docs/connection.md, "A request longer than a frame"). One whose home
+ * lists `request-outcomes` asks with `outcome` what became of a request it
+ * named, answered with one `result` as a request is.
  */
 export const clientFrameSchema = z.union([
   z.discriminatedUnion("t", [
@@ -558,6 +571,8 @@ export const clientFrameSchema = z.union([
       key: z.string().min(1).max(64),
       text: z.string(),
     }),
+    /** What became of request `of`, named `once` on an earlier connection (`request-outcomes`). */
+    z.object({ t: z.literal("outcome"), id: requestIdSchema, of: z.string().uuid() }),
   ]),
   ...resultFrameSchemas,
 ]);

@@ -66,6 +66,7 @@ See [Your other computers](/your-other-computers/).
 When you press **Create link** or **Update link** in a card's Share panel, that card leaves for our share service, sealed on your computer with a key that is part of the link, so we cannot read it.
 It carries only what the panel showed you: what you hid stays hidden, and the thread, the task and attached files stay on your computer.
 Votes and notes on the page are sealed the same way, and your computer reads them back to show them on the card.
+The picture and title the panel shows under **Preview in posts and chats** are the exception: anyone who sees the link sees them, and our share service can read them while it answers a request for the link.
 **End link** deletes it all.
 See [Share a card as a link](/share-a-card/).
 
@@ -140,6 +141,7 @@ That check sends no content of yours and no ID.
 The first check each day, and the first each month, also says that it is the first, so Infinitary Labs can count how many computers use Infinitary.
 This happens whatever the **Diagnostics** switch says, and a copy installed with Homebrew does not send it.
 It downloads a new version only when you choose to update.
+If that download is slow or breaks off, Infinitary may get the same file from GitHub, which then sees the internet address the request comes from, as any website does.
 You can also press **Check for updates** yourself.
 See [Update and remove Infinitary](/update-and-remove/).
 

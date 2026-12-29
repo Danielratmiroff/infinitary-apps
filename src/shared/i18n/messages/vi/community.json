@@ -7,6 +7,8 @@
   "communityAddedNoRunbooks": "Bạn chưa thêm quy trình nào.",
   "communityAllFiles": "Tất cả tệp",
   "communityAllKinds": "Tất cả",
+  "communityAwayAdd": "{computer} đang ngoài tầm với nên hiện chưa thể thêm gì.",
+  "communityAwayRead": "{computer} đang ngoài tầm với. Những gì mọi người chia sẻ sẽ hiện khi máy trở lại.",
   "communityBackTo": "Quay lại {tab}",
   "communityBy": "của {author} · v{version}",
   "communityByAuthor": "của {author}",
@@ -97,6 +99,7 @@
   "communityRunbooksPlace": "Quy trình được chia sẻ",
   "communityShareNewVersion": "Chia sẻ phiên bản mới",
   "communityShareNewVersionNamed": "Chia sẻ phiên bản mới của {name}",
+  "communityShared": "Quy trình và bảng mọi người chia sẻ",
   "communityShowAllCount": {
     "plural": "count",
     "other": "Hiện tất cả {count} mục"
@@ -113,6 +116,7 @@
     "plural": "count",
     "other": "Hiện tất cả {count} phiên bản"
   },
+  "communityShowMore": "Xem thêm",
   "communityShowMoreCount": {
     "plural": "count",
     "other": "Xem thêm {count}"

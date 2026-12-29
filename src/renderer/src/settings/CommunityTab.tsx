@@ -1,6 +1,5 @@
 import * as m from "@shared/i18n/messages.generated";
 import type { ListedRow } from "@shared/listings";
-import { DISCORD_INVITE_URL, STAR_PAGE_URL, X_PAGE_URL } from "@shared/releaseTracking";
 import type React from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useShellStore } from "../app/store";
@@ -17,6 +16,7 @@ import {
   showCommunityTab,
   useCommunityTab,
 } from "./communityTabs";
+import { communityLinks } from "./communityWords";
 import { ROW_GAP, SettingRow } from "./settingRows";
 import { useCommunity } from "./useCommunity";
 
@@ -189,24 +189,15 @@ function CommunityLinks() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: ROW_GAP }}>
-      <SettingRow
-        id="community-github"
-        title={m.settingsCommunityGitHub()}
-        description={starred ? m.settingsCommunityGitHubStarred() : m.settingsCommunityGitHubAsk()}
-        control={<OpenPage url={STAR_PAGE_URL} name={m.settingsCommunityGitHubOpen()} />}
-      />
-      <SettingRow
-        id="community-discord"
-        title={m.settingsCommunityDiscord()}
-        description={m.settingsCommunityDiscordLine()}
-        control={<OpenPage url={DISCORD_INVITE_URL} name={m.settingsCommunityDiscordOpen()} />}
-      />
-      <SettingRow
-        id="community-x"
-        title={m.settingsCommunityX()}
-        description={m.settingsCommunityXLine()}
-        control={<OpenPage url={X_PAGE_URL} name={m.settingsCommunityXOpen()} />}
-      />
+      {communityLinks(starred).map(({ id, title, line, url, name }) => (
+        <SettingRow
+          key={id}
+          id={`community-${id}`}
+          title={title}
+          description={line}
+          control={<OpenPage url={url} name={name} />}
+        />
+      ))}
     </div>
   );
 }

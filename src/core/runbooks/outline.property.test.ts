@@ -20,6 +20,8 @@ import { Runbooks, runbookIndexEntry } from "./runbooks";
 const SEED = 19_766;
 const CASES = 300;
 const TASKS_PER_CASE = 8;
+/** One test over every case comes too near its time limit on a busy computer. */
+const CASES_PER_TEST = 100;
 
 type Next = () => number;
 type Skill = { name: string; line?: string; text: string };
@@ -188,17 +190,27 @@ function promised({ crew, skills }: Omit<ListedOutline, "turnsOff">, facts: Runb
   };
 }
 
+const next = seededRandom(SEED);
+const cases = Array.from({ length: CASES }, (_, at) => ({
+  at,
+  made: generated(next),
+  tasks: Array.from({ length: TASKS_PER_CASE }, () => task(next)),
+}));
+const groups = Array.from({ length: CASES / CASES_PER_TEST }, (_, group) => {
+  const from = group * CASES_PER_TEST;
+  const to = from + CASES_PER_TEST;
+  return [`${from} to ${to - 1}`, cases.slice(from, to)] as const;
+});
+
 describe("what an item's page says is inside a runbook", () => {
-  it(`is what adding it serves, over ${CASES} generated runbooks`, async () => {
-    const next = seededRandom(SEED);
+  it.each(groups)("is what adding it serves, generated runbooks %s", async (_which, group) => {
     const root = scratchDir("infinitary-outline-");
     const builtins = join(root, "builtins");
     mkdirSync(builtins);
     const dir = join(root, "study-coach");
     const met = { sections: 0, withheld: 0, skills: 0, parts: 0, panels: 0, guides: 0 };
-    for (let at = 0; at < CASES; at++) {
+    for (const { at, made, tasks } of group) {
       rmSync(dir, { recursive: true, force: true });
-      const made = generated(next);
       for (const [name, text] of Object.entries(made.files)) {
         mkdirSync(dirname(join(dir, name)), { recursive: true });
         writeFileSync(join(dir, name), text);
@@ -243,8 +255,7 @@ describe("what an item's page says is inside a runbook", () => {
         says,
       ).toEqual(page.panels);
 
-      for (let one = 0; one < TASKS_PER_CASE; one++) {
-        const facts = task(next);
+      for (const facts of tasks) {
         const got = books.crew(facts);
         const expected = promised(page, facts);
         const about = `${says}\n${JSON.stringify(facts)}`;
@@ -267,6 +278,7 @@ describe("what an item's page says is inside a runbook", () => {
       met.guides += page.guide === undefined ? 0 : 1;
     }
     // Every kind of content came up often enough for the comparison to mean something.
-    for (const [kind, times] of Object.entries(met)) expect(times, kind).toBeGreaterThan(50);
+    for (const [kind, times] of Object.entries(met))
+      expect(times, kind).toBeGreaterThan(CASES_PER_TEST / 6);
   });
 });

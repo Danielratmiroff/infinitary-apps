@@ -3,13 +3,13 @@ import {
   LISTED_ROWS,
   type ListedAsk,
   type Listing,
-  newestListed,
   sameLogin,
 } from "@shared/listings";
+import { newestListed } from "@shared/newestListed";
 
 /**
  * The one search of the public list (docs/personal-panels.md, "Finding one"):
- * every window, a phone and the first mate's `community.listings` read ask it,
+ * every window and the first mate's `community.listings` read ask it,
  * so the same words find the same items in the same order everywhere.
  *
  * With no words, the item first listed latest comes first, so a new version

@@ -1,11 +1,5 @@
-import {
-  type ListedAbout,
-  type ListedAsk,
-  type ListedFound,
-  type ListedRow,
-  type Listing,
-  newestListed,
-} from "@shared/listings";
+import type { ListedAbout, ListedAsk, ListedFound, ListedRow, Listing } from "@shared/listings";
+import { newestListed } from "@shared/newestListed";
 import {
   listedHistory,
   listedRow,

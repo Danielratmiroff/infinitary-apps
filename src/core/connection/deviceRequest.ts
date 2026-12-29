@@ -42,6 +42,7 @@ import { liveVoiceTriedFor } from "./liveVoiceTriedCompatibility";
 import type { FrameAbout } from "./outbox";
 import { phoneNamed } from "./phoneNamed";
 import { reposFor } from "./projectFileCompatibility";
+import type { RequestOutcomes } from "./requestOutcomes";
 import { draftsFor } from "./reviewModelDraftCompatibility";
 import { secretConsumersFor } from "./secretConsumersCompatibility";
 import { readRequest } from "./stagedText";
@@ -112,7 +113,19 @@ export type RequestAnswerSeams = {
   weigh: (channel: string, args: unknown, wholeBytes: number) => void;
   viewerOf: (client: Client) => BrowserViewer;
   homeName: () => string | undefined;
+  /** What became of each request a view named (`request-outcomes`). */
+  outcomes: RequestOutcomes;
 };
+
+/** A view asks what became of a message whose answer was lost (docs/connection.md, "A message whose answer was lost"). */
+export function answerOutcome(
+  client: Client,
+  asked: Extract<ClientFrame, { t: "outcome" }>,
+  { outcomes, send }: Pick<RequestAnswerSeams, "outcomes" | "send">,
+): void {
+  if (client.role !== "view") return;
+  outcomes.tell(client.device.id, asked.of, asked.id, (told) => send(client, told, "result"));
+}
 
 /**
  * A device's request (docs/connection.md, "Requests"): read in this home's
@@ -139,7 +152,12 @@ export async function answerRequest(
     weigh,
     viewerOf,
     homeName,
+    outcomes,
   } = seams;
+  const settled =
+    asked.once && client.role === "view" ? outcomes.take(client.device.id, asked.once) : undefined;
+  // Its view was told it never arrived, or it already arrived: carrying it out would do it twice.
+  if (settled === null) return;
   // Read in this home's own spelling, whichever the device wrote, with each string sent ahead in place.
   const { frame, refused } = readRequest(client, asked, ownChannel, CORE_CHANNELS);
   // A channel the device made up is never noted (`whileAnswering`).
@@ -158,6 +176,7 @@ export async function answerRequest(
       answer = atOnce(answerParts(frame.id, frame.channel, { ok: false, error }, undefined));
     }
     noted(() => {
+      settled?.(answer.text);
       if (outcome.ok) weigh(frame.channel, frame.args, answer.wholeBytes);
       send(client, answer.text, answerAbout(frame.channel));
       if (client.catchUp?.answered(frame.channel, answer.text)) settleCatchUp(client);

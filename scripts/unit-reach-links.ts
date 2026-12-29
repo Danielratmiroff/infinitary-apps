@@ -3,15 +3,9 @@ import { dirname, join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { SHARED_HUB_LINKS } from "./shared-hub-links.ts";
 import { CODE_FILE, VITEST_FILE } from "./unit-files.ts";
+import { type ContractDependency, moduleImports } from "./module-imports.ts";
 
 export const PNPM_LOCKFILE = "pnpm-lock.yaml";
-
-/** One explicit link: the tests that read a file the import walk does not reach them from. */
-export type ContractDependency = {
-  owns: (path: string, root: string, lockfilePatch: string) => boolean;
-  readers: readonly string[];
-  includeTests?: true;
-};
 
 /** The migrations list, the generated order after it, and each step in a file of its own. */
 const isMigrationLedger = (path: string): boolean =>
@@ -299,6 +293,27 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "src/core/orchestrator/wakes.words.firstmate.test.ts",
       "src/core/orchestrator/wakes.words.firstmate.turns.test.ts",
     ],
+  },
+  // These two tests import the rolling Claude session itself, whose owners beside it
+  // (claudeClientStart.ts, claudeSessionMode.ts, claudeOpeningResources.ts, claudeFoldProgress.ts
+  // and claudeServedModel.ts) put what they read a third import away.
+  {
+    owns: (path) =>
+      path === "src/core/axi/crewCommandTool.ts" ||
+      path === "src/core/claude/claudeReporting.ts" ||
+      path === "src/core/session/projectResources.ts" ||
+      path === "src/core/session/stagingFolders.ts" ||
+      path === "src/shared/events.ts",
+    readers: ["src/core/claude/claudeSession.test.ts"],
+  },
+  {
+    owns: (path) =>
+      path === "src/core/axi/crewCommandTool.ts" ||
+      path === "src/core/claude/claudePermissionMode.ts" ||
+      path === "src/core/claude/claudeProjectResources.ts" ||
+      path === "src/core/session/projectResources.ts" ||
+      path === "src/core/session/stagingFolders.ts",
+    readers: ["src/core/placed/placedReach.test.ts"],
   },
   // Failed-turn events reach these tests through the Pi session entry point,
   // a hub over TWO_HOP_IMPORTER_CAP.
@@ -829,7 +844,7 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "tests/served-boundary.test.ts",
       "tests/stall-recovery-eval.test.ts",
       "tests/statement-check.test.ts",
-      "tests/tool-arm-eval.test.ts",
+      "tests/served-commands-eval.test.ts",
     ],
   },
   {
@@ -964,7 +979,7 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "tests/scale-check.test.ts",
       "tests/served-boundary.test.ts",
       "tests/stall-recovery-eval.test.ts",
-      "tests/tool-arm-eval.test.ts",
+      "tests/served-commands-eval.test.ts",
     ],
   },
   // The placed Claude contract reads the call ledger's bytes through
@@ -1243,6 +1258,22 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       "tests/release-workflows-handoff.test.ts",
     ],
   },
+  // The release handoff and fetch-back tests run the workflow's own copies of these
+  // scripts, which tests/helpers/publicationCheckout.ts and the sparse checkout of
+  // .release-tooling place, so neither names them in its own text. Only the handoff
+  // test runs the steps that source gh-patience.sh.
+  {
+    owns: (path) =>
+      path === "scripts/fetch-back-copies.sh" || path === "scripts/fetch-without-credential.sh",
+    readers: [
+      "tests/release-workflows-fetch-back.test.ts",
+      "tests/release-workflows-handoff.test.ts",
+    ],
+  },
+  {
+    owns: (path) => path === "scripts/gh-patience.sh",
+    readers: ["tests/release-workflows-handoff.test.ts"],
+  },
   // The secret task folder and ask status tests build the command process into one bundle and
   // forks it, so every file the bundle inlines is read at run time: a change that
   // pulled SQLite into the bundle failed merge batch #338 (INF-8265, repaired by INF-8390).
@@ -1344,10 +1375,10 @@ export const CONTRACT_DEPENDENCIES: ReadonlyArray<ContractDependency> = [
       path.startsWith("src/shared/i18n/messages/en/") || path === "scripts/languageSites.json",
     readers: ["tests/browser/language-record.test.ts"],
   },
-  // A started core serves the words the command switch chooses, four imports away through
+  // A started core serves the words the app commands' owner writes, four imports away through
   // index.ts and services.ts, and this test pins one of them (INF-16309, merge batch #2794).
   {
-    owns: (path) => path === "src/core/axi/appToolSwitch.ts",
+    owns: (path) => path === "src/core/axi/servedAppCommands.ts",
     readers: ["src/core/core.lineWait.test.ts"],
   },
   // The card tool refuses an unknown Settings section by listing the ones showActions.ts names,
@@ -1367,39 +1398,6 @@ const ACTION_CATALOG = "src/shared/actions.ts";
 const PLACED_SESSION = "src/core/placed/placedSession.ts";
 const PI_STUB_RUNTIME = "tests/helpers/piStubRuntime.ts";
 const CORE_INDEX = "src/core/index.ts";
-const moduleImportsCache = new Map<string, ReadonlySet<string>>();
-
-/**
- * The project files a module imports, type-only imports included as the
- * selector counts them, read from its text so a new import needs no edit
- * here.
- */
-function moduleImports(root: string, module: string): ReadonlySet<string> {
-  const key = `${root}\0${module}`;
-  const known = moduleImportsCache.get(key);
-  if (known) return known;
-  const config = ts.readConfigFile(join(root, "tsconfig.node.json"), ts.sys.readFile);
-  const options = ts.convertCompilerOptionsFromJson(config.config.compilerOptions, root).options;
-  const absolute = join(root, module);
-  const files = new Set<string>();
-  const source = ts.createSourceFile(
-    module,
-    readFileSync(absolute, "utf8"),
-    ts.ScriptTarget.Latest,
-    true,
-  );
-  for (const statement of source.statements) {
-    if (!ts.isImportDeclaration(statement) && !ts.isExportDeclaration(statement)) continue;
-    const specifier = statement.moduleSpecifier;
-    if (!specifier || !ts.isStringLiteral(specifier)) continue;
-    const resolved = ts.resolveModuleName(specifier.text, absolute, options, ts.sys).resolvedModule
-      ?.resolvedFileName;
-    const file = resolved === undefined ? undefined : relative(root, resolved);
-    if (file && !file.startsWith("..") && !file.includes("node_modules/")) files.add(file);
-  }
-  moduleImportsCache.set(key, files);
-  return files;
-}
 
 const AXI_PROCESS_ENTRY = "src/core/axi/axiProcess.ts";
 const bundleCache = new Map<string, ReadonlySet<string>>();

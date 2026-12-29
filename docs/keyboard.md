@@ -188,7 +188,10 @@ What each message command does is `docs/composer.md` ("Keys", "Shell keys").
 
 These keys are not commands and keep their own owners:
 
-- Enter on a control holding a hidden personal detail, and Escape while a shown one is still drawn, which the window and each page take before any other owner while details are hidden (`docs/private-details.md`, "Showing a detail");
+- Enter on a control holding a hidden personal detail or a hidden secret,
+  and Escape while a shown one is still drawn,
+  which the window and each page take before any other owner (`docs/private-details.md`,
+  "Showing a detail" and "Hidden secrets");
 - Enter, which `enterAction` decides and which has no setting (`docs/composer.md`);
 - ⌘Z and ⇧⌘Z in a message field, which `historyKey` reads and the field answers from its own undo history, with no setting (`docs/composer.md`, "Undo");
 - Tab and Shift+Tab, which move focus the platform's way;
@@ -361,7 +364,7 @@ The main process's own commands, the size keys, are never refused by the page.
 - `cards.choice-1` through `cards.choice-4` press the shown card's footer buttons (`choiceOrder` in `src/renderer/src/cards/footerGroups.ts`). ⌘1 is always the card's default, wherever it is drawn, so a person can learn one key for the recommended step (the captain's ask: "the default should always be cmd+1, and the number should grow from the right to the left"). ⌘2, ⌘3 and ⌘4 take the other buttons from the right edge leftward, quiet actions included; a card with no default starts ⌘1 at its rightmost button.
   On Linux Ctrl takes ⌘'s place.
   A fifth button has no key.
-  On a merge card, the key for Discard opens the same inline question as a click, with focus on Cancel.
+  On any card, the key for a button that discards the task opens the same inline question as a click, with focus on Cancel.
   Critique, Advise and Review carefully carry a chevron of their own beside their words:
   a Tab stop after the button,
   where ↓ opens the model menu,
@@ -500,6 +503,8 @@ The main process's own commands, the size keys, are never refused by the page.
   Command search also lists Show your first mate on each kept one by its computer's name.
 - On the iPhone and iPad, ⇧⌘P opens the Filter sheet with focus on the checked row, where the arrows move, Return or Space picks and Escape closes, and Show all projects is a View menu command with no key; holding ⌘ on an iPad lists both, and ⌘I still opens Settings at Your computer (`docs/ios.md`, "The project filter").
   Android has no menu bar, so its app gives Show all projects Ctrl+Alt+Shift+P and lists it with the other commands in Android's own shortcut list (`docs/android.md`, "Keyboard").
+- On an iPad ⌥⌘2 opens the model menu of the shown card's Critique, Advise or Review carefully, where the arrows move, Return picks and Escape closes (`docs/ios.md`, "The review button's model menu").
+  On Android Tab goes from the button's words to its chevron, and Enter or Space opens the menu there.
 - On the iPhone and iPad, Report this card and Report this reply are View menu commands with no key, since a long press has no key; in the Report sheet the arrows move through the reasons, Return or Space picks, ⌘Return sends and Escape closes (`docs/ios.md`, "Reporting a model's words").
   Android opens the reply's Report with the context-menu key or Shift+F10 on the strip's round (`docs/android.md`, "Reporting a model's words").
 - On the iPhone and iPad, Share card as a link and Show what came in from the link are View menu commands with no key, which open the shown card's Share sheet or From the link; in either sheet Tab walks its controls, Return in Words to hide hides what is typed and Escape closes (`docs/card-links.md`, "Sharing from a phone").
@@ -686,6 +691,11 @@ The task record's body is a page of its own, which the window's label cannot rea
 - A side panel's busy dot, while its work runs.
 - A collapsed panel's summary while any of its parts is left out, named by every part whole (`SaidParts.tsx`).
 - The Batches panel: a left-out row's next step in a sentence and why it was left out (`docs/forge.md`, "The Batches panel").
+- A list of checks that did not pass,
+  in the Batches details card and Settings -> Projects:
+  a check's whole name while its row or the line that says which failed first shows a short one,
+  and a group's whole name on the button that opens it (`CheckList` and `ChecksLead`,
+  `src/renderer/src/design/panel/CheckList.tsx`).
 - A merge card about someone else's pull request:
   its "@handle's pull request" chip,
   its label naming the author and host and that none of the captain's sign-ins there opened it (`docs/delivery-rigor.md`,
@@ -813,6 +823,15 @@ A preview's unnamed controls, hidden fields and staged settings are not steps; a
 - ⌘J goes to the next question and ⇧⌘J to the previous one, from anywhere in the window while a card whose body asks questions is shown; each preset adds its own keys beside them ("Presets").
   Focus lands on the question's picked option, else its Recommended option, else its first control, and landing picks nothing.
   The question comes into view, inside an opened `<details>` if it sat in a closed one, and its box shows the revision highlight for a moment.
+  With focus on no question,
+  a step goes on from the one last used,
+  by focus,
+  a step or a pick,
+  which this window keeps with its reading of the card (`LAST_QUESTION_ANSWER`) and never sends to another,
+  so a revision that redraws the body,
+  such as a call joining an approval card,
+  keeps the place;
+  it moves no focus by itself.
   A plan card's careful review ticks are one question spread over the strip's part rows, so its box is the focused tick's row (`[data-inf-plan-part]`), never the whole strip.
   Each row of a card's list of live checks is a question of its own, so its box is that row.
 - Next past the last question puts focus on the card's default button, which nothing presses; next from the card's buttons starts again at the first question, and previous from them at the last.

@@ -140,6 +140,8 @@ export type HomeDevices = {
    */
   work: WorkDevices;
   loadLine: LoadLine;
+  /** Takes a resource reading here, for a task container waiting in that line (`computerEnvironments`). */
+  sampleHere: () => Promise<unknown>;
   /**
    * Each computer's System resource scheduler (docs/heavy-runs.md, "When the
    * scheduler is off"): null is this computer. `set` is the captain's click,
@@ -247,6 +249,7 @@ export type DevicesCrew = {
     | "observeRequiredActionDevice"
     | "holdRules"
     | "hostOps"
+    | "organizationWaits"
   >;
   keptRunning: Pick<KeptRunning, "list">;
   placed: Pick<PlacedSessions, "bringHome">;
@@ -971,6 +974,7 @@ export async function startHomeDevices(options: {
     computer,
     work: workDevices,
     loadLine,
+    sampleHere: () => localResources.readAgain(),
     scheduler,
     stopCrewWatch: () => {
       crewWatch.stop();
@@ -1187,12 +1191,14 @@ export async function startHomeDevices(options: {
         broadcastEvent,
         forgeNeeded: (deviceId, forgeHost, repo) =>
           supervisor.placement.projectForgeSignInNeeded(deviceId, forgeHost, repo),
-        forgeReady: (deviceId, forgeHost) =>
+        forgeReady: (deviceId, forgeHost, accounts) => {
+          void supervisor.organizationWaits.recheck({ computerId: deviceId });
           void supervisor.placement
-            .resumeDeviceForgeSignInTasks(deviceId, forgeHost)
+            .resumeDeviceForgeSignInTasks(deviceId, forgeHost, accounts)
             .catch((caught: unknown) => {
               console.warn("[crew] a held task's start after a computer's sign-in failed:", caught);
-            }),
+            });
+        },
       });
       deviceSetup = setup;
       repos.onRunsOn((repo) => setup.runsOnChanged(repo));

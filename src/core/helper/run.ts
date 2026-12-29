@@ -26,6 +26,7 @@ import {
   RESOURCE_ORDER,
   resourceOrders,
 } from "@shared/resources";
+import { CONTAINER_APPS_ORDER, containerAppOrders } from "@shared/runsIn";
 import { SET_ASIDE_ORDER } from "@shared/setAside";
 import { isSignInOrderChannel } from "@shared/signIns";
 import {
@@ -68,12 +69,14 @@ import { dialHome } from "../devices/dial";
 import { ownFirewallLook } from "../devices/firewall";
 import { HomeLink, type HomeLinkState } from "../devices/homeLink";
 import { JoinedHome } from "../devices/joinedHome";
+import { runtimeFact } from "../environments/runtimeFacts";
 import { FileReach, protectedPlaces } from "../files/fileReach";
 import { type GitRouteHandle, openGitRoute } from "../forge/gitEndpoint/openGitRoute";
 import { HOME_ARRIVING_DIR, IncomingHomeMove } from "../homeMove/arriving";
 import { JOIN_SAVE_MS, joinNotedBeside } from "../homeMove/joinHere";
 import { takeSignInsLeftHere } from "../homeMove/leavingSignIns";
 import { setAsideWordsOnWork } from "../homeMove/outsideWordsSetAside";
+import { clearArrivingSignIns } from "../homeMove/ownSignIns";
 import {
   answerDial,
   pinnedReach,
@@ -83,6 +86,7 @@ import {
 } from "../homeMove/reach";
 import { setAsideOnWork } from "../homeMove/setAside";
 import { hostEnv } from "../hostEnv";
+import { containerAppsHere } from "../placed/containerApps";
 import { startCrewWatch } from "../placed/crewWatch";
 import { diskPausesAt } from "../placed/diskPauses";
 import { readAutoRestart, withAutomatic } from "../placed/fseventsdAutoRestart";
@@ -131,7 +135,7 @@ import { deleteTree } from "../workspace/workspaceService";
 import { readAutomaticStartup, retireStrays, separateMac } from "./background";
 import { type CleanUpResult, LEFT_CLAUDE_ACCOUNTS, signOutLeftClaude } from "./cleanUp";
 import type { Conversations } from "./conversations";
-import { computerGitSource, holdsForgeSignIn } from "./forges";
+import { computerGitSource, computerKnownHosts, holdsForgeSignIn } from "./forges";
 import { HandOverEnd } from "./handOverEnd";
 import { homePlace, workKindsOf } from "./homePlace";
 import { homeDialAddress } from "./join";
@@ -139,6 +143,7 @@ import { FolderBusyError, folderHolder, lockFolder } from "./lock";
 import { handedOverMoves, workHomeMoves } from "./movedHomeWork";
 import { giveWayBackToPackage } from "./packageCopy";
 import { PlacedTasks } from "./placedTasks";
+import { ProjectAccounts } from "./projectAccounts";
 import { homeDialOptions } from "./route";
 import {
   HELPER_LET_GO_MS,
@@ -153,6 +158,7 @@ import { startSteps } from "./startSteps";
 import { settleWindowsCopies } from "./update";
 import { endTrial, forgetWentBack, readWentBack } from "./updateTrial";
 import { helperWords, homeLabel } from "./words";
+import { startedAfterUpdate, stoppedForUpdate } from "./workForUpdate";
 import { startWorkLocalYes } from "./workLocalYes";
 
 export {
@@ -223,6 +229,10 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
   // here stopped in order, which the conversations tell the home with a turn
   // that run left running (docs/inbox.md, "A turn the app stops under twice").
   const runNote = beginRunNote(dataDir, { log });
+  void startedAfterUpdate(dataDir).catch((error: unknown) => {
+    // i18n-exempt: a line of the work log, never shown
+    log(`could not clear the note of an update's stop: ${String(error)}`);
+  });
   step("silence-guard");
   const guard = options.silenceGuard
     ? startServerGuard({
@@ -468,10 +478,19 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
         resetHosts: gitSource.gitHosts,
       })
     : undefined;
-  gitRoute?.catch((error: unknown) =>
-    // i18n-exempt: a line of the work log, never shown
-    log(`the git endpoint did not open: ${String(error)}`),
-  );
+  const projectAccounts = new ProjectAccounts(() => computerKnownHosts(dataDir));
+  gitRoute
+    ?.then((route) =>
+      // Until the conversations load and attach their own reads, no task has a branch here.
+      route.attach({
+        ownedBranches: () => [],
+        accountFor: (_owner, host, repository) => projectAccounts.at(host, repository),
+      }),
+    )
+    .catch((error: unknown) =>
+      // i18n-exempt: a line of the work log, never shown
+      log(`the git endpoint did not open: ${String(error)}`),
+    );
   // This computer's own files, as the home reads them for a crewmate on
   // another computer (docs/files.md), with only declared working data
   // readable inside the work folder and its enclosing app data folder.
@@ -659,6 +678,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
     ...(moveFirewall ? { firewall: moveFirewall } : {}),
     log,
   });
+  void clearArrivingSignIns(dataDir, log);
   // The first mate itself, when its home moves here (docs/devices.md,
   // "Moving the first mate"): its record lands in the app's own data folder,
   // beside this work folder.
@@ -743,6 +763,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
           policy,
           tasks: placedTasks,
           ...(options.commandFolders ? { commandFolders: options.commandFolders } : {}),
+          ...(options.resourcesDir ? { resourcesDir: options.resourcesDir } : {}),
           ...(placedClaudePolicy ? { placedClaudePolicy } : {}),
           ...(orgTelemetry
             ? {
@@ -751,6 +772,7 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
               }
             : {}),
           load: loadLine,
+          sample: () => resources.readAgain(),
           leftBehind,
           shellGroups,
           ask: (channel, args, signal) => link.ask(channel, args, signal),
@@ -769,6 +791,9 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
             : {}),
           accounts: async () => (await signingIn()).accounts,
           ...(gitRoute ? { gitRoute } : {}),
+          projectAccounts,
+          projectBlock: async (origin, account) =>
+            (await signingIn()).forges.projectBlock(origin, account ? { account } : {}),
           signedIn: () => signIns?.then((held) => held.accounts),
           ...(options.mediaProbe ? { mediaProbe: options.mediaProbe } : {}),
           ...(options.source ? { source: options.source } : {}),
@@ -848,8 +873,9 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
         ...updates.pending(),
         conversations
           ?.then(async (held) => {
-            // A join beside it takes this work over once it stops, as a hand-over does.
-            if (joinNotedBeside(dataDir))
+            // A join beside it takes this work over once it stops, as a hand-over does;
+            // this Mac's own update starts it again from the app it replaces.
+            if (joinNotedBeside(dataDir) || (await stoppedForUpdate(dataDir)))
               await held.host.saveForHandOver(JOIN_SAVE_MS).catch((error: unknown) => {
                 // i18n-exempt: a line of the work log, never shown
                 log(`could not stop the conversations here safely: ${String(error)}`);
@@ -1075,8 +1101,15 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
         return updates.progress();
       }
       if (channel === PLACEMENT_FACTS_ORDER) {
-        return answerPlacementFacts(args, dataDir, () =>
-          signingIn().then((held) => held.host.list()),
+        return answerPlacementFacts(
+          args,
+          dataDir,
+          () => signingIn().then((held) => held.host.list()),
+          {
+            nameAccount: (origin, account) => projectAccounts.name(origin, account),
+            projectBlock: async (origin, account) =>
+              (await signingIn()).forges.projectBlock(origin, account ? { account } : {}),
+          },
         );
       }
       if (channel === LOAD_ORDER) return answerLoad(args);
@@ -1084,6 +1117,11 @@ export function startHelper(options: StartHelperOptions): StartHelperOutcome {
       if (channel === STOP_WAITING_ORDER) {
         const [taskId, id] = stopWaitingOrders[STOP_WAITING_ORDER].request.parse(args);
         return (await questionWatch?.stopCommand(taskId, id)) ?? false;
+      }
+      // Settings' marks on a project's Runs in (docs/worker-environments.md, "In the app").
+      if (channel === CONTAINER_APPS_ORDER) {
+        containerAppOrders[CONTAINER_APPS_ORDER].request.parse(args);
+        return containerAppsHere((runtime) => runtimeFact(runtime));
       }
       if (channel === LEFT_BEHIND_ORDER) {
         leftBehindOrders[LEFT_BEHIND_ORDER].request.parse(args);

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LISTING_WITHDRAWN_REASONS } from "./addedItems";
 import type { MineItem } from "./listingShare";
+import { newestListed } from "./newestListed";
 import { PERSONAL_ID_MAX_LENGTH, PERSONAL_ID_PATTERN } from "./personal/manifest";
 
 /**
@@ -126,11 +127,6 @@ export function readListingIndex(value: unknown): Listing[] | null {
   const claims = new Map<string, number>();
   for (const { id } of read) claims.set(id, (claims.get(id) ?? 0) + 1);
   return read.filter(({ id }) => claims.get(id) === 1);
-}
-
-/** The version an add takes: the registry only ever adds one after the last (scripts/registry/rules.mjs). */
-export function newestListed(listing: Listing): Listing["versions"][number] {
-  return listing.versions[listing.versions.length - 1] as Listing["versions"][number];
 }
 
 /**
@@ -346,7 +342,7 @@ export type ListedAddAnswer = z.infer<typeof listedAddAnswerSchema>;
 
 /** The window's requests about the public list (`FirstmateApi.listings`). */
 export type ListingsApi = {
-  /** The whole list, which windows and phones from before `find` read. */
+  /** The whole list, which the phone apps and windows from before `find` read. */
   get: (fresh?: boolean) => Promise<ListingsView>;
   /** The items a question finds, a page at a time. */
   find: (ask: ListedAsk) => Promise<ListedFound>;

@@ -1,5 +1,6 @@
 import type { MineItem, MineStands, ShareItem } from "@shared/listingShare";
-import { type Listing, newestListed, sameLogin } from "@shared/listings";
+import { type Listing, sameLogin } from "@shared/listings";
+import { newestListed } from "@shared/newestListed";
 import type { TaskService } from "../tasks/taskService";
 import type { ShareHost } from "./shareCommand";
 import { shareMarker, TAKE_BACK_MARKER } from "./shareFromApp";

@@ -7,6 +7,8 @@
   "communityAddedNoRunbooks": "You added no runbooks yet.",
   "communityAllFiles": "All files",
   "communityAllKinds": "All",
+  "communityAwayAdd": "{computer} is out of reach, so nothing can be added now.",
+  "communityAwayRead": "{computer} is out of reach. What people share shows once it is back.",
   "communityBackTo": "Back to {tab}",
   "communityBy": "by {author} · v{version}",
   "communityByAuthor": "by {author}",
@@ -104,6 +106,7 @@
   "communityRunbooksPlace": "Shared runbooks",
   "communityShareNewVersion": "Share new version",
   "communityShareNewVersionNamed": "Share a new version of {name}",
+  "communityShared": "Runbooks and panels people share",
   "communityShowAllCount": {
     "plural": "count",
     "one": "Show {count}",
@@ -124,6 +127,7 @@
     "one": "Show {count} version",
     "other": "Show all {count} versions"
   },
+  "communityShowMore": "Show more",
   "communityShowMoreCount": {
     "plural": "count",
     "one": "Show {count} more",

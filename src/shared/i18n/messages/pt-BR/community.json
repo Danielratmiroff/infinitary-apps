@@ -7,6 +7,8 @@
   "communityAddedNoRunbooks": "Você ainda não adicionou manuais.",
   "communityAllFiles": "Todos os arquivos",
   "communityAllKinds": "Tudo",
+  "communityAwayAdd": "{computer} está fora de alcance, então nada pode ser adicionado agora.",
+  "communityAwayRead": "{computer} está fora de alcance. O que as pessoas compartilham aparecerá quando ele voltar.",
   "communityBackTo": "Voltar para {tab}",
   "communityBy": "por {author} · v{version}",
   "communityByAuthor": "por {author}",
@@ -111,6 +113,7 @@
   "communityRunbooksPlace": "Manuais compartilhados",
   "communityShareNewVersion": "Compartilhar nova versão",
   "communityShareNewVersionNamed": "Compartilhar uma nova versão de {name}",
+  "communityShared": "Manuais e painéis que as pessoas compartilham",
   "communityShowAllCount": {
     "plural": "count",
     "one": "Mostrar {count}",
@@ -135,6 +138,7 @@
     "many": "Mostrar as {count} versões",
     "other": "Mostrar as {count} versões"
   },
+  "communityShowMore": "Mostrar mais",
   "communityShowMoreCount": {
     "plural": "count",
     "one": "Mostrar mais {count}",

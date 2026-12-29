@@ -31,6 +31,7 @@ import { commitSchema } from "@shared/workIdentity";
 import {
   type CheckedFile,
   type ComputerCopiesSide,
+  CopyKeptThere,
   copyShapeOf,
   type FileCheck,
   retireCopy,
@@ -38,12 +39,13 @@ import {
 import { type ClosedCopy, retireClosedCopy } from "../computers/copyClose";
 import { DeviceOutOfReachError } from "../connection/connection";
 import { ComputerBehindError, contractChange, listsChange } from "../connection/contractChanges";
+import { runtimeRefusal } from "../environments/runtimeFacts";
 import { writePiece } from "../files/pieces";
 import { KeyedTurns } from "../keyedTurns";
 import { type AppPaths, crewmatePlacedDir } from "../paths";
 import { TaskService } from "../tasks/taskService";
 import { bundleRef, commitOf, takeBundle } from "../workspace/bundles";
-import { ForgeAuthRequiredError } from "../workspace/forgeAuth";
+import { ForgeAuthRequiredError, OrganizationBlocksError } from "../workspace/forgeAuth";
 import { git } from "../workspace/git";
 import { arrivingBranchTaken, type LandingCheck } from "../workspace/landingRehearsal";
 import type { ApprovedVersion } from "../workspace/stackedBase";
@@ -70,7 +72,12 @@ import type { MoveCheckInput } from "./placedRehearsal";
 import { seedProject } from "./placedSeed";
 import { sendSourceFile } from "./sourceFiles";
 import { FOLLOWS_PROJECT_ADDRESS, type WorkDevices } from "./workDevices";
-import { needWorkingBranch, takesWorkingBranch, workingCopyAccount } from "./workingCopyAccount";
+import {
+  needWorkingBranch,
+  takesWorkingBranch,
+  workingCopyAccount,
+  workingCopyRunsIn,
+} from "./workingCopyAccount";
 
 /**
  * The home's side of a task's working copy on a computer that runs work
@@ -290,6 +297,7 @@ export class PlacedCopies {
       () => !!(repoId && this.options.workingBranch?.(repoId, taskId)?.trim()),
     );
     const account = project ? workingCopyAccount(this.options, deviceId, repoId) : {};
+    const runsIn = workingCopyRunsIn(this.options, deviceId, taskId);
     let answer: WorkOrderResponse<"inf:working-copy:prepare">;
     try {
       answer = await this.ask(deviceId, "inf:working-copy:prepare", [
@@ -310,6 +318,7 @@ export class PlacedCopies {
           ...(local ? { local } : {}),
           ...(branch ? { branch } : {}),
           ...(from ? { workingBranch: from } : {}),
+          ...runsIn,
         },
       ]);
     } catch (caught) {
@@ -327,6 +336,9 @@ export class PlacedCopies {
     if ("refused" in answer && answer.refused === "preparation-failed") {
       if (committed)
         this.options.tasks.placement.releasePlacement(taskId, committed.orderId, "ended");
+      const notReady = answer.runtime && runtimeRefusal(answer.runtime, name);
+      if (notReady) throw new SaidError(notReady);
+      if (answer.block) throw new OrganizationBlocksError(answer.block);
       throw new PreparationFailed(answer.message);
     }
     if ("refused" in answer) {
@@ -851,9 +863,15 @@ export class PlacedCopies {
         if (sha !== kept.sha) throw new Error("The kept work that arrived is not what was kept.");
       },
       retire: async (taskId, kept) => {
-        await this.ask(deviceId, "inf:working-copy:retire", [
-          { orderId: `retire:${taskId}`, task: taskId, kept },
-        ]);
+        try {
+          await this.ask(deviceId, "inf:working-copy:retire", [
+            { orderId: `retire:${taskId}`, task: taskId, kept },
+          ]);
+        } catch (caught) {
+          // A link that went proves nothing about the copy: the next contact tries again.
+          if (caught instanceof DeviceOutOfReachError) throw caught;
+          throw new CopyKeptThere(messageOf(caught));
+        }
       },
       checkFiles: (taskId, files) => this.checkFiles(deviceId, taskId, files),
       discard: async (taskId) => {
@@ -911,10 +929,11 @@ export class PlacedCopies {
    * the commit crosses as a bundle and is fetched here, and only then is
    * the working copy deleted there. A superseded attempt's work is saved
    * even when all of it merged, so the retry's brief names a kept ref that
-   * exists (`supersedeAttempt`). A copy whose save fails stays there and,
-   * with `noteKept`, the feed says so once, as a copy here does. Answers
-   * `waiting` while that computer is out of reach or a step failed: it is
-   * tried again the next time that computer is back.
+   * exists (`supersedeAttempt`). A copy whose save fails, or that the
+   * computer refuses to remove, stays there and, with `noteKept`, the feed
+   * says so once, as a copy here does. Answers `waiting` while that computer
+   * is out of reach or a step failed: it is tried again the next time that
+   * computer is back.
    */
   retire(
     taskId: string,

@@ -7,6 +7,8 @@
   "communityAddedNoRunbooks": "追加したランブックはまだありません。",
   "communityAllFiles": "すべてのファイル",
   "communityAllKinds": "すべて",
+  "communityAwayAdd": "{computer} と連絡がつかないため、今は何も追加できません。",
+  "communityAwayRead": "{computer} と連絡がつきません。連絡がついたら、みんなが共有しているものが表示されます。",
   "communityBackTo": "{tab}に戻る",
   "communityBy": "作者 {author} · v{version}",
   "communityByAuthor": "作者 {author}",
@@ -97,6 +99,7 @@
   "communityRunbooksPlace": "共有ランブック",
   "communityShareNewVersion": "新しいバージョンを共有",
   "communityShareNewVersionNamed": "{name} の新しいバージョンを共有",
+  "communityShared": "みんなが共有しているランブックとパネル",
   "communityShowAllCount": {
     "plural": "count",
     "other": "{count}件をすべて表示"
@@ -113,6 +116,7 @@
     "plural": "count",
     "other": "{count}件のバージョンをすべて表示"
   },
+  "communityShowMore": "さらに表示",
   "communityShowMoreCount": {
     "plural": "count",
     "other": "さらに{count}件表示"

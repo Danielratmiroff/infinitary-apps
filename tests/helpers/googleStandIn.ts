@@ -593,6 +593,10 @@ export async function startGoogleStandIn() {
     }
     return json(response, 404, NOT_FOUND);
   });
+  // Node ends an idle connection after 5 seconds. A test process stalled for
+  // longer then sends its next call into the ended connection, which reads as
+  // Google out of reach.
+  server.keepAliveTimeout = 0;
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 

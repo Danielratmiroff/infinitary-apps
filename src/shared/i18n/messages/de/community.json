@@ -7,6 +7,8 @@
   "communityAddedNoRunbooks": "Du hast noch keine Leitfäden hinzugefügt.",
   "communityAllFiles": "Alle Dateien",
   "communityAllKinds": "Alle",
+  "communityAwayAdd": "{computer} ist außer Reichweite, daher kann gerade nichts hinzugefügt werden.",
+  "communityAwayRead": "{computer} ist außer Reichweite. Was andere teilen, erscheint, sobald er wieder erreichbar ist.",
   "communityBackTo": "Zurück zu {tab}",
   "communityBy": "von {author} · v{version}",
   "communityByAuthor": "von {author}",
@@ -104,6 +106,7 @@
   "communityRunbooksPlace": "Geteilte Leitfäden",
   "communityShareNewVersion": "Neue Version teilen",
   "communityShareNewVersionNamed": "Neue Version von {name} teilen",
+  "communityShared": "Leitfäden und Panels, die andere teilen",
   "communityShowAllCount": {
     "plural": "count",
     "one": "{count} anzeigen",
@@ -124,6 +127,7 @@
     "one": "{count} Version anzeigen",
     "other": "Alle {count} Versionen anzeigen"
   },
+  "communityShowMore": "Mehr anzeigen",
   "communityShowMoreCount": {
     "plural": "count",
     "one": "{count} weitere anzeigen",

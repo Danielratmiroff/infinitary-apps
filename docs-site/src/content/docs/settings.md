@@ -51,6 +51,8 @@ See [Your other computers](/your-other-computers/).
   Infinitary's own notes, such as What's new after an update, never notify on any device when they arrive; an answer to your reply under one still does.
 - **Show personal details** is off from the start, so emails, network addresses and keys show as gray bars, and you can share, record or stream your screen without showing them.
   Point at a bar to see what it hides, and click it, or press Return on it, to show it; Esc hides it again.
+  Passwords and other secrets in a task's **Crewmate** tab and its saved reports are bars too.
+  Each waits for its own click, even with the switch on.
   ⌥⌘S (Ctrl+Alt+S on Linux and Windows) turns the switch on or off.
   Pictures stay as drawn, and nothing your first mate and crew read changes.
   Notifications, and the Touch ID, password or Windows Hello prompts, say [hidden email address] and the like in their place.
@@ -118,6 +120,7 @@ Nothing there can be changed in the app; see [Manage Infinitary in your organiza
   The row shows a few of them; press **Show all 15 themes** for the rest.
   A pick recolors the window, its cards and its panels at once, and the arrow keys move between the choices.
   To make a theme of your own, describe it to your first mate, such as "an old green terminal": it saves the theme under **Yours** and puts it on at once, and Infinitary keeps every color easy to read.
+  A theme of yours can also change how Infinitary looks: ask for square corners, stronger lines, no glow, whiter card text or a wider scroll bar.
   **Describe your own** starts that message, and **Remove** takes away the theme of yours you have on.
   Your themes are on every computer, so **Remove** takes one off all of them, and a computer that had it on goes back to **Dark** or **Light**.
 

@@ -310,7 +310,9 @@ export type TaskServiceOptions = {
   readFacts?<T>(read: () => T): T;
   /** Delivery posture lookup for delivery facts; absent means local-only. */
   repos?: {
-    get(id: string): (PolicyRepo & Partial<Pick<RepoView, "name" | "origin">>) | undefined;
+    get(
+      id: string,
+    ): (PolicyRepo & Partial<Pick<RepoView, "name" | "origin" | "kind" | "runsIn">>) | undefined;
   };
   now?: () => number;
   /**
@@ -680,6 +682,11 @@ export class TaskService {
   /** Every row holding a computer move, open or closed, oldest first, read without the rest. */
   listWithComputerMove(): TaskRecord[] {
     return this.writer.store.listWithComputerMove();
+  }
+
+  /** Active rows holding places a move left in a heavy-run line, oldest first, read without the rest. */
+  listActiveWithLinePlaces(): TaskRecord[] {
+    return this.writer.store.listActiveWithLinePlaces();
   }
 
   /** What `read` answers from task records and stays, kept until a write (`TaskStore.keptUntilWrite`). */

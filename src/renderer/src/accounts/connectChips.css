@@ -113,7 +113,7 @@
 .fm-connect-account-dot {
   width: 7px;
   height: 7px;
-  border-radius: var(--radius-pill);
+  border-radius: 50%;
   background: var(--ok);
   box-shadow: 0 0 8px var(--accent-glow);
 }

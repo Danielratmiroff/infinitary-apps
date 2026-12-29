@@ -99,7 +99,6 @@ export type EmittedAction = {
   declines?: true;
   /** The care the captain's click sets on the task; the host's own, never declared. */
   care?: Rigor;
-  confirmDiscard?: true;
   /** Critique on a ready plan card; the host's own, never declared. */
   critique?: true;
   /** Advise on a reviewer's own Review finding card; the host's own, never declared. */
@@ -250,10 +249,7 @@ export type EmittedCardInput = {
  * is told to declare no labels and its schema asks for none (FI3-249); the
  * host refuses any action it keeps that has no words.
  */
-export type DeclaredAction = Omit<
-  EmittedAction,
-  "label" | "care" | "critique" | "advise" | "confirmDiscard"
-> & {
+export type DeclaredAction = Omit<EmittedAction, "label" | "care" | "critique" | "advise"> & {
   label?: string;
 };
 
@@ -650,6 +646,8 @@ export type CrewmateToolDelegate = {
       action: string;
       input?: Record<string, unknown>;
       reason?: string;
+      /** The task's own waiting ask this call takes the place of. */
+      replaces?: string;
     },
     signal?: AbortSignal,
   ) => Promise<string>;
@@ -792,6 +790,8 @@ export type BoundTool<N extends string = string, T extends TObject = TObject> = 
   label: string;
   description: string;
   parameters: T;
+  /** Host-only field constraints must leave fields added by tool wrappers intact. */
+  validationFields?: TObject["properties"];
   run: ToolRun;
   /**
    * Words a schema refusal adds, by top-level parameter, when the check
@@ -815,6 +815,7 @@ export function boundTool<const N extends string, T extends TObject>(spec: {
   label: string;
   description: string;
   parameters: T;
+  validationFields?: TObject["properties"];
   run: (params: Static<T>, signal?: AbortSignal) => ToolOutput | Promise<ToolOutput>;
   refusalHints?: Readonly<Record<string, string>>;
 }): BoundTool<N, T> {
@@ -823,6 +824,7 @@ export function boundTool<const N extends string, T extends TObject>(spec: {
     label: spec.label,
     description: spec.description,
     parameters: spec.parameters,
+    ...(spec.validationFields ? { validationFields: spec.validationFields } : {}),
     ...(spec.refusalHints ? { refusalHints: spec.refusalHints } : {}),
     run: async (params, signal) => {
       try {

@@ -7,6 +7,8 @@
   "communityAddedNoRunbooks": "Вы пока не добавили ни одного руководства.",
   "communityAllFiles": "Все файлы",
   "communityAllKinds": "Все",
+  "communityAwayAdd": "Компьютер {computer} вне досягаемости, поэтому сейчас ничего нельзя добавить.",
+  "communityAwayRead": "Компьютер {computer} вне досягаемости. То, чем делятся люди, появится, когда он снова будет на связи.",
   "communityBackTo": "Назад: {tab}",
   "communityBy": "автор {author} · v{version}",
   "communityByAuthor": "автор {author}",
@@ -118,6 +120,7 @@
   "communityRunbooksPlace": "Общие руководства",
   "communityShareNewVersion": "Опубликовать новую версию",
   "communityShareNewVersionNamed": "Опубликовать новую версию: {name}",
+  "communityShared": "Руководства и панели, которыми делятся люди",
   "communityShowAllCount": {
     "plural": "count",
     "one": "Показать все ({count})",
@@ -146,6 +149,7 @@
     "many": "Показать все версии ({count})",
     "other": "Показать все версии ({count})"
   },
+  "communityShowMore": "Показать больше",
   "communityShowMoreCount": {
     "plural": "count",
     "one": "Показать ещё {count}",

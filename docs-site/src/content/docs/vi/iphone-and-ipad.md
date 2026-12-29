@@ -62,8 +62,10 @@ Khi có từ hai dự án trở lên, **Lọc** ở bên phải thanh trên cùn
 
 - **Trang chủ** hiển thị thẻ của bạn, từng thẻ một; vuốt để sang thẻ tiếp theo.
   Trả lời thẻ trên điện thoại như bạn làm trên máy tính.
+  **Phản biện**, **Tư vấn** và **Rà soát kỹ** ở đó cũng có mũi tên nhỏ: chạm vào mũi tên, hoặc nhấn giữ nút, để chọn mô hình.
 - **Tác vụ** liệt kê tác vụ của bạn theo cùng các nhóm như trên máy tính, chẳng hạn **Đang chờ bạn**, **Đang làm** và **Đang xếp hàng**.
   Chạm vào một tác vụ để mở thẻ hoặc hồ sơ của nó, nơi bạn có thể bắt đầu hoặc tiếp tục tác vụ.
+  Ở trên cùng, **Yêu cầu của bạn** liệt kê từng tin nhắn của bạn đã bắt đầu công việc, mới nhất trước, kèm các tác vụ của nó bên dưới; chạm vào một tác vụ để mở hồ sơ, hoặc vào dòng đã xong để xem các tác vụ đã xong.
 - **Hoạt động** hiển thị những gì đã xảy ra, mới nhất ở dưới cùng.
 
 Khi các bảng của bạn đang bật, thẻ mục thứ tư, **Bảng**, hiển thị chúng lần lượt từ trên xuống.
@@ -195,8 +197,10 @@ Không hành động nào trả lời thẻ hay thay đổi công việc của b
 ## Cài đặt trên điện thoại {#settings-on-the-phone}
 
 Cài đặt của điện thoại có hai phía, chọn ở trên cùng.
-**Thuyền phó** chứa cài đặt của máy tính bạn: hàng của máy, rồi **Dự án**, **Trí tuệ**, **Quy trình**, **Sử dụng**, **Tự động hóa** và **Tích hợp**, bằng chính ngôn từ của máy tính.
+**Thuyền phó** chứa cài đặt của máy tính bạn: hàng của máy, rồi **Dự án**, **Trí tuệ**, **Quy trình**, **Sử dụng**, **Tự động hóa**, **Tích hợp** và **Cộng đồng**, bằng chính ngôn từ của máy tính.
 Trang của máy tính bạn còn cho biết điện thoại này làm được gì ở đó, hiển thị Infinitary trên máy tính đó và chứa **Tailscale trong ứng dụng này**.
+**Cộng đồng** hiện các quy trình và bảng mọi người chia sẻ, và **Thêm** ở đó mở cùng một thẻ như trên máy tính của bạn.
+Để cập nhật hoặc gỡ một quy trình đã thêm, hãy mở **Quy trình** tại đây; với bảng, hãy dùng Cài đặt trên máy tính hoặc nhờ thuyền phó.
 **Điện thoại này** (**iPad này** trên iPad) chứa cài đặt của chính thiết bị: **Thông báo**, **Giao diện**, **Quyền duyệt Bí mật** và **Giới thiệu**, kèm phiên bản của ứng dụng và chính sách quyền riêng tư của chúng tôi.
 Khi điện thoại đã tham gia một máy tính, chính lời của điện thoại gọi máy tính đó bằng tên, như "Không kết nối được Studio Mac mini", thay vì nói "máy tính của bạn".
 Khi máy tính của bạn có bản cập nhật sẵn sàng, điện thoại có thể bắt đầu cập nhật, sau khi hỏi bạn trước.

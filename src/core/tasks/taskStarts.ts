@@ -45,6 +45,7 @@ import {
   triedBefore,
 } from "./roomRetry";
 import { START_AGAIN_KEY, TaskGraphRefusal } from "./taskGraph";
+import { runsInAsSaved } from "./taskRunsIn";
 import { TaskService } from "./taskService";
 import { keyOrId, type TaskWriter } from "./taskWriter";
 
@@ -758,6 +759,15 @@ export class TaskStarts {
     return this.writer.startGoAt(id);
   }
 
+  /**
+   * When the task's start was first tried since its last start began work (`dispatch`), or ever
+   * when none did. Each claim writes a go line (`claimForDispatch`), so a start tried again every
+   * minute without beginning anything leaves one a minute; only the first of them began the try.
+   */
+  firstTryAt(id: string, sinceBegan: number | undefined): number | undefined {
+    return this.writer.events.firstStartGoAfter(id, sinceBegan ?? Number.MIN_SAFE_INTEGER);
+  }
+
   /** The attempt is claimed, refused, or no longer the thing the board should preview. */
   clearStartAttempt(id: string): void {
     if (!this.startAttempts.has(id)) return;
@@ -990,6 +1000,8 @@ export class TaskStarts {
         status: "active",
         activity: "starting",
         gate: null,
+        // Settled in the write that begins the start: a started task's own answer is read, never its project's.
+        runsIn: runsInAsSaved(record, this.writer.repoOf(record)),
         startedAt: record.startedAt ?? at,
         updatedAt: at,
       });

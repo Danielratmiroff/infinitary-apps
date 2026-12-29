@@ -237,6 +237,7 @@
           "ar-XB home/first-launch-under-card",
           "ar-XB home/merge-foot-row",
           "ar-XB home/settle-facts-seen",
+          "ar-XB home/settle-foot-section-stays-open",
           "ar-XB home/settle-foot-state-whole",
           "ar-XB home/settings-close-focus",
           "ar-XB home/stage-reveals-reply-focus",
@@ -311,6 +312,7 @@
           "pl home/first-launch-under-card",
           "pl home/merge-foot-row",
           "pl home/settle-facts-seen",
+          "pl home/settle-foot-section-stays-open",
           "pl home/settle-foot-state-whole",
           "pl home/settings-close-focus",
           "pl home/stage-reveals-reply-focus",
@@ -342,6 +344,7 @@
           "ar-XB home/card-close-flash",
           "ar-XB home/card-list-keys",
           "ar-XB home/card-list-room",
+          "ar-XB home/card-list-short",
           "ar-XB home/card-maximize-keys",
           "ar-XB home/card-maximize-wide",
           "ar-XB home/card-overlay-call-mic-first",
@@ -373,6 +376,7 @@
           "pl home/card-close-flash",
           "pl home/card-list-keys",
           "pl home/card-list-room",
+          "pl home/card-list-short",
           "pl home/card-maximize-keys",
           "pl home/card-maximize-wide",
           "pl home/card-overlay-call-mic-first",
@@ -668,6 +672,7 @@
           "ar-XB home/crewmate-tab-said-marks",
           "ar-XB home/crewmate-tab-scroll-up",
           "ar-XB home/crewmate-tab-streaming",
+          "ar-XB home/hidden-secrets",
           "ar-XB home/task-browser-hide-page",
           "pl home/character-supernova",
           "pl home/character-warp",
@@ -682,6 +687,7 @@
           "pl home/crewmate-tab-said-marks",
           "pl home/crewmate-tab-scroll-up",
           "pl home/crewmate-tab-streaming",
+          "pl home/hidden-secrets",
           "pl home/task-browser-hide-page"
         ],
         "issues": [
@@ -926,6 +932,7 @@
           "en-XA home/first-launch-under-card",
           "en-XA home/merge-foot-row",
           "en-XA home/settle-facts-seen",
+          "en-XA home/settle-foot-section-stays-open",
           "en-XA home/settle-foot-state-whole"
         ],
         "issues": [
@@ -1291,7 +1298,8 @@
       },
       {
         "on": [
-          "en-XA home/card-list-room"
+          "en-XA home/card-list-room",
+          "en-XA home/card-list-short"
         ],
         "issues": [
           "data-card-envelope horizontal overflow",
@@ -1428,6 +1436,7 @@
           "en-XA home/crewmate-tab-said-marks",
           "en-XA home/crewmate-tab-scroll-up",
           "en-XA home/crewmate-tab-streaming",
+          "en-XA home/hidden-secrets",
           "en-XA home/task-browser-hide-page"
         ],
         "issues": [

@@ -4,10 +4,12 @@ import type { CutOff } from "@shared/authFailure";
 import type { CrewSpeed, SpeedSelection } from "@shared/crewSpeed";
 import type { FmEvent } from "@shared/events";
 import type { PersistentSelection, persistentAskSchema, Reasoning } from "@shared/reasoning";
+import type { ContainerRuntime } from "@shared/runsIn";
 import type { SourceIdentity } from "@shared/selfSource";
 import type { SkippedProjectFile } from "@shared/skippedProjectFiles";
 import type { ToolObservation } from "@shared/toolCompletion";
 import type { z } from "zod";
+import type { Start } from "../../../worker-environments/lib/files.ts";
 import type { RunbookSkillFiles, ServedRunbook } from "../../shared/runbooks";
 import type { JobOutput } from "../jobs/jobManager";
 import type { ServedInstructions, ServedState } from "../orchestrator/seat";
@@ -239,7 +241,25 @@ export type SessionBounds = {
 };
 
 /** Variables, and folders to put first on the search path, that a session's shell carries. */
-export type TaskShell = { env: Readonly<Record<string, string>>; path: readonly string[] };
+export type TaskShell = {
+  env: Readonly<Record<string, string>>;
+  path: readonly string[];
+  /**
+   * The program that stands in for `bash` when the task's commands run in an
+   * environment of its own: `enter -c <command>` (`TaskEnvironments`). With
+   * it, no command of the session starts on the computer itself.
+   */
+  enter?: string;
+  /** The files such a session's own file tools work on, when its working copy is in there too. */
+  inside?: InsideFiles;
+};
+
+export type InsideFiles = {
+  /** Starts a command inside, with no shell between. */
+  start: Start;
+  /** Puts inside what the app wrote in the task's folders since, for the session to find it there. */
+  give: () => Promise<void>;
+};
 
 /**
  * `maxContextTokens` is a ceiling; `belowPriceStep` summarizes before a
@@ -304,6 +324,12 @@ export type SessionSpec = {
    */
   fenced?: true;
   /**
+   * The container runtime the session's commands run in, on the computer that
+   * runs it (docs/worker-environments.md, "In the app"): that computer opens
+   * the container before the session and refuses the open where it cannot.
+   */
+  runsIn?: ContainerRuntime;
+  /**
    * The provider's own web search with the coding set (Claude's client
    * WebSearch, the Pi factory's Codex `web_search`): false takes it away, as
    * when its row of the Web search list is off or the app's routed
@@ -359,10 +385,9 @@ export type SessionSpec = {
   runbooks?: ServedRunbook[];
   tools: readonly BoundTool[];
   /**
-   * Bound app tools the session holds as task commands in its shell instead
-   * of in `tools`, when its runtime's switch serves commands
-   * (docs/axi-commands.md, "The switch"); absent, its shell is granted the
-   * bridged ones among `tools`, which it is also served.
+   * Bound app tools the session runs as commands, in its shell or through its
+   * command tool, and never among `tools` (docs/axi-commands.md); absent on a
+   * session that holds none, such as a one-shot question.
    */
   appCommands?: readonly BoundTool[];
   /**
@@ -371,11 +396,6 @@ export type SessionSpec = {
    * channel"): its shell, if any, is granted none of them.
    */
   appCommandTool?: true;
-  /**
-   * Command-only app tools (`COMMAND_ONLY_TOOLS`) a session on tools holds in
-   * its shell alone: its shell is granted them beside the bridged ones among `tools`.
-   */
-  shellCommands?: readonly BoundTool[];
   shape: SessionShape;
   bounds?: SessionBounds;
   /**

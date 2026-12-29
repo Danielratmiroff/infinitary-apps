@@ -7,6 +7,8 @@
   "communityAddedNoRunbooks": "Vous n’avez encore ajouté aucune procédure.",
   "communityAllFiles": "Tous les fichiers",
   "communityAllKinds": "Tout",
+  "communityAwayAdd": "{computer} est hors de portée : rien ne peut être ajouté pour le moment.",
+  "communityAwayRead": "{computer} est hors de portée. Ce que les autres partagent s’affichera dès son retour.",
   "communityBackTo": "Retour à {tab}",
   "communityBy": "par {author} · v{version}",
   "communityByAuthor": "par {author}",
@@ -111,6 +113,7 @@
   "communityRunbooksPlace": "Procédures partagées",
   "communityShareNewVersion": "Partager une nouvelle version",
   "communityShareNewVersionNamed": "Partager une nouvelle version de {name}",
+  "communityShared": "Procédures et panneaux partagés par d’autres",
   "communityShowAllCount": {
     "plural": "count",
     "one": "Afficher {count}",
@@ -135,6 +138,7 @@
     "many": "Afficher les {count} versions",
     "other": "Afficher les {count} versions"
   },
+  "communityShowMore": "Afficher plus",
   "communityShowMoreCount": {
     "plural": "count",
     "one": "Afficher {count} de plus",

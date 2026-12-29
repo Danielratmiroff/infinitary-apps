@@ -7,6 +7,8 @@
   "communityAddedNoRunbooks": "Nie masz jeszcze dodanych procedur.",
   "communityAllFiles": "Wszystkie pliki",
   "communityAllKinds": "Wszystko",
+  "communityAwayAdd": "Komputer {computer} jest poza zasięgiem, więc teraz nie można niczego dodać.",
+  "communityAwayRead": "Komputer {computer} jest poza zasięgiem. To, co udostępniają inni, pojawi się, gdy wróci.",
   "communityBackTo": "Wróć do: {tab}",
   "communityBy": "od {author} · v{version}",
   "communityByAuthor": "od {author}",
@@ -118,6 +120,7 @@
   "communityRunbooksPlace": "Udostępnione procedury",
   "communityShareNewVersion": "Udostępnij nową wersję",
   "communityShareNewVersionNamed": "Udostępnij nową wersję: {name}",
+  "communityShared": "Procedury i panele udostępniane przez innych",
   "communityShowAllCount": {
     "plural": "count",
     "one": "Pokaż wszystkie ({count})",
@@ -146,6 +149,7 @@
     "many": "Pokaż wszystkie wersje ({count})",
     "other": "Pokaż wszystkie wersje ({count})"
   },
+  "communityShowMore": "Pokaż więcej",
   "communityShowMoreCount": {
     "plural": "count",
     "one": "Pokaż jeszcze {count}",
