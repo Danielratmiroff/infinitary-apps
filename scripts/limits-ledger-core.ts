@@ -940,7 +940,7 @@ export const CORE_LIMITS: Record<string, Record<string, LimitEntry>> = {
       "the least recently read task's card evidence is let go and checked again at its next read",
     ),
   },
-  "src/core/storage/inboxStore.ts": {
+  "src/core/storage/inboxRows.ts": {
     INBOX_BACKOFF_CEILING_MS: record("retried every 15 minutes, forever, until the provider answers"),
     // The captain's "after the third identical failure" (INF-3714, direction A).
     STUCK_REFUSAL_LIMIT: {
