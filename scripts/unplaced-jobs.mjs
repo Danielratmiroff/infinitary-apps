@@ -125,6 +125,7 @@ export async function unplacedJobs({ github, owner, repo, runId, attempt }) {
 const BATCH = {
   last: LAST_ATTEMPT,
   left: "the batch's repair reads the run",
+  ended: "nothing reruns; its repair reads it",
   gone: "The batch's pull request is no longer open at this version",
   current: async ({ github, owner, repo, run }) =>
     (
@@ -146,6 +147,7 @@ const BATCH = {
 const FORK_MAIN = {
   last: LAST_FORK_ATTEMPT,
   left: "main's check stays failed",
+  ended: "nothing reruns and main's check stays failed",
   gone: "Main has a newer check",
   current: async ({ github, owner, repo, run }) => {
     const { data } = await github.rest.actions.listWorkflowRuns({
@@ -176,7 +178,7 @@ export async function judge({ github, owner, repo, run, attempt }) {
   if (unplaced.length === 0 && others.length === 0)
     return none("passed", `${label} passed every job, so nothing reruns.`);
   if (unplaced.length === 0)
-    return none("ended", `${label} has no job GitHub never placed, so nothing reruns and ${kind.left}.`);
+    return none("ended", `${label} has no job GitHub never placed, so ${kind.ended}.`);
   const never = `GitHub never placed these jobs on a runner:\n\n${listed(unplaced)}\n\n`;
   if (others.length > 0)
     return none(
