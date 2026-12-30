@@ -52,7 +52,7 @@ Per-line growth itself is instant.
 The last turn (captain's Approve and build on FI3-1089's plan: "Working…", and on INF-2483's plan: the spinning mark; drawn as INF-1770's Chat layout, the captain's Approve and build): the captain's last two messages, each with the first mate's reply, in a slot hung 10 px above the input's top edge, so they never move it; nothing else shows there, and the notices stay under the input.
 A round is the captain's words and the reply under them; the newest round sits nearest the input, and the older round 10 px above it at 50% opacity.
 The captain's words sit on the right in a soft grey bubble: `--fg-1` mixed at 8%, corners 11, 11, 4 and 11 px, padding 2 px by 10 px, `--text-sm` in `--fg-1` on a 22 px row, at most 75% of the width.
-2 px below, the reply sits on the left as plain `--text-sm` in `--fg-1` on a 20 px row, at most 80% of the width, after the first mate's mark: the app's 14 px hexagon in `--accent`, 8 px before the words.
+2 px below, the reply sits on the left as plain `--text-sm` in `--fg-1` on a 20 px row, at most 80% of the width, after the first mate's mark: a solid 9.5 px Glasswing in a 14 px ring, in `--accent`, 8 px before the words.
 On desktop, newest ordinary words rest at 75% `--fg-2` mixed with 25% `--fg-3`, with a 4% `--fg-1` bubble over transparent (INF-1968’s C, the captain’s Approve and build).
 Hovering a round or focusing its button lights only that round's words, never its sibling's; resting anywhere on the strip lays one `--bg-3` fill with `--radius-m` corners behind the whole strip, 6 px past it on every side (once the older has dissolved, the newest round alone, which then takes presses across its whole width); composer focus alone brightens neither.
 The newest round immediately restores ordinary words to `--fg-1` and the bubble to 8%, with no animation or timer; leaving and blurring restores rest.
@@ -63,7 +63,7 @@ On desktop a card round takes a place among them (INF-6337's plan, the captain's
 It is one 22 px row on the right: a 12 px card glyph in `--fg-3`, 6 px, the card's title in `--text-sm --fg-3`, cut after its last whole word and at most 45% of the width, 8 px, then the bubble.
 A choice draws Chose “…” in the filled bubble, matching the conversation (INF-9586's plan, option A), never as an outlined pill; a line typed under a card draws in the same filled bubble.
 A line typed under the first mate's own card is also a message: its row keeps the reply line under it, 44 px as any message round; a lone card row is 22 px, and the lane is each round's height plus its 10 px.
-While the first mate works and a lone card row is the newest round, the row starts with the first mate's 14 px mark, ember and spinning as a reply's, at the line's start with no words, so the row stays 22 px.
+While the first mate works and a lone card row is the newest round, the row starts with the first mate's 14 px mark, ember with its light turning as a reply's, at the line's start with no words, so the row stays 22 px.
 On a card round the card's title is the round's button: it opens the conversation at that round, as every press on the strip does, and the card opens from its tile there; it takes a Tab stop and the focus ring, and lifts to `--fg-1` with its round.
 Putting a card aside, a card taken down and a choice its author or its script made are not rounds.
 The phone draws the same row at its own sizes (INF-8555's plan, `docs/ios.md` "Talk and tasks"): the card mark at 14 pt scaled with the text in the title's colour, the name beside the bubble at the trailing edge, the row's first 24 pt kept for the first mate's mark, and the bubble up to 55% of the row with no cap on the name.
@@ -71,11 +71,12 @@ No quotation marks: the side says who said it.
 A message of pictures alone reads "A picture".
 The reply is the first mate's closing sentence, about 40 characters saying what took effect (INF-772), and the app's own words, such as a card's title or "Started:" with the task's title, when it wrote none.
 Each line is one line, its words cut with an ellipsis.
-While the first mate works, the newest round's mark turns `--hot` (ember, the working color a busy crewmate and a busy row's dot share) over `--dur-fast` and spins one steady turn every 2 s, with no dots (INF-2483's plan, the captain's Approve and build: "simply turn the mark to orange and spin it"): working never hides a reply, and a reply's own mark spins beside its words.
-When work ends the mark eases on to its next resting sixth of a turn over `--dur-med` as it fades back to `--accent`; the older round's mark never spins.
-A message with no reply yet shows the spinning mark and "Working…" in `--fg-3` in its reply's place; a failed turn's words are `--danger`.
+While the first mate works, the newest round's mark turns `--hot` (ember, the working color a busy crewmate and a busy row's dot share) over `--dur-fast` and a short bright arc with a dot at its head runs round the ring, one steady turn every 2 s, with no dots (INF-2483's plan, the captain's Approve and build: "simply turn the mark to orange and spin it"); the bird inside never turns.
+Working never hides a reply, and a reply's own mark keeps its light turning beside its words.
+When work ends the light glides on a sixth of a turn and goes out over `--dur-med` as the mark fades back to `--accent`; the older round's light never turns.
+A message with no reply yet shows the working mark and "Working…" in `--fg-3` in its reply's place; a failed turn's words are `--danger`.
 While a card is up only the newest round shows.
-A new round rises 6 px into place over `--dur-med`, the rounds that stay glide up over `--dur-med`, the newest eases to the older round's strength, and the round pushed out leaves over `--dur-fast`; the working words leave over `--dur-fast` and the reply rises 4 px in over `--dur-med`; under reduced motion every move is a cut and the working mark turns ember and stands still.
+A new round rises 6 px into place over `--dur-med`, the rounds that stay glide up over `--dur-med`, the newest eases to the older round's strength, and the round pushed out leaves over `--dur-fast`; the working words leave over `--dur-fast` and the reply rises 4 px in over `--dur-med`; under reduced motion every move is a cut and the working mark turns ember and shows no light.
 On desktop, becoming second-to-last starts the older round’s 15 seconds of visible reading time, independent of the newest reply or work, then only the older round dissolves in place over `--dur-slow`; the newest stays until the next message.
 The count pauses while the window is inactive, the older round is hidden by Settings or any stack entry, or the pointer, a selection or reply focus rests on the lines.
 A new message resets the clock for its newly older round; a newest reply or work does not reset it, and reduced motion cuts the dissolve to an instant without shortening the 15 seconds.

@@ -9,6 +9,8 @@ import {
   type WrappedLook,
   type WrappedNumber,
 } from "@shared/wrappedPicture";
+import { GLASSWING } from "../character/glasswing";
+import { BIRD_PATH, BIRD_SOLID_PATH, BIRD_SOLID_PEN, BIRD_WIDTH } from "../character/glasswingMark";
 import {
   monthName,
   type WrappedFigure,
@@ -254,6 +256,33 @@ class Painter {
       this.c.fill();
     }
     polygon(corners(r * 0.5, Math.PI / 6), r * 0.09, 0.75);
+  }
+
+  /** The first mate's bird, or a crewmate's with its solid in the open wing. */
+  bird(cx: number, cy: number, width: number, color: string, crewmate: boolean) {
+    const shape = new Path2D(BIRD_PATH);
+    const scale = width / BIRD_WIDTH;
+    this.c.save();
+    this.c.translate(cx, cy);
+    this.c.scale(scale, scale);
+    this.c.translate(-GLASSWING.center[0], -GLASSWING.center[1]);
+    this.c.lineJoin = "round";
+    if (crewmate) {
+      // On its own ground, a bird before another keeps its edge at the busiest moments.
+      this.c.fillStyle = this.p.deep;
+      this.c.strokeStyle = this.p.deep;
+      this.c.lineWidth = 8 / scale;
+      this.c.fill(shape);
+      this.c.stroke(shape);
+    }
+    this.c.fillStyle = color;
+    this.c.fill(shape, "evenodd");
+    if (crewmate) {
+      this.c.strokeStyle = color;
+      this.c.lineWidth = BIRD_SOLID_PEN;
+      this.c.stroke(new Path2D(BIRD_SOLID_PATH));
+    }
+    this.c.restore();
   }
 
   ground() {
@@ -554,66 +583,34 @@ function orbit(paint: Painter) {
     paint.c.ellipse(cx, cy, rx, ry, tilt, 0, Math.PI * 2);
     paint.c.stroke();
   }
-  // One mark per crewmate at the busiest moment, at most forty so each stays a shape.
+  // One bird per crewmate at the busiest moment, at most forty so each stays a shape.
   const crew = Math.min(40, scene.read.peakCrew ?? 6);
-  const marks: {
-    x: number;
-    y: number;
-    size: number;
-    color: string;
-    sides: number;
-    turn: number;
-    front: boolean;
-  }[] = [];
+  const wide = crew > 12 ? 60 : 78;
+  const birds: { x: number; y: number; width: number; color: string; front: boolean }[] = [];
   for (let i = 0; i < crew; i++) {
     const [rx, ry] = rings[i % 3] ?? [470, 190];
     const a = i * 2.399 + (i % 3);
     const x = rx * Math.cos(a);
     const y = ry * Math.sin(a);
-    marks.push({
+    birds.push({
       x: cx + x * Math.cos(tilt) - y * Math.sin(tilt),
       y: cy + x * Math.sin(tilt) + y * Math.cos(tilt),
-      size: 26 + 8 * Math.sin(a),
+      width: wide * (1 + 0.3 * Math.sin(a)),
       color: [p.accent, p.accent, p.hot, p.accent, p.muted][i % 5] ?? p.accent,
-      sides: 3 + (i % 4),
-      turn: i,
       front: Math.sin(a) >= 0,
     });
   }
-  const drawMark = (mark: (typeof marks)[number]) => {
-    paint.c.beginPath();
-    for (let k = 0; k < mark.sides; k++) {
-      const a = ((Math.PI * 2) / mark.sides) * k + mark.turn;
-      const px = mark.x + mark.size * Math.sin(a);
-      const py = mark.y - mark.size * Math.cos(a);
-      if (k === 0) paint.c.moveTo(px, py);
-      else paint.c.lineTo(px, py);
-    }
-    paint.c.closePath();
-    paint.c.fillStyle = p.deep;
-    paint.c.fill();
-    paint.c.strokeStyle = mark.color;
-    paint.c.lineWidth = 4;
-    paint.c.lineJoin = "round";
-    paint.c.stroke();
-    paint.c.fillStyle = mark.color;
-    paint.c.beginPath();
-    paint.c.arc(mark.x, mark.y, 4, 0, Math.PI * 2);
-    paint.c.fill();
-  };
-  marks.filter((mark) => !mark.front).forEach(drawMark);
+  const crewmate = (bird: (typeof birds)[number]) =>
+    paint.bird(bird.x, bird.y, bird.width, bird.color, true);
+  birds.filter((bird) => !bird.front).forEach(crewmate);
   paint.c.globalAlpha = 0.12;
   paint.c.fillStyle = p.accent;
   paint.c.beginPath();
-  paint.c.arc(cx, cy, 112, 0, Math.PI * 2);
+  paint.c.arc(cx, cy, 130, 0, Math.PI * 2);
   paint.c.fill();
   paint.c.globalAlpha = 1;
-  paint.c.fillStyle = p.deep;
-  paint.c.beginPath();
-  paint.c.arc(cx, cy, 74, 0, Math.PI * 2);
-  paint.c.fill();
-  paint.mark(cx, cy, 60);
-  marks.filter((mark) => mark.front).forEach(drawMark);
+  paint.bird(cx, cy, 207, p.accent, false);
+  birds.filter((bird) => bird.front).forEach(crewmate);
   if (lead) {
     const width = paint.value(lead, 52, 950, 420, 240, p.accent);
     const [one, two] =

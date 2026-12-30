@@ -74,6 +74,12 @@ const workedUntilThen = ({ case: { wants, copy }, error, before, after }: GuardC
   before.ended === 0 &&
   after.ended === TRACKS[wants];
 
+/** The devices did open, and all had ended once the page's call was refused. */
+const refusedAndEnded = ({ case: { wants }, error, before }: GuardCaptureReading): boolean =>
+  error === "NotAllowedError" &&
+  before.opened.length === TRACKS[wants] &&
+  all(before.opened, "ended");
+
 const broken = (
   readings: GuardCaptureReading[],
   keeps: (reading: GuardCaptureReading) => boolean,
@@ -102,7 +108,5 @@ test("a page that replaced its built-ins to be handed the stream first keeps no 
 test("a device still opening when the captain gives control back reaches the page as not allowed", async () => {
   const readings = await commands.pageGuardCaptures(opening);
   expect(readings).toHaveLength(5);
-  expect(broken(readings, (each) => nothingLive(each) && each.error === "NotAllowedError")).toEqual(
-    [],
-  );
+  expect(broken(readings, (each) => nothingLive(each) && refusedAndEnded(each))).toEqual([]);
 }, 60_000);

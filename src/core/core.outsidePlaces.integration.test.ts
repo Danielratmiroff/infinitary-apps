@@ -38,6 +38,7 @@ import {
 import { hitLine, placeOfHit, scanFor } from "../../tests/helpers/plantedWords";
 import { scratchDir } from "../../tests/helpers/scratchDirs";
 import type { ScriptedCall } from "../../tests/helpers/scriptedCalls";
+import { sessionsClosed } from "../../tests/helpers/trackedSessions";
 import { serveX, type XStandIn } from "../../tests/helpers/xStandIn";
 import { antigravityAvailableModels } from "./antigravity/antigravityModels";
 import { type Core, startCore } from "./index";
@@ -79,6 +80,9 @@ vi.mock("./devices/dnsSd", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./devices/dnsSd")>()),
   SYSTEM_DNS_SD: (await import("../../tests/helpers/dnsSdStandIn")).standInDnsSd([]),
 }));
+vi.mock("./session/homeSessionFactories", async (importOriginal) =>
+  (await import("../../tests/helpers/trackedSessions")).trackedSessionFactories(importOriginal),
+);
 vi.mock("@shared/integrations", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@shared/integrations")>()),
   MCP_OWN_APP_PORT: await (await import("../../tests/helpers/claimedPort")).claimedPort(),
@@ -349,6 +353,7 @@ describe("the live places that keep Google and X content", () => {
   afterAll(async () => {
     vi.useRealTimers();
     await core?.dispose();
+    await sessionsClosed();
     await core?.services.workspace.poolSettled();
     await core?.services.workspace.deletionsSettled();
     await catalogRefreshesSettled();

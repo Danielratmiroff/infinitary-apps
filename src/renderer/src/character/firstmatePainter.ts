@@ -1,12 +1,4 @@
-import { algolDim, algolEye, drawAlgolUnder } from "./algol";
-import {
-  type BhLayout,
-  bhEnvelope,
-  blackholeEye,
-  drawBlackholeOver,
-  drawBlackholeUnder,
-  placeBlackholeVertices,
-} from "./blackhole";
+import { algolDim } from "./algol";
 import {
   CALM,
   CALM_REST,
@@ -24,13 +16,6 @@ import {
   drawCinchOver,
   drawCinchUnder,
 } from "./cinch";
-import {
-  BIG_DIPPER,
-  type Constellation,
-  drawConstellationOver,
-  ORION,
-  placeConstellationVertices,
-} from "./constellations";
 import { RECEIVE_MS, receiveFrame, SENDOFF_MS, sendoffFrame } from "./crew/cues";
 import {
   bankedHeat,
@@ -56,8 +41,16 @@ import {
   TAU,
 } from "./face";
 import { FLICKER_TUNING, filamentWaver, flickerEnvelope } from "./flicker";
-import { drawGalaxyUnder, GALAXY, placeGalaxyVertices } from "./galaxy";
-import { birdPose, LISTEN_SETTLE_S, paintGlasswing } from "./glasswing";
+import {
+  type BirdColors,
+  type BirdPlace,
+  birdInk,
+  birdPlace,
+  birdPose,
+  LISTEN_SETTLE_S,
+  paintGlasswing,
+} from "./glasswing";
+import { LIGHTS } from "./glasswingFlight";
 import { type BirdPlay, birdMoment } from "./glasswingMoments";
 import { smooth } from "./glasswingTricks";
 import {
@@ -74,57 +67,34 @@ import {
   type FirstmateState,
   type MachineSnapshot,
 } from "./machine";
-import {
-  drawMeteorStormGlints,
-  isMeteor,
-  meteorBody,
-  meteorEyes,
-  meteorLights,
-  meteorLitAt,
-  placeStormVertices,
-  type StormGlint,
-  stormFlights,
-  stormLanded,
-} from "./meteors";
+import { isMeteor, meteorHush, meteorLights, meteorLitAt, stormFlights } from "./meteors";
 import { noticeFrame } from "./notice";
 import { prefersReducedMotion } from "./reducedMotion";
 import { isReplyEmote, type ReplyFrame, replyFrame } from "./replies";
-import { drawSaturnOver, drawSaturnUnder, placeSaturnVertices, type SaturnLayout } from "./saturn";
-import { type SkyDots, skyEnvelope } from "./sky";
+import { skyEnvelope } from "./sky";
 import { stageNow } from "./stageClock";
 import { FM_STATES, type StateTargets } from "./targets";
 import { tesseract } from "./tesseract";
-import {
-  drawWarpSphere,
-  isWarp,
-  placeSphereVertices,
-  type WarpVariant,
-  warpJitter,
-  warpPose,
-} from "./warp";
 
-// Glasswing dissolves for the original sky, warp, meteor and black hole shows.
-// Those shows share the tesseract below, a 4D
-// projection of lines and dots with a pair of
-// soft-light eyes in the inner cell - the captain-approved character design
-// (spec and review record: firstmate/data/fm3000-character-animation-
-// prototypes-s1/report.md). An explicit state machine (./machine) drives it:
+// Glasswing is the first mate's body in every state, emote and idle show. An
+// explicit state machine (./machine) drives it:
 // idle = near-still drift, subtle gaze tilt and occasional fidgets;
 // listening = the bird settles in 350 ms, then only its light breathes (./calm);
 // working = wing lift and travelling rim lights. Heat rides the machine's busy
 // parameter rather than the state, so listening or an emote mid-turn runs
-// hot and cools in place when the turn ends. One-shot emotes (greet, celebrate, ponder,
-// confused, and a fidget pool: roll, yawn, orbit, the five sky fidgets of
-// ./sky - Orion, the Big Dipper, Saturn, a spiral galaxy, Algol - and a
-// pretend black hole, which also sends the crew racing round their orbits,
-// ./crew/rush, and the three warps of ./warp, which take the crew along,
-// ./crew/warp) overlay the base states and return home on their own, and so
-// do the reply emotes (./replies: nod, salute, tick, tuck, aww), which play
-// as the Firstmate's own turn ends. The preserved crystal input curls the
-// working bird into an egg, and folding draws a ring
-// tight round it while the first mate shortens its conversation (./cinch);
-// like busy neither changes the state, so the canvas's aria-label stays the
-// state name.
+// hot and cools in place when the turn ends. One-shot emotes (greet, celebrate,
+// ponder, confused, the reply emotes of ./replies and the fidget pool) overlay
+// the base states and return home on their own. In the twelve sky, warp and
+// meteor fidgets this canvas holds only the flying bird (./glasswingFlight);
+// the figure beside it is painted with the crew (./flightSky), who fly along
+// (./crew/rush, ./crew/warp, ./crew/meteors). The preserved crystal input curls
+// the working bird into an egg, and folding draws a ring tight round it while
+// the first mate shortens its conversation (./cinch); like busy neither changes
+// the state, so the canvas's aria-label stays the state name.
+//
+// The tesseract below, the first mate's earlier body, is still resolved each
+// frame behind the bird: the cinch hangs its motes on those points, and
+// `bird.show` keeps the wires and eyes dark while the bird stands.
 //
 // The composited halo (./glow) is unchanged: every glow-contributing
 // primitive resolves into shared scratch buffers replayed into one blurred
@@ -136,8 +106,8 @@ import {
 // wander already uses, on the same spring. A pointer that rests loses the
 // eyes' interest after a moment and the state's own look (or the wander)
 // takes over again; one that leaves the window lets go on the same ease.
-// Choreographed emote looks (ponder, confused, the orbit / yawn / sky / black
-// hole fidgets) keep their gaze under the default priority. Reduced motion is
+// Choreographed emote looks (ponder, confused, every fidget but the roll) keep
+// their gaze under the default priority. Reduced motion is
 // honored by the loop itself: it draws one static frame, so nothing tracks.
 // A theme switch or a new pixel ratio (a size change, another display) draws
 // that frame again from the same inputs, in the new theme's colors or at the
@@ -186,8 +156,8 @@ export function resolvePointerSetup(followPointer: boolean | PointerGazeConfig):
 /**
  * Whether the pointer may direct the gaze in this state. The base states and
  * the open-eyed emotes are attentive - the eyes glance at whatever moves;
- * the choreographed looks (ponder's upward drift, confusion's jitter, the
- * orbit / yawn / sky / black hole fidgets) are the character's own business.
+ * the choreographed looks (ponder's upward drift, confusion's jitter, every
+ * fidget but the roll) are the character's own business.
  */
 function pointerMayDirect(
   state: FirstmateState,
@@ -275,25 +245,6 @@ const FM_RINGEDGE = FM_E.map(([p, q]) => {
   return a.ri === b.ri && a.ri < 2 && ((a.k + 1) % a.n === b.k || (b.k + 1) % b.n === a.k);
 });
 
-// Black-hole spiral slots follow the same ring cycles (square innermost,
-// then the hexagons), so consecutive slots are graph neighbors and the wires
-// wind into the disc as connected chains instead of crisscrossing. The
-// emote's geometry lives in ./blackhole and reads this layout.
-const BH_RANK = new Array<number>(16);
-FM_RINGS[2]?.forEach((v, k) => {
-  BH_RANK[v] = k;
-});
-FM_RINGS[1]?.forEach((v, k) => {
-  BH_RANK[v] = 4 + k;
-});
-FM_RINGS[0]?.forEach((v, k) => {
-  BH_RANK[v] = 10 + k;
-});
-const BH_LAYOUT: BhLayout = {
-  rank: BH_RANK,
-  order: [...Array(16).keys()].sort((a, b) => (BH_RANK[a] ?? 0) - (BH_RANK[b] ?? 0)),
-};
-
 // The crystal (./crystal) lifts the listening form's rings into a standing
 // bipyramid: the outer hexagon is its equator, the inner one its twisted
 // inner ring, and the retired square gives two apexes and two sinking
@@ -303,14 +254,6 @@ const CR_LAYOUT: CrLayout = {
   inner: FM_RINGS[1] as number[],
   apexes: [FM_RINGS[2]?.[0] as number, FM_RINGS[2]?.[1] as number],
   sinks: (FM_RINGS[2] as number[]).slice(2),
-};
-
-// Saturn (./saturn) reads the listening rings too: the outer hexagon is the
-// A ring, the inner one the B ring, the retired square the globe's belt.
-const SAT_LAYOUT: SaturnLayout = {
-  outer: FM_RINGS[0] as number[],
-  inner: FM_RINGS[1] as number[],
-  belt: FM_RINGS[2] as number[],
 };
 
 /** Projected vertex: screen x, screen y, depth scale, 4D w. */
@@ -330,18 +273,6 @@ const dotMix = new Float64Array(FM_V.length);
 const dotR = new Float64Array(FM_V.length);
 const dotCore = new Uint8Array(FM_V.length);
 const dotCoreAlpha = new Float64Array(FM_V.length);
-// How far each vertex has wound into the black hole's disc or settled on a
-// sky figure; the black hole's placer fills it (zeros when it is not
-// playing) and the sky placers write it when theirs is.
-const windProgress = new Float64Array(16);
-// How far each of the storm's points has left the frame (./meteors).
-const stormProgress = new Float64Array(16);
-// The sky fidgets' restyle of the dots (./sky SkyDots), reset every frame.
-const skyDots: SkyDots = {
-  scale: new Float64Array(16),
-  fade: new Float64Array(16),
-  white: new Float64Array(16),
-};
 // The crystal restyle: how far each primitive mixes toward the cool light,
 // and how much of it the halo mask takes (1 everywhere outside a crystal).
 const edgeCool = new Float64Array(FM_E.length);
@@ -408,17 +339,15 @@ export type Sim = {
   /** The cinch's own clock (./cinch), and how far the working state lets it show. */
   cinch: CinchClock;
   cinchGate: number;
-  /** The storm's 16 points where they last stood, x, y pairs from the center, for the crew canvas (./meteors). */
+  /** Where the storm's 16 lights land on the bird, x, y pairs from the center, for the crew canvas (./meteors). */
   stormHome: Float64Array;
-  /** The fireball's turn of the frame last frame, so the turn is added as it changes (./meteors). */
-  meteorFollow: number;
   /** The rings' slow breath while listening (./calm). */
   calm: CalmLights;
-  /** Glasswing (./glasswing): how much of the bird shows, its own clock, and its listening and working postures. */
+  /** Glasswing (./glasswing). */
   bird: BirdMotion;
 };
 
-/** The bird's eased postures; the tesseract's effects take over by dissolving it (`show`). */
+/** The bird's eased postures; `show` is 1 in every state, which keeps the earlier body unlit. */
 export type BirdMotion = {
   show: number;
   time: number;
@@ -426,10 +355,10 @@ export type BirdMotion = {
   work: number;
   /** An interrupted gesture holds its place while it fades. */
   trick: BirdPlay | null;
+  /** Where the bird was drawn last and in which ink, for the sky a Flight show paints around it (./flightSky). */
+  place: BirdPlace;
+  ink: Rgb;
 };
-
-/** Each vertex's winding rank, inner square first: the order the storm's points come home in (./meteors). */
-export const FM_WINDING_RANK: readonly number[] = BH_RANK;
 
 export function createSim(
   size: number,
@@ -481,9 +410,16 @@ export function createSim(
     cinch: new CinchClock(foldStarts),
     cinchGate: 0,
     stormHome: new Float64Array(32),
-    meteorFollow: 0,
     calm: createCalmLights(),
-    bird: { show: 1, time: 0, listen: 0, work: 0, trick: null },
+    bird: {
+      show: 1,
+      time: 0,
+      listen: 0,
+      work: 0,
+      trick: null,
+      place: { x: 0, y: 0, theta: 0, z: 1 },
+      ink: [255, 255, 255],
+    },
   };
 }
 
@@ -666,40 +602,6 @@ export function drawFrame(
   const et = snap.emoteT;
   const fv: FidgetVariant | null = state === "fidget" ? (snap.variant ?? "roll") : null;
   const reply: ReplyFrame | null = isReplyEmote(state) ? replyFrame(state, et) : null;
-  // The sky fidgets (./sky): one envelope, the variant picking the figure.
-  const skyK =
-    fv === "orion" || fv === "dipper" || fv === "saturn" || fv === "galaxy" || fv === "algol"
-      ? skyEnvelope(et)
-      : 0;
-  const con: Constellation | null = fv === "orion" ? ORION : fv === "dipper" ? BIG_DIPPER : null;
-  // The warps (./warp): the first mate's own carriage through the wormhole.
-  const warpV: WarpVariant | null = isWarp(fv) ? fv : null;
-  const wp = warpV ? warpPose(warpV, et) : null;
-  const sat = fv === "saturn" ? skyK : 0;
-  const gal = fv === "galaxy" ? skyK : 0;
-  const alg = fv === "algol" ? skyK : 0;
-  // A meteor fidget (./meteors): the hush, the meteors' light on the frame,
-  // and the eyes on the sky. The storm's points falling home light it from
-  // where they were last drawn.
-  const mv = isMeteor(fv) ? fv : null;
-  const mtB = mv ? meteorBody(mv, et) : null;
-  const mtSky = mv
-    ? meteorLights(mv, et, mv === "storm" ? stormFlights(et, BH_RANK, sim.stormHome) : [])
-    : null;
-  const mtLit = mtSky ? meteorLitAt(mtSky.lights, 0, 0) : 0;
-  const mtHush = mtB?.hush ?? 0;
-  const mtEyes =
-    mv && mtSky
-      ? meteorEyes(
-          mv,
-          et,
-          mtSky.watch,
-          mv === "storm" ? stormLanded(et, BH_RANK, sim.stormHome) : null,
-          sim.size * 0.27,
-        )
-      : null;
-  // Algol's eclipse dims the whole character's light (./algol).
-  const algDim = alg > 0.001 ? algolDim(alg, et) : 1;
   const t = FM_STATES[state] ?? (FM_STATES.idle as StateTargets);
   // The shell closes only while working. A real answer opens it; an interruption
   // just fades it, so resuming the same consultation cannot hatch it twice.
@@ -760,8 +662,9 @@ export function drawFrame(
   if (reduced) bird.trick = null;
   else if (trick) bird.trick = { variant: trick, p: et, k: 1 };
   else if (bird.trick) {
-    // Cut short, the trick fades where it stands, and listening has it gone by its 350 ms.
-    const k = bird.trick.k - (state === "listening" ? listenStep : dt * 4);
+    // Cut short, the trick fades where it stands, and listening has it gone by its 350 ms. Uncapped time
+    // measures the fade, so a trick that ended behind a card or a hidden window does not come back.
+    const k = bird.trick.k - (state === "listening" ? listenStep : elapsed * 4);
     // The frame steps add up to the deadline only to within rounding.
     bird.trick = k > 1e-6 ? { ...bird.trick, k } : null;
   }
@@ -783,7 +686,19 @@ export function drawFrame(
     : bird.work + ((state === "working" ? 1 : 0) - bird.work) * Math.min(dt * 3, 1);
   // The bird's own clock stops while it listens, so the mesh and wake hold still.
   if (!reduced) bird.time += dt * (1 - bird.listen);
-  const dim = algDim * (1 - bird.show);
+  // A Flight show's light on the whole bird reads the held clock, so an interruption fades it too.
+  const held = bird.trick;
+  const eclipse = held?.variant === "algol" ? algolDim(skyEnvelope(held.p) * held.k, held.p) : 1;
+  let hush = 0;
+  let meteorLit = 0;
+  if (held && isMeteor(held.variant)) {
+    hush = meteorHush(held.p) * held.k;
+    const falling =
+      held.variant === "storm" ? stormFlights(held.p, LIGHTS.rank, sim.stormHome) : [];
+    const { lights } = meteorLights(held.variant, held.p, falling);
+    meteorLit = meteorLitAt(lights, bird.place.x, bird.place.y) * held.k;
+  }
+  const dim = eclipse * (1 - bird.show);
   // The token flicker (./flicker): a completed request's usage lands as a
   // brightness wave on the wires - fast rise, damped waver, gone. It never
   // changes the state, and a reduced-motion still never catches one.
@@ -793,12 +708,8 @@ export function drawFrame(
   const spill = flick * FLICKER_TUNING.glowSpill;
 
   stepCalmLights(sim.calm, state === "listening" && !reduced, dt, now);
-  const mtSpin = mtB?.spin ?? 1;
-  sim.a += (cur.sa * cinchB.spin * mtSpin + (wp?.sa ?? 0)) * dt;
-  sim.b += (cur.sb * cinchB.spin * mtSpin + (wp?.sb ?? 0)) * dt;
-  // The fireball turns the frame to follow its crossing, and back.
-  if (mtB && mv === "fireball") sim.a += (mtB.follow - sim.meteorFollow) * 0.55;
-  sim.meteorFollow = mv === "fireball" ? (mtB?.follow ?? 0) : 0;
+  sim.a += cur.sa * cinchB.spin * dt;
+  sim.b += cur.sb * cinchB.spin * dt;
 
   if (state === "listening") sim.gaze.look(0, 0);
   else if (state === "working")
@@ -811,12 +722,6 @@ export function drawFrame(
       const ang = -Math.PI / 2 + easeInOut(clamp01((et - 0.1) / 0.75)) * TAU;
       sim.gaze.look(Math.cos(ang) * 0.9, Math.sin(ang) * 0.7);
     } else if (fv === "yawn") sim.gaze.look(0, -0.35 * pulse(et, 0.12, 0.62));
-    else if (fv === "blackhole")
-      sim.gaze.look(0, 0.12); // concentrating
-    else if (con) sim.gaze.look(con.gaze[0], con.gaze[1]);
-    else if (fv === "saturn") sim.gaze.look(0, 0.1);
-    else if (wp) sim.gaze.look(wp.look[0], wp.look[1]);
-    else if (mtEyes) sim.gaze.look(mtEyes.look[0], mtEyes.look[1]);
     else sim.gaze.look(0, 0);
   } else if (reply?.gaze) sim.gaze.look(reply.gaze.x, reply.gaze.y);
   else sim.gaze.free();
@@ -853,20 +758,16 @@ export function drawFrame(
   if (cinchF?.phase === "out")
     sim.lid = Math.max(sim.lid, pulse(cinchF.u, 0.1, 0.65) * sim.cinchGate);
   // Variant lids: the roll closes its eyes through the turn; the yawn droops
-  // them with the stretch; the black hole squints with effort.
+  // them with the stretch.
   if (fv === "roll") sim.lid = Math.max(sim.lid, band(et, 0.3, 0.15, 0.6, 0.22));
   if (fv === "yawn") sim.lid = Math.max(sim.lid, pulse(et, 0.12, 0.62) * 0.95);
-  if (fv === "blackhole") sim.lid = Math.max(sim.lid, bhEnvelope(et) * 0.3);
-  if (fv === "galaxy") sim.lid = Math.max(sim.lid, gal * GALAXY.lid);
-  if (wp) sim.lid = Math.max(sim.lid, wp.lid);
-  if (mtEyes) sim.lid = Math.max(sim.lid, mtEyes.lid);
   sim.wink = state === "greet" ? band(et, 0.42, 0.1, 0.68, 0.12) : 0;
   sim.happy =
     state === "celebrate"
       ? band(et, 0.08, 0.15, 0.85, 0.15)
       : state === "greet"
         ? band(et, 0.12, 0.18, 0.82, 0.18)
-        : Math.max(reply?.happy ?? 0, mtEyes?.happy ?? 0);
+        : (reply?.happy ?? 0);
 
   const c = size / 2;
   const { accRgb, dimRgb, hotRgb, bgRgb, boost } = sim;
@@ -892,13 +793,12 @@ export function drawFrame(
   const breathe =
     (1 + cur.breath * Math.sin(now / 650) + (level || 0) * cur.breath * 1.6) *
     (1 + 0.035 * sendoff.exhale);
-  const R0 = size * 0.27 * breathe * cur.scale * (wp?.scale ?? 1);
+  const R0 = size * 0.27 * breathe * cur.scale;
   // The cinch draws the body tight, and it springs back past its size.
   const R = R0 * cinchB.scale;
 
   // Emote choreography factors, baked into the projected points below so the
   // glow mask and crisp pass stay consistent by construction.
-  const bh = fv === "blackhole" ? bhEnvelope(et) : 0;
   const rollExtra = fv === "roll" ? easeInOut(clamp01((et - 0.08) / 0.75)) * Math.PI : 0;
   let poseRot = 0;
   let poseTx = 0;
@@ -917,14 +817,6 @@ export function drawFrame(
     const y = pulse(et, 0.12, 0.62);
     poseSy = 1 + 0.16 * y;
     poseSx = 1 - 0.09 * y;
-  } else if (wp) {
-    // The corkscrew leans into the wormhole and stretches with the speed.
-    poseRot = wp.rot;
-    poseSx = wp.sx;
-    poseSy = wp.sy;
-  } else if (mtB && mtB.wish > 0) {
-    // The wish: one small bow.
-    poseTy = mtB.wish * R * 0.07;
   } else if (reply) {
     poseRot = reply.rot;
     poseTx = reply.tx * size;
@@ -949,14 +841,13 @@ export function drawFrame(
   const receive = receiveFrame(now - sim.receiveAt);
   // Ambient glow - pulses gently while listening.
   const glowA =
-    algDim *
+    eclipse *
     (1 - 0.85 * bird.show) *
     // The hush sinks the glow; a meteor's light on the frame lifts it.
-    (1 - 0.7 * mtHush) *
-    (1 + 3 * mtLit) *
+    (1 - 0.7 * hush) *
+    (1 + 3 * meteorLit) *
     (sim.haloBoost *
       cur.glow *
-      (wp?.glow ?? 1) *
       (0.1 + heat * 0.16 + cur.breath * 0.6 * (0.5 + 0.5 * Math.sin(now / 650))) +
       notice.strength * 0.3 +
       sendoff.glow * 0.22 +
@@ -977,35 +868,44 @@ export function drawFrame(
     const calmLit = reduced ? 0 : Math.min(1, ringLight(sim.calm, 0) / CALM.breathMax);
     const answerMs = snap.crystalActive || reduced ? 0 : now - sim.answerAt;
     const moving = !reduced && state !== "listening";
+    const pose = birdPose({
+      time: bird.time,
+      listen: bird.listen,
+      work: bird.work,
+      hello: !reduced && state === "greet" ? et * (EMOTE_DURATION_MS.greet / 1000) : null,
+      lit: Math.max(calmLit, Math.min(1, meteorLit)),
+      gaze: reduced ? { x: 0, y: 0 } : sim.eye,
+      clock: reduced ? 0 : tSec,
+      flick,
+      moment: bird.trick,
+      cues: {
+        send: moving ? (now - sim.sendoffAt) / SENDOFF_MS : 1,
+        direction: sim.sendoffDir,
+        strength: sim.sendoffStrength,
+        receive: moving ? (now - sim.receiveAt) / RECEIVE_MS : 1,
+        egg: ck,
+        eggAge: reduced || !Number.isFinite(sim.crystalAt) ? 0 : (now - sim.crystalAt) / 1000,
+        answerMs,
+        cinch: cinchK,
+      },
+    });
+    const birdColors: BirdColors = {
+      ink: lightBg ? [34, 71, 97] : [255, 255, 255],
+      warm,
+      light: lightBg,
+      accent: accRgb,
+    };
+    bird.place = birdPlace(pose, size);
+    bird.ink = birdInk(birdColors, heat);
     paintGlasswing(
       ctx,
       c,
       c,
       size,
-      birdPose({
-        time: bird.time,
-        listen: bird.listen,
-        work: bird.work,
-        hello: !reduced && state === "greet" ? et * (EMOTE_DURATION_MS.greet / 1000) : null,
-        lit: calmLit,
-        gaze: reduced ? { x: 0, y: 0 } : sim.eye,
-        clock: reduced ? 0 : tSec,
-        flick,
-        moment: bird.trick,
-        cues: {
-          send: moving ? (now - sim.sendoffAt) / SENDOFF_MS : 1,
-          direction: sim.sendoffDir,
-          strength: sim.sendoffStrength,
-          receive: moving ? (now - sim.receiveAt) / RECEIVE_MS : 1,
-          egg: ck,
-          eggAge: reduced || !Number.isFinite(sim.crystalAt) ? 0 : (now - sim.crystalAt) / 1000,
-          answerMs,
-          cinch: cinchK,
-        },
-      }),
-      { ink: lightBg ? [34, 71, 97] : [255, 255, 255], warm, light: lightBg, accent: accRgb },
+      pose,
+      birdColors,
       heat,
-      bird.show * algDim,
+      bird.show * eclipse,
       reduced ? 0 : tSec,
     );
   }
@@ -1037,11 +937,6 @@ export function drawFrame(
       px += noise1(tSec * 14 + i * 3.1) * jit * R;
       py += noise1(tSec * 13 + i * 5.7) * jit * R;
     }
-    if (wp && wp.jitter > 0.0005) {
-      const [nx, ny] = warpJitter(tSec, i);
-      px += nx * wp.jitter * R;
-      py += ny * wp.jitter * R;
-    }
     return [px, py, (k4 + k3) / 2, w1] as Pt;
   });
 
@@ -1064,42 +959,6 @@ export function drawFrame(
       p[1] += (c + Math.sin(ang) * (FM_RING_R[slot.ri] as number) * rf - p[1]) * f;
     }
   }
-
-  // Pretend black hole: the frame winds into the inclined, lensed accretion
-  // disk one ring at a time (inner square first, hexagons wrapping after);
-  // ./blackhole owns the geometry and reports each vertex's progress.
-  placeBlackholeVertices(bh, BH_LAYOUT, pts, c, R, tSec, windProgress);
-
-  // The sky fidgets: the vertices settle on a constellation's stars, onto
-  // Saturn's rings, or out along a galaxy's arms (./constellations, ./saturn
-  // and ./galaxy own the geometry and report each vertex's progress the
-  // same way; Algol moves only the eyes, below).
-  skyDots.scale.fill(1);
-  skyDots.fade.fill(1);
-  skyDots.white.fill(0);
-  if (con) placeConstellationVertices(skyK, con, pts, c, R, tSec, windProgress, skyDots);
-  placeSaturnVertices(sat, SAT_LAYOUT, pts, c, R, tSec, windProgress, skyDots);
-  placeGalaxyVertices(gal, pts, c, R, tSec, windProgress, skyDots);
-  // The sphere warp: the vertices take their places on the wormhole's rim (./warp).
-  if (warpV === "sphere") placeSphereVertices(et, BH_LAYOUT.rank, pts, c, R, tSec, windProgress);
-  // The storm: the frame fades where it stands and its points come home
-  // down the stream, inner cell first (./meteors). A wire fades by the
-  // farther of its two ends, so it knits again only once both are home.
-  stormProgress.fill(0);
-  const stormGlints: StormGlint[] =
-    mv === "storm"
-      ? placeStormVertices(et, BH_RANK, pts, c, stormProgress, skyDots, sim.stormHome)
-      : [];
-  // In the hush each point twinkles as a star, and a meteor's light lights it.
-  if (mtHush > 0.001 || mtLit > 0.001) {
-    for (let i = 0; i < 16; i++) {
-      const tw = mtHush * (0.5 + 0.5 * noise1(tSec * 3.1 + i * 2.3));
-      skyDots.white[i] = Math.max(skyDots.white[i] as number, 0.55 * tw, 0.8 * mtLit);
-    }
-  }
-  // In the hush the wires sink to under half their light, so the frame
-  // reads as stars among the stars.
-  const mtWire = (1 - 0.58 * mtHush) * (1 + 0.9 * mtLit);
 
   // The crystal: the vertices lift into the standing bipyramid by the
   // crystal amount (./crystal owns the geometry).
@@ -1125,9 +984,6 @@ export function drawFrame(
     const P = pts[p] as Pt;
     const Q = pts[q] as Pt;
     const depth = (P[2] + Q[2]) / 2 - 0.9;
-    // A wire leaves the body only as both its ends wind into the disc or
-    // settle on a sky figure; Algol's eclipse dims what is left.
-    const bhDim = (1 - Math.min(windProgress[p] ?? 0, windProgress[q] ?? 0) * 0.97) * dim;
     let alpha = Math.max(0.3, Math.min(0.9, 0.35 + depth * 0.5)) * boost;
     if (cur.shimmer > 0) {
       // Gentle, low-frequency shimmer - fast alpha strobing flickers badly
@@ -1138,7 +994,7 @@ export function drawFrame(
     // retired square fade out with the morph.
     if (!FM_RINGEDGE[i]) {
       alpha *= 1 - f;
-      if (alpha * bhDim < 0.02) {
+      if (alpha * dim < 0.02) {
         edgeSkip[i] = 1;
         continue;
       }
@@ -1149,7 +1005,6 @@ export function drawFrame(
     // The cinch dims the outer cell and lifts every wire at its end.
     if (P[3] > 0 && Q[3] > 0) alpha *= cinchB.outer;
     alpha *= 1 + 0.5 * cinchLift;
-    if (mv) alpha *= mtWire * (1 - Math.max(stormProgress[p] ?? 0, stormProgress[q] ?? 0) * 0.97);
     if (alpha < 0.02) {
       edgeSkip[i] = 1;
       continue;
@@ -1162,10 +1017,10 @@ export function drawFrame(
     // runs cool (./flicker `filamentWaver`). With no flicker `fw` is 0 and
     // every line below is the resting rig's own arithmetic.
     const fw = flick > 0 ? flick * filamentWaver(i, now) : 0;
-    edgeMix[i] = Math.max(m, Math.min(1, fw * 0.8), 0.6 * mtLit);
-    edgeAlpha[i] = Math.min(1, alpha * (0.85 + 0.15 * m) * (1 + 0.85 * fw)) * bhDim;
+    edgeMix[i] = Math.max(m, Math.min(1, fw * 0.8));
+    edgeAlpha[i] = Math.min(1, alpha * (0.85 + 0.15 * m) * (1 + 0.85 * fw)) * dim;
     edgeCore[i] = (neon > 0.02 || fw > 0.08) && m > 0.5 ? 1 : 0;
-    edgeCoreAlpha[i] = Math.min(1, alpha) * Math.max(neon, fw * 1.1) * 0.85 * bhDim;
+    edgeCoreAlpha[i] = Math.min(1, alpha) * Math.max(neon, fw * 1.1) * 0.85 * dim;
     if (FM_RINGEDGE[i] && f > 0.01) {
       // The slow breath lifts the rings' own wires.
       const L = ringLight(sim.calm, (FM_FLAT[p] as FlatSlot).ri) * f * (1 - bird.show);
@@ -1188,8 +1043,7 @@ export function drawFrame(
   for (let i = 0; i < pts.length; i++) {
     const P = pts[i] as Pt;
     const slot = FM_FLAT[i] as FlatSlot;
-    // The square's vertices vanish with the flat morph; every dot survives
-    // the black hole (they orbit inside the disc).
+    // The square's vertices vanish with the flat morph.
     // The crystal's sinking vertices fade with it; its apexes carry cool
     // cores and the halo.
     const apex = i === CR_LAYOUT.apexes[0] || i === CR_LAYOUT.apexes[1];
@@ -1198,11 +1052,10 @@ export function drawFrame(
     const pulseK = 1 + cur.pulse * 0.6 * Math.max(0, Math.sin(now / 300 + i * 0.8));
     const m = Math.max(Math.max(0, Math.min(1, 0.5 + P[3] * 0.6)), f);
     dotMix[i] = m;
-    dotR[i] = (2.1 + 0.7 * m) * pulseK * (size / 280) * (skyDots.scale[i] as number);
+    dotR[i] = (2.1 + 0.7 * m) * pulseK * (size / 280);
     dotAlpha[i] =
       Math.min(1, Math.max(0.65, Math.min(1, 0.6 + (P[2] - 0.9) * 0.5)) * boost) *
       fade *
-      (skyDots.fade[i] as number) *
       dim *
       (1 + 0.4 * cinchLift);
     // A token flicker lights the dot cores too, weaker than the wires.
@@ -1219,12 +1072,6 @@ export function drawFrame(
     } else {
       dotCoreHalo[i] = 1;
     }
-    // A blue-white star (./constellations) carries a white core of its own.
-    const white = skyDots.white[i] as number;
-    if (white > 0.02) {
-      dotCore[i] = 1;
-      dotCoreAlpha[i] = Math.max(dotCoreAlpha[i] as number, white * fade * dim);
-    }
     if (slot.ri < 2 && f > 0.01 && !lightBg) {
       const L = ringLight(sim.calm, slot.ri) * f * (1 - bird.show);
       if (L > 0.01) {
@@ -1235,36 +1082,6 @@ export function drawFrame(
     dotCool[i] = ck;
     dotHalo[i] = apex ? 1 - ck + ck * CR.apexGlow : 1 - ck;
   }
-  // The black hole's under-layer - the disk's halo, the shadow and its rim -
-  // goes beneath the wires, so dots and wires passing in front of the shadow
-  // really are in front of it.
-  const bhEnv =
-    bh > 0.001
-      ? {
-          ctx,
-          bh,
-          layout: BH_LAYOUT,
-          pts,
-          progress: windProgress,
-          c,
-          R,
-          size,
-          tSec,
-          colors: { acc: accRgb, dim: dimRgb, hot: hotRgb, bg: bgRgb, heat, boost },
-        }
-      : null;
-  if (bhEnv) drawBlackholeUnder(bhEnv);
-  // The sphere warp's wormhole, under the wires that ring it.
-  if (warpV === "sphere") {
-    drawWarpSphere(ctx, et, c, R, tSec, { bright: briRgb, bg: bgRgb, boost });
-  }
-  // The sky fidgets' under-layers: Saturn's far ring half and globe, the
-  // galaxy's bulge and arms, Algol's orbit - all beneath the wires. A figure
-  // drawn during a turn takes the wires' ember, so the turn reads at its peak.
-  const skyColors = { acc: briRgb, dim: dimRgbUse, hot: hotRgb, bg: bgRgb, boost };
-  if (sat > 0.001) drawSaturnUnder({ ctx, k: sat, c, R, size, colors: skyColors });
-  if (gal > 0.001) drawGalaxyUnder({ ctx, k: gal, c, R, size, tSec, colors: skyColors });
-  if (alg > 0.001) drawAlgolUnder({ ctx, k: alg, c, R, size, colors: skyColors });
   // The cinch's centre and ring, under the wires.
   const cinchEnv = cinchF
     ? {
@@ -1321,15 +1138,6 @@ export function drawFrame(
       size / 280,
     );
   }
-  if (stormGlints.length > 0) {
-    drawMeteorStormGlints(ctx, stormGlints, { wire: briRgb, bg: bgRgb, boost });
-  }
-  // The sky fidgets' over-layers: a constellation's traced figure and its
-  // nebula, Saturn's near ring half in front of the globe.
-  if (con && skyK > 0.001) {
-    drawConstellationOver({ ctx, k: skyK, et, con, c, R, size, colors: skyColors });
-  }
-  if (sat > 0.001) drawSaturnOver({ ctx, k: sat, c, R, size, colors: skyColors });
   // The cinch's motes streaming in to the centre, under the eyes.
   if (cinchEnv) drawCinchOver(cinchEnv, cinchFlight.motes);
 
@@ -1351,46 +1159,28 @@ export function drawFrame(
   }
 
   // ---- the eyes: two soft lights floating in the inner cell ----
-  // They share the wire color family (ember while hot). During the pretend
-  // black hole they become two hot spots caught in the disk, the far one
-  // riding up its lensed arc (./blackhole).
+  // They share the wire color family (ember while hot).
   // A crystal keeps half the ember here and leans the light toward cool.
   const eyeBase: Rgb = fmMixRgb(fmMixRgb(accRgb, hotRgb, heatCore), coolRgb, 0.4 * ck);
   const eyeCol: Rgb = fmMixRgb(eyeBase, [255, 246, 230], Math.min(0.95, 0.45 + spill * 0.3));
-  const eyeK = (1 - bh * 0.18) * cur.eyeScale * (mtEyes?.wide ?? 1);
+  const eyeK = cur.eyeScale;
   const gxo = sim.eye.x * R * 0.1;
   const gyo = sim.eye.y * R * 0.08;
   // Parallax from the rotation keeps them inside the structure; it fades out
   // as the flat listening form takes over (the rings are a plane).
   const pxo = Math.sin(sim.a) * R * 0.05 * (1 - f);
   const pyo = Math.sin(sim.b * 0.8) * R * 0.04 * (1 - f);
-  type EyeSpot = {
-    side: number;
-    x: number;
-    y: number;
-    depthMul: number;
-    /** Light factor: Algol's covered star fades. */
-    alpha: number;
-    /** Draw order: larger is nearer the viewer and painted last. */
-    z: number;
-  };
+  type EyeSpot = { side: number; x: number; y: number };
   const eyes: EyeSpot[] = [];
   for (const side of [-1, 1]) {
-    const base = posePoint(c + side * R * 0.34 + gxo + pxo, c - R * 0.1 + gyo + pyo);
-    if (alg > 0.001) {
-      // Algol: the eyes are the eclipsing pair (./algol).
-      eyes.push({ side, ...algolEye(alg, side, base, c, R, et) });
-    } else {
-      eyes.push({ side, ...blackholeEye(bh, side, base, c, R, tSec), alpha: 1, z: 0 });
-    }
+    const [x, y] = posePoint(c + side * R * 0.34 + gxo + pxo, c - R * 0.1 + gyo + pyo);
+    eyes.push({ side, x, y });
   }
-  // The nearer of Algol's pair paints last, over the one it covers.
-  if (alg > 0.001) eyes.sort((p, q) => p.z - q.z);
   const drawEye = (e: EyeSpot): void => {
     const lid = Math.max(sim.lid, e.side === 1 ? sim.wink : 0);
     const open = (1 - lid) * cur.eyeScale;
-    const rw = R * 0.085 * eyeK * e.depthMul;
-    const light = e.alpha * dim;
+    const rw = R * 0.085 * eyeK;
+    const light = dim;
     // Socket haze in the app background grounds the eye against the wires.
     const sg = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, rw * 3.2);
     sg.addColorStop(0, fmRgbaOf(bgRgb, 0.75 * (1 - bird.show)));
@@ -1427,7 +1217,7 @@ export function drawFrame(
       ctx.fill();
       // The bright core leads the light along the gaze - the pupil of a
       // soft-light eye - by the configured fraction of the gaze offset.
-      const lead = pointerSetup.pupilShift * (1 - bh);
+      const lead = pointerSetup.pupilShift;
       ctx.fillStyle = fmRgbaOf([255, 248, 235], 0.95 * light);
       ctx.beginPath();
       ctx.ellipse(e.x + gxo * lead, e.y + gyo * lead, rw * 0.62, rh * 0.62, 0, 0, TAU);
@@ -1435,11 +1225,7 @@ export function drawFrame(
     }
   };
 
-  // The black hole's over-layer: the disk's streamlines with their lensed far
-  // side, the wound wires, the escaping quanta. The eyes stay on top, as in
-  // every other state.
-  if (bhEnv) drawBlackholeOver(bhEnv);
-  // The bird has no eyes: they open only as it dissolves into a pose that has them.
+  // The bird has no eyes, and every idle show keeps it whole.
   if (bird.show < 0.99) for (const e of eyes) drawEye(e);
   ctx.globalAlpha = 1;
 }

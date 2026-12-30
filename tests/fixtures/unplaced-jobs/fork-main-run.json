@@ -1,0 +1,485 @@
+{
+  "run": {
+    "conclusion": "failure",
+    "event": "workflow_dispatch",
+    "head_branch": "inf/fix-four-failing-checks-on-the-forks-main-b0f4",
+    "head_repository": {
+      "full_name": "octo-fork/infinitary-apps"
+    },
+    "head_sha": "9209c1269b3f2189822c0a05bda5b6781b224c3d",
+    "id": 52507056484,
+    "name": "main",
+    "path": ".github/workflows/main.yml",
+    "repository": {
+      "fork": true,
+      "full_name": "octo-fork/infinitary-apps"
+    },
+    "run_attempt": 1,
+    "status": "completed"
+  },
+  "jobs": [
+    {
+      "conclusion": "success",
+      "id": 162508747734,
+      "name": "Manual request · Alpha cut wait / Manual request · Find the alpha cuts to wait for",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002043,
+      "runner_name": "GitHub Actions 1000002043",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 162508748249,
+      "name": "Manual request · Compare with checked batches",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002067,
+      "runner_name": "GitHub Actions 1000002067",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "skipped",
+      "id": 162510337638,
+      "name": "Manual request · Alpha cut wait / ${{ inputs.trigger }} · Wait for the alpha cut from main run ${{ matrix.run }}",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": null,
+      "runner_name": null,
+      "status": "completed",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 162510338259,
+      "name": "Manual request · Alpha cut wait / ${{ inputs.trigger }} · Start after the alpha cut",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": null,
+      "runner_name": null,
+      "status": "completed",
+      "steps": []
+    },
+    {
+      "conclusion": "success",
+      "id": 162513051362,
+      "name": "Manual request · Linux startup / Manual request · Automatic startup checks (Linux)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002073,
+      "runner_name": "GitHub Actions 1000002073",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 162513051697,
+      "name": "Manual request · Desktop checks / Manual request · Check verification request",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002072,
+      "runner_name": "GitHub Actions 1000002072",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "skipped",
+      "id": 162513053989,
+      "name": "${{ ((((github.event_name != 'workflow_dispatch') && 'Main push') || 'Manual request')) }} · Partly covered by batch run ${{ needs.sort.outputs.batch }}",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": null,
+      "runner_name": null,
+      "status": "completed",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 162513055120,
+      "name": "${{ ((((github.event_name != 'workflow_dispatch') && 'Main push') || 'Manual request')) }} · Left to the next batch (pull request ${{ needs.sort.outputs.pull }})",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": null,
+      "runner_name": null,
+      "status": "completed",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 162513055360,
+      "name": "${{ ((((github.event_name != 'workflow_dispatch') && 'Main push') || 'Manual request')) }} · Covered by batch run ${{ needs.sort.outputs.batch }}",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": null,
+      "runner_name": null,
+      "status": "completed",
+      "steps": []
+    },
+    {
+      "conclusion": "success",
+      "id": 162513282336,
+      "name": "Manual request · Desktop checks / Manual request · Code checks and build (Linux)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002128,
+      "runner_name": "GitHub Actions 1000002128",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 162513282431,
+      "name": "Manual request · Desktop checks / Manual request · Parallel journeys (Mac)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002114,
+      "runner_name": "GitHub Actions 1000002114",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "cancelled",
+      "id": 162513282481,
+      "name": "Manual request · Desktop checks / Manual request · Replay and package (Mac)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 0,
+      "runner_name": "",
+      "status": "completed",
+      "steps": []
+    },
+    {
+      "conclusion": "success",
+      "id": 162513282646,
+      "name": "Manual request · Desktop checks / Manual request · Desktop journeys (Mac; group 1/2)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002077,
+      "runner_name": "GitHub Actions 1000002077",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "cancelled",
+      "id": 162513282753,
+      "name": "Manual request · Desktop checks / Manual request · Unit tests (Mac)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 0,
+      "runner_name": "",
+      "status": "completed",
+      "steps": []
+    },
+    {
+      "conclusion": "cancelled",
+      "id": 162513282809,
+      "name": "Manual request · Desktop checks / Manual request · Desktop journeys (Mac; group 2/2)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 0,
+      "runner_name": "",
+      "status": "completed",
+      "steps": []
+    },
+    {
+      "conclusion": "success",
+      "id": 162513282958,
+      "name": "Manual request · Desktop checks / Manual request · Integration tests (Linux; group 3/3)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002144,
+      "runner_name": "GitHub Actions 1000002144",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 162513282965,
+      "name": "Manual request · Desktop checks / Manual request · Integration tests (Linux; group 1/3)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002136,
+      "runner_name": "GitHub Actions 1000002136",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 162513282983,
+      "name": "Manual request · Desktop checks / Manual request · Unit tests (Linux; group 2/3)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002137,
+      "runner_name": "GitHub Actions 1000002137",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 162513282987,
+      "name": "Manual request · Desktop checks / Manual request · Browser tests (Linux; group 2/2)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002141,
+      "runner_name": "GitHub Actions 1000002141",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 162513283026,
+      "name": "Manual request · Desktop checks / Manual request · Unit tests (Linux; group 1/3)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002147,
+      "runner_name": "GitHub Actions 1000002147",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 162513283041,
+      "name": "Manual request · Desktop checks / Manual request · Environment checks (Linux; group 1/2)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002139,
+      "runner_name": "GitHub Actions 1000002139",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 162513283063,
+      "name": "Manual request · Desktop checks / Manual request · Integration tests (Linux; group 2/3)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002145,
+      "runner_name": "GitHub Actions 1000002145",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 162513283064,
+      "name": "Manual request · Desktop checks / Manual request · Unit tests (Linux; group 3/3)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002134,
+      "runner_name": "GitHub Actions 1000002134",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 162513283117,
+      "name": "Manual request · Desktop checks / Manual request · Browser tests (Linux; group 1/2)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002142,
+      "runner_name": "GitHub Actions 1000002142",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "success",
+      "id": 162513283163,
+      "name": "Manual request · Desktop checks / Manual request · Environment checks (Linux; group 2/2)",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": 1000002146,
+      "runner_name": "GitHub Actions 1000002146",
+      "status": "completed",
+      "steps": [
+        {
+          "conclusion": "success",
+          "name": "Set up job",
+          "number": 1,
+          "status": "completed"
+        }
+      ]
+    },
+    {
+      "conclusion": "skipped",
+      "id": 162513284326,
+      "name": "Manual request · Desktop checks / Manual request · Linux journeys",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": null,
+      "runner_name": null,
+      "status": "completed",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 162513284599,
+      "name": "Manual request · Desktop checks / Manual request · Signed installer checks",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": null,
+      "runner_name": null,
+      "status": "completed",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 162513285087,
+      "name": "Manual request · Desktop checks / Manual request · Linux startup",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": null,
+      "runner_name": null,
+      "status": "completed",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 162513286662,
+      "name": "Manual request · Desktop checks / ${{ (inputs.trigger || 'Manual request') }} · Confirm failed ${{ matrix.group }}",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": null,
+      "runner_name": null,
+      "status": "completed",
+      "steps": []
+    },
+    {
+      "conclusion": "skipped",
+      "id": 162541955214,
+      "name": "${{ ((((github.event_name != 'workflow_dispatch') && 'Main push') || 'Manual request')) }} · Start the alpha cut",
+      "run_attempt": 1,
+      "run_id": 52507056484,
+      "runner_id": null,
+      "runner_name": null,
+      "status": "completed",
+      "steps": []
+    }
+  ],
+  "annotations": {
+    "162513282481": [
+      "The job was not acquired by Runner of type hosted even after multiple attempts",
+      "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+    ],
+    "162513282753": [
+      "The job was not acquired by Runner of type hosted even after multiple attempts",
+      "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+    ],
+    "162513282809": [
+      "The job was not acquired by Runner of type hosted even after multiple attempts",
+      "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+    ]
+  }
+}

@@ -218,6 +218,11 @@ a timeout or an interrupted answer starts the count again,
 and a refused key or receipt ends the asking at once.
 Only that receipt repeats after launch, never admission or payload creation.
 The worker stops on payload exit and cancels its pending transport or cadence wait; an unverified short-lived payload leaves the startup charge while its group remains.
+The worker and each request keep their answers in a temporary file that gives up its name as soon as it is open,
+so a cancel leaves none in the temporary folder,
+even when its termination signal is lost and the kill after it ends the group.
+A termination signal that lands while a file is being made waits until the file has its name and can be removed.
+Only a kill with no termination signal before it, in the instant between a file's making and its opening, can still leave an empty one.
 Both operations carry stable operation identities and clear the shell cap and shell ID, avoiding unrelated kept answers without changing command or transport bounds.
 A timeout is an unknown outcome, not evidence that the host did nothing.
 Windows starts no supervisor and sends no receipt; the line takes a run's launch from its own process table there instead ("On Windows").
@@ -1134,6 +1139,9 @@ It also loses a started run's first receipt and checks that a later run is admit
 and runs the real receipt worker through every order of up to four lost connections,
 timeouts and interrupted answers before a saved launch or a refused key,
 with the same limit.
+`src/core/placed/loadReceiptFiles.integration.test.ts` runs the real receipt worker, launcher and curl against an app that never answers,
+and checks that the temporary folder is empty after a cancel's termination signal lands between the making and the naming of either file,
+and after the kill while both wait.
 `src/core/placed/loadRefusedStart.integration.test.ts` has the system itself refuse processes to that wrapper, launcher and supervisor, through the process limit one shell sets for its own children:
 every order of up to two waits,
 lost connections,

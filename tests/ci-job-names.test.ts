@@ -694,7 +694,7 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
   },
   // A batch's jobs GitHub never placed (unplaced-jobs.yml, docs/testing.md "A
   // job GitHub never placed"): a batch pull request's check that did not
-  // pass, and a dry run started by hand.
+  // pass, a fork's main check, and a dry run started by hand.
   {
     file: "unplaced-jobs.yml",
     trigger: "Merge batch",
@@ -708,6 +708,26 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
             event: "pull_request",
             head_branch: "infinitary-batch/423da1bf",
             head_repository: { full_name: "infinitary-labs/infinitary-apps" },
+          },
+        },
+      },
+    },
+  },
+  {
+    file: "unplaced-jobs.yml",
+    trigger: "Main push",
+    scenario: {
+      github: {
+        event_name: "workflow_run",
+        repository: "octo-fork/infinitary-apps",
+        event: {
+          repository: { fork: true },
+          workflow_run: {
+            conclusion: "failure",
+            event: "push",
+            path: ".github/workflows/main.yml",
+            head_branch: "main",
+            head_repository: { full_name: "octo-fork/infinitary-apps" },
           },
         },
       },

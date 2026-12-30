@@ -64,9 +64,14 @@ type MediaAnswer = Pick<GuardMediaReading, "tracks" | "error">;
 type MediaPage = { mediaCase: GuardMediaCase; answered: Promise<MediaAnswer> };
 
 const SITE_ORIGIN = "https://media.example";
+const SLOW_PATH = "/slow-devices";
 
-/** A site in a browser of its own, guarded as the host guards it, its asks answered as `answers` last said. */
-async function guardedMediaSite(context: BrowserCommandContext, body: string) {
+/**
+ * A site in a browser of its own, guarded as the host guards it, its asks
+ * answered as `answers` last said. `beforeGuard` is a script each document runs
+ * first, so the guard takes the calls it leaves for the browser's own.
+ */
+async function guardedMediaSite(context: BrowserCommandContext, body: string, beforeGuard = "") {
   const { pickerGuard } = await context.project.import<
     typeof import("../../src/main/host/pageGuard")
   >(join(context.project.config.root, "src/main/host/pageGuard.ts"));
@@ -118,7 +123,7 @@ async function guardedMediaSite(context: BrowserCommandContext, body: string) {
     await session.send("Runtime.enable");
     await session.send("Runtime.addBinding", { name: binding });
     await session.send("Page.addScriptToEvaluateOnNewDocument", {
-      source: pickerGuard(binding, answer, key),
+      source: `${beforeGuard}\n${pickerGuard(binding, answer, key)}`,
       runImmediately: true,
     });
     return {
@@ -163,29 +168,37 @@ async function guardedMediaSite(context: BrowserCommandContext, body: string) {
  * What stays live of a camera or microphone the site was let use, once the
  * captain gives control back (docs/task-browser.md, "A site's asks"): each
  * case opens the devices, keeps copies of the tracks as it says, and has the
- * host release the page after, or while the devices are still opening. The
- * browser's own permission stays granted, so only the guard ends a track. A
- * canvas's track and its copy stand beside them, which no release may end.
+ * host release the page after, or while the devices are still opening
+ * (`SLOW_DEVICES`). The browser's own permission stays granted, so only the
+ * guard ends a track. A canvas's track and its copy stand beside them, which
+ * no release may end.
  */
 export async function pageGuardCaptures(
   context: BrowserCommandContext,
   cases: GuardCaptureCase[],
 ): Promise<GuardCaptureReading[]> {
-  const site = await guardedMediaSite(context, CAPTURE_PAGE);
+  const site = await guardedMediaSite(context, CAPTURE_PAGE, SLOW_DEVICES);
   try {
     const { page } = site;
     const readings: GuardCaptureReading[] = [];
     for (const each of cases) {
-      await page.goto(`${SITE_ORIGIN}/`);
-      site.answers(true, each.release === "while opening");
+      const slow = each.release === "while opening";
+      await page.goto(`${SITE_ORIGIN}${slow ? SLOW_PATH : "/"}`);
+      site.answers(true, slow);
       const opening = page.evaluate(
         (chosen) => (globalThis as unknown as CapturePage).openCase(chosen),
         each,
       );
-      if (each.release === "while opening") {
+      if (slow) {
         // An answer that waits for the release is ready only once its ask was heard.
         await untilHolds(() => site.asked().length > 0, "the site's ask", SITE_LIMIT_MS, 5);
         await site.release();
+        // A call that ends with no device opened leaves nothing to wait for, and its reading says so.
+        await Promise.race([
+          opening,
+          page.evaluate(() => (globalThis as unknown as CapturePage).slowDevices.opened),
+        ]);
+        await page.evaluate(() => (globalThis as unknown as CapturePage).slowDevices.arrive());
       }
       const limit = budgetTimer(() => void site.run("giveUp()"), SITE_LIMIT_MS);
       const error = await opening.finally(() => limit.cancel());
@@ -203,7 +216,37 @@ export async function pageGuardCaptures(
 type CapturePage = {
   openCase: (chosen: GuardCaptureCase) => Promise<string>;
   states: () => GuardCaptureStates;
+  slowDevices: { opened: Promise<void>; arrive: () => void };
 };
+
+/**
+ * Devices that open slowly, on a page at `SLOW_PATH` alone: the browser opens
+ * each one for real, and its stream is kept back from the guard until
+ * `arrive`. A yes that runs in one script with the release already has the
+ * devices opening as it arrives; keeping their streams lets a reading say that
+ * the late devices did open, and that each was ended.
+ */
+const SLOW_DEVICES = `if (top.location.pathname === ${JSON.stringify(SLOW_PATH)}) {
+  top.slowDevices ??= (() => {
+    const streams = [];
+    let open, arrive;
+    const opened = new Promise((resolve) => { open = resolve; });
+    const arrived = new Promise((resolve) => { arrive = resolve; });
+    const keepBack = (stream) => { streams.push(stream); open(); return arrived.then(() => stream); };
+    return { streams, opened, arrive, keepBack };
+  })();
+  const { keepBack } = top.slowDevices;
+  const { getUserMedia } = MediaDevices.prototype;
+  MediaDevices.prototype.getUserMedia = function (constraints) {
+    return getUserMedia.call(this, constraints).then(keepBack);
+  };
+  for (const name of ["getUserMedia", "webkitGetUserMedia"]) {
+    const older = Navigator.prototype[name];
+    Navigator.prototype[name] = function (constraints, success, failure) {
+      older.call(this, constraints, (stream) => { keepBack(stream).then(success); }, failure);
+    };
+  }
+}`;
 
 /**
  * A site whose button asks for what the page's `mediaCase` says. `answered`
@@ -278,7 +321,8 @@ const MEDIA_PAGE = `<!doctype html>
 /**
  * A site that opens the devices the case names and keeps every track it can
  * reach: the ones it was given (`given`), the copies it made (`copies`), and
- * any a callback or a tampered built-in was handed (`taken`).
+ * any a callback or a tampered built-in was handed (`taken`). Beside them
+ * stand the ones a slow device opened (`opened`), given to the page or not.
  */
 const CAPTURE_PAGE = `<!doctype html>
 <meta charset="utf-8">
@@ -426,6 +470,7 @@ const CAPTURE_PAGE = `<!doctype html>
     given: states(kept.given),
     copies: states(kept.copies),
     taken: states([...kept.taken, ...kept.called].flatMap((stream) => stream.getTracks())),
+    opened: states((globalThis.slowDevices?.streams ?? []).flatMap((stream) => stream.getTracks())),
     drawn: states(kept.drawn),
     ended,
   });

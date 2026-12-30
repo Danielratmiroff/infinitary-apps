@@ -61,6 +61,7 @@ import {
   syncAnnotation,
   useAnnotationBridge,
 } from "./annotationBridge";
+import { withBirdStills } from "./birdStills";
 import { CARD_BODY_WORDS } from "./cardBodyWords";
 import { closeCardFindFrom } from "./cardFind";
 import { useDraftFill } from "./draftFill";
@@ -1255,7 +1256,7 @@ function ScriptedCardBody(props: SrcdocProps) {
   // new part and a style block after the body, so no script's text changes.
   // biome-ignore lint/correctness/useExhaustiveDependencies: marksKey stands for marks, a new array on every push
   const template = useMemo(
-    () => ({ html: cardBodyMarkup(body, props.marks).html }),
+    () => ({ html: withBirdStills(body, cardBodyMarkup(body, props.marks).html) }),
     [body, marksKey],
   );
 

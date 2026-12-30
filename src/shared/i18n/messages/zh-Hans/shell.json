@@ -164,7 +164,7 @@
   "shellReducedMotionInterfaceText": "会直接出现，而不是滑入或淡入。仍保留少量短暂的淡入淡出。",
   "shellReducedMotionLabel": "减弱动态效果",
   "shellReducedMotionMateSubject": "你的大副",
-  "shellReducedMotionMateText": "是一张静止的图片。它不会显示自己何时在聆听或工作，也不会做出反应、眨眼或跟随你的指针。",
+  "shellReducedMotionMateText": "可以变换姿势，但不会播放动画，也不会跟随你的指针。",
   "shellReducedMotionWaveformSubject": "语音波形",
   "shellReducedMotionWaveformText": "在你说话时保持静止。",
   "shellSectionFigure": "图",

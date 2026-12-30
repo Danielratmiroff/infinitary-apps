@@ -16,6 +16,7 @@ import {
 } from "react";
 import { useCallTurns, useEndedTurns } from "../call/callController";
 import { type TurnPart, turnLine, turnWords } from "../call/callTurns";
+import { BIRD_PATH, birdAt } from "../character/glasswingMark";
 import { prefersReducedMotion } from "../character/reducedMotion";
 import { IconButton, useRestLabel } from "../design";
 import { useOverflowTitle } from "../design/core/overflowTitle";
@@ -57,9 +58,9 @@ import "./lastTurn.css";
  * line. The older round sits above at half strength; while a
  * card is up only the newest shows.
  *
- * While the Firstmate works, the newest round's mark turns ember and spins
- * (INF-2483's plan, the captain's Approve and build: "turn the mark to
- * orange and spin it"); a message with no reply yet shows the spinning mark
+ * While the Firstmate works, the newest round's mark turns ember and its light
+ * runs round (INF-2483's plan, the captain's Approve and build: "turn the mark
+ * to orange and spin it"); a message with no reply yet shows the working mark
  * and "Working…" in its reply's place. Working never hides a reply. Becoming the older round starts 15
  * seconds of visible reading time (./lastTurnFade), after which only that
  * round dissolves, even during work; the newest stays until the next round. Each
@@ -94,8 +95,12 @@ const LANE = "[data-last-turn]";
 const LEAVE_MS = 160;
 /** One whole turn of the working mark: INF-2483's chosen steady turn at 2.0 s. */
 export const MARK_TURN_MS = 2000;
-/** The hexagon looks the same every sixth of a turn, so it comes to rest on one. */
-const MARK_REST_DEG = 60;
+/** How far the working light still glides as it fades: about its own pace over --dur-med. */
+const MARK_GLIDE_DEG = 60;
+/** The bird inside the ring, in the mark's own 14 px. */
+const MARK_BIRD = birdAt(7, 7, 9.5);
+/** The light's tail: a quarter of the ring behind its dot, which starts at the top. */
+const MARK_LIGHT = "M0.55 7.19A6.45 6.45 0 0 1 7 0.55";
 
 /**
  * The Firstmate's line: working, its words so far while the turn that read
@@ -209,22 +214,23 @@ function mateKey(mate: Mate | null): string {
 }
 
 /**
- * The first mate's mark, the app's hexagon, beside each reply line. While
- * the Firstmate works it turns ember (lastTurn.css) and spins one steady
- * turn every MARK_TURN_MS; when work ends it eases on to the next resting
- * sixth of a turn over --dur-med as it fades back to cyan. Under reduced
- * motion it turns ember and stands still.
+ * The first mate's mark beside each reply line: its bird, upright in a thin
+ * ring. While the Firstmate works the mark turns ember (lastTurn.css) and a
+ * light runs round the ring, one steady turn every MARK_TURN_MS; the bird
+ * itself never turns. When work ends the light glides on a little as it fades
+ * and the mark eases back to cyan, over --dur-med. Under reduced motion only
+ * the color changes.
  */
 export function MateMark({ working }: { working: boolean }) {
-  const ref = useRef<SVGSVGElement>(null);
+  const ref = useRef<SVGGElement>(null);
   const spin = useRef<Animation | null>(null);
   useEffect(() => {
-    const mark = ref.current;
-    if (!mark || typeof mark.animate !== "function") return;
+    const light = ref.current;
+    if (!light || typeof light.animate !== "function") return;
     if (working) {
       spin.current?.cancel();
       if (prefersReducedMotion()) return;
-      spin.current = mark.animate([{ rotate: "0deg" }, { rotate: "360deg" }], {
+      spin.current = light.animate([{ rotate: "0deg" }, { rotate: "360deg" }], {
         duration: MARK_TURN_MS,
         iterations: Number.POSITIVE_INFINITY,
       });
@@ -236,30 +242,27 @@ export function MateMark({ working }: { working: boolean }) {
     const at = (((Number(turning.currentTime) || 0) % MARK_TURN_MS) / MARK_TURN_MS) * 360;
     turning.cancel();
     if (prefersReducedMotion()) return;
-    const style = getComputedStyle(mark);
-    mark.animate(
-      [{ rotate: `${at}deg` }, { rotate: `${Math.ceil(at / MARK_REST_DEG) * MARK_REST_DEG}deg` }],
-      {
-        duration: Number.parseFloat(style.getPropertyValue("--dur-med")) || 0,
-        easing: style.getPropertyValue("--ease-out").trim() || "ease-out",
-      },
-    );
+    const style = getComputedStyle(light);
+    light.animate([{ rotate: `${at}deg` }, { rotate: `${at + MARK_GLIDE_DEG}deg` }], {
+      duration: Number.parseFloat(style.getPropertyValue("--dur-med")) || 0,
+      easing: style.getPropertyValue("--ease-out").trim() || "ease-out",
+    });
   }, [working]);
   useEffect(() => () => spin.current?.cancel(), []);
   return (
     <svg
-      ref={ref}
       className="mark"
-      viewBox="0 0 16 16"
-      fill="none"
-      strokeWidth="1.2"
+      viewBox="0 0 14 14"
       aria-hidden="true"
       data-last-turn-mark=""
       data-working={working ? "" : undefined}
     >
-      <polygon className="o" points="8,1.2 13.9,4.6 13.9,11.4 8,14.8 2.1,11.4 2.1,4.6" />
-      <polygon className="i" points="12,8 10,11.46 6,11.46 4,8 6,4.54 10,4.54" />
-      <circle className="d" cx="8" cy="8" r="1.3" stroke="none" />
+      <circle className="rim" cx="7" cy="7" r="6.45" />
+      <g ref={ref} className="light">
+        <path d={MARK_LIGHT} />
+        <circle cx="7" cy="0.55" r="1.2" />
+      </g>
+      <path className="bird" d={BIRD_PATH} fillRule="evenodd" transform={MARK_BIRD} />
     </svg>
   );
 }

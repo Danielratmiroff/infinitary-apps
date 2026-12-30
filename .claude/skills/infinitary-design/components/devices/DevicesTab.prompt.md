@@ -39,7 +39,7 @@ Its tasks and conversation stay here.
 From any computer you add you can control it, and any computer you add can run a project's work.
 Running as another user on this computer runs work, and your first mate can move there.
 Like every user here, it can read files in your home folder."
-The default Map is 380 px high and centers a cyan tesseract with quiet wireframe devices at fixed seats around it.
+The default Map is 380 px high and centers a solid cyan Glasswing with a soft glow, with quiet wireframe devices at fixed seats around it; List draws the same bird at 32 by 24 px, and choosing home lifts it 3 px and tips it 11° once over `--dur-slow`.
 Use up to eight seats, then six, four or two as the tab narrows, with a fleet-wide count and a shape-coded edge legend: solid for contact, dots for an attempt, and a capped gap for out of reach.
 Map and List select by device ID, use ordinary buttons and show the same inspector below.
 Each line carries its words in a small box between the two tiles (INF-9862's approved plan, captain's pick: on the line), `--font-mono` 11px on `--bg-0` with a `--line-1` border: "Connected" in `--accent`, "Connecting" and "Out of reach" in `--fg-2`, "Signing in" in `--accent`, and "No Tailscale" in `--warn` with a `--warn` border.

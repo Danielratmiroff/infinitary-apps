@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "heavy-run-cancel-temp-file",
+      "reason": "Internal fix: a heavy run cancelled as it starts no longer leaves an empty file in the computer's temporary folder. Nobody sees that file in the app; it could fail this project's own Linux test runs, which end by checking that the folder is empty."
+    }
+  ]
+}

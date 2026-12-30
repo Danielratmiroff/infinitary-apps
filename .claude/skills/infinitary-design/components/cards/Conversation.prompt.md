@@ -23,7 +23,7 @@ Oldest at the top, the newest at the foot, the body scrolled to the foot on open
   Whole, in the strip's soft grey bubble (`--fg-1` mixed at 8% over transparent, corners 11, 11, 4 and 11 px, padding 3 px by 10 px), `--text-sm` in `--fg-1`, on the right, at most 82% of the width, selectable; a message that was only pictures reads "A picture".
 - **The first mate's words.**
   Unboxed on the left beside its 14 px mark in `--accent`, `--text-base` in `--fg-1`, line breaks kept, at most 92% of the width; `--danger` for a problem.
-  While it works on the newest message the mark turns `--hot` and spins as the strip's does, and "Working…" in `--fg-3` stands in for a reply not yet given.
+  While it works on the newest message the mark turns `--hot` and its light turns as the strip's does, and "Working…" in `--fg-3` stands in for a reply not yet given.
 - **Task keys in the words.**
   In Everything, a word that is exactly a recorded task's key is a two-part link in the prose look (core "Task keys") in the first mate's lines, a crewmate's answers, the captain's bubbles and an edited message's earlier words; a key-shaped word naming no task stays text.
   In Cards the "You replied …" line links its keys in the quiet look.

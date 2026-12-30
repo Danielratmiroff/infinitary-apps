@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "upstream-parent-recorded",
+      "reason": "Internal: git history alone changes. The merge names the upstream version the last sync brought in as a parent, so a later sync compares against it; no file the app or its checks read differs."
+    }
+  ]
+}

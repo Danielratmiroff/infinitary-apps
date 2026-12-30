@@ -19,6 +19,7 @@ import { motionToken } from "../../design/motion";
 import { litTask, useLitTaskId } from "../../plugins/point/litTask";
 import { drawBeat } from "../drawBeat";
 import { requestCharacterReceive, requestCharacterSendoff } from "../emoteSignal";
+import { crewFlight } from "../flightSky";
 import {
   figuresGiveBack,
   figuresSeen,
@@ -670,6 +671,7 @@ export function CrewOrbit({
       const flock = reducedMotion ? null : crewFlock.current;
       const supernova = reducedMotion ? null : crewSupernova.frame(now);
       const meteors = reducedMotion ? null : crewMeteors.frame(now);
+      const flight = reducedMotion ? null : crewFlight.current;
       const frame = lightFrame(
         model.update(now, reducedMotion, crewRush.level(now), warp, supernova, meteors, flock),
         focusRef.current,
@@ -916,13 +918,15 @@ export function CrewOrbit({
         ariaRef.current = label;
         nearRef.current?.setAttribute("aria-label", label);
       }
-      // The blast and the wormhole use this canvas even with nobody out.
+      // The blast, the wormhole and a Flight show's sky use this canvas even with nobody out.
       const empty =
         frame.crew.length === 0 &&
         frame.packets.length === 0 &&
         frame.programs.length === 0 &&
         !supernova &&
-        !warp;
+        !warp &&
+        !meteors &&
+        !flight;
       if (empty && !paintedRef.current) return;
       paintedRef.current = !empty;
       if (
@@ -946,6 +950,7 @@ export function CrewOrbit({
         warp,
         supernova,
         meteors,
+        flight,
       );
     },
     `${extent}:${version}:${viewportWidth}:${viewportHeight}:${roomKey}:${nameKey}:${shownColors}:${lit.project ?? ""}:${inspecting ?? ""}`,
@@ -980,6 +985,7 @@ export function CrewOrbit({
           colorsRef.current,
           view.now,
           inspectingRef.current,
+          null,
           null,
           null,
           null,

@@ -1,7 +1,7 @@
 import * as m from "@shared/i18n/messages.generated";
 import type { Theme } from "@shared/preferences";
 import type React from "react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useReducer, useRef } from "react";
 import { useThemeColorsDrawn } from "../app/colorTheme";
 import { readLiveVoiceLevel } from "../voice/liveVoiceLevel";
 import { crewFlock } from "./crew/flock";
@@ -19,13 +19,14 @@ import {
 import {
   createSim,
   drawFrame,
-  FM_WINDING_RANK,
   fitBacking,
   type PointerGazeConfig,
   resolvePointerSetup,
   type Sim,
 } from "./firstmatePainter";
 import { flickerMerge, takeFirstmateFlicker } from "./flicker";
+import { crewFlight, flightFrame, writeStormHome } from "./flightSky";
+import { LIGHTS } from "./glasswingFlight";
 import {
   FIDGET_DURATION_MS,
   FirstmateMachine,
@@ -134,6 +135,8 @@ export function Firstmate({
   const nextChangeRef = useRef(0);
   /** Whether the canvas holds a picture: a new, resized or given-back backing holds none. */
   const pictureRef = useRef(false);
+  /** Counts the reduced-motion stills drawn because what the last one showed has changed. */
+  const [stills, drawNextStill] = useReducer((count: number) => count + 1, 0);
   // The base and the color theme over it (docs/themes.md): either one repaints.
   const colorsDrawn = useThemeColorsDrawn();
   const shownColors = `${theme ?? ""}:${colorsDrawn}`;
@@ -208,6 +211,7 @@ export function Firstmate({
         machineRef.current.requestEmote("greet", now);
       }
       const machine = machineRef.current;
+      const still = prefersReducedMotion();
       const givesBack = !paint && figuresGiveBack(true);
       if (!givesBack && fitBacking(canvas, size)) pictureRef.current = false;
       if (!simRef.current || simRef.current.size !== size) {
@@ -215,8 +219,11 @@ export function Firstmate({
       }
       if (submitRef.current !== lastSubmit.current) {
         lastSubmit.current = submitRef.current;
-        machine.noteSubmit(now);
+        if (!still) machine.noteSubmit(now);
       }
+      // Nothing redraws a still when an emote or a submit's grace runs out, so
+      // under reduced motion neither starts and one already playing ends here.
+      if (still) machine.rest(now);
       // Inputs first, then the requests: an emote asked for in the frame a
       // turn starts is judged against that turn, so a reply is held for the
       // turn's end instead of starting and being cut by the turn's own start.
@@ -232,10 +239,9 @@ export function Firstmate({
       );
       simRef.current.cinch.update(now, foldingRef.current, foldStartsRef.current);
       for (let e = takeCharacterEmote(); e; e = takeCharacterEmote()) {
-        machine.requestEmote(e, now);
+        if (!still) machine.requestEmote(e, now);
       }
-      // A still frame plays nothing, so a stage-cleared fidget is let go.
-      if (takeStageClearedFidget() && !prefersReducedMotion()) machine.stageCleared(now);
+      if (takeStageClearedFidget() && !still) machine.stageCleared(now);
       if (takeCharacterNotice()) simRef.current.noticeAt = now;
       const sendoff = takeCharacterSendoff();
       if (sendoff) {
@@ -274,7 +280,7 @@ export function Firstmate({
           size * 0.27,
           sim.heat,
           sim.stormHome,
-          FM_WINDING_RANK,
+          LIGHTS.rank,
         );
       } else crewMeteors.stopped(now);
       if (snap.state !== ariaState.current) ariaState.current = snap.state;
@@ -315,33 +321,40 @@ export function Firstmate({
         drawn.kick,
         pointerSetupRef.current,
       );
-      const play = simRef.current.bird.trick;
+      const { bird, heat, stormHome } = simRef.current;
+      const play = bird.trick;
       crewFlock.current = play?.variant === "murmuration" ? { p: play.p, k: play.k, size } : null;
+      const flight = flightFrame(play, {
+        t: now / 1000,
+        size,
+        heat,
+        ink: bird.ink,
+        at: bird.place,
+      });
+      crewFlight.current = flight;
+      if (flight?.show === "storm") writeStormHome(flight.at, stormHome);
       pictureRef.current = true;
     },
-    // A reduced-motion frame has no next tick to pick up a change in posture or heat.
-    prefersReducedMotion() ? `${size}:${listening}:${busy}:${crystalActive}:${folding}` : size,
+    `${size}:${stills}`,
     { followsCards: true },
   );
 
   // While the loop is stopped, each input and each request on the
   // character's channel steps it once, so its state and label stay current.
+  // A still at rest holds through a turn. One drawn while the first mate
+  // worked or listened, such as when a card leaves mid-turn, is drawn again at
+  // each change until it is at rest, so it never shows work that has ended.
   // biome-ignore lint/correctness/useExhaustiveDependencies: each listed prop is a step's input
-  useEffect(step, [
-    step,
-    listening,
-    busy,
-    crystalActive,
-    folding,
-    foldStarts,
-    hidden,
-    submitSignal,
-  ]);
+  useEffect(() => {
+    step();
+    if (prefersReducedMotion() && ariaState.current !== "idle") drawNextStill();
+  }, [step, listening, busy, crystalActive, folding, foldStarts, hidden, submitSignal]);
   useEffect(() => {
     const off = onCharacterRequest(step);
     return () => {
       off();
       crewFlock.current = null;
+      crewFlight.current = null;
       window.clearTimeout(nextChangeRef.current);
     };
   }, [step]);

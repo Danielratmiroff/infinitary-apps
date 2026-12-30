@@ -365,6 +365,19 @@ export class FirstmateMachine {
     return true;
   }
 
+  /**
+   * Reduced motion: an emote ends at once, whatever was held or anticipated is
+   * dropped, and the idle fidget's wait starts over, so only the inputs move
+   * the state from here.
+   */
+  rest(now: number): void {
+    this.pendingReply = null;
+    this.pendingClearFidget = false;
+    this.submitGraceUntil = 0;
+    this.fidgetFrom = now;
+    if (isEmote(this.state)) this.go(this.busy ? "working" : "idle", "return", now);
+  }
+
   /** A tap on the character: fidget when idle; otherwise a kick, which the still listening rings no longer draw. */
   tap(now: number): "fidget" | "kick" {
     if (this.state === "idle" && this.requestEmote("fidget", now)) return "fidget";

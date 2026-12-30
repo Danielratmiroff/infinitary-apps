@@ -621,31 +621,39 @@ describe("each Mac job's kind", () => {
   it("gives a GitHub Mac's journeys every core but one", () => {
     for (const lane of ["parallel-1", "parallel-6", "desktop-1", "desktop-5"])
       expect(journeysRun(lane, { cores: "3", hosted: true }), lane).toContain(" --workers=2 ");
+    for (const lane of ["parallel", "mac", ...PROJECT_DESKTOP_GROUPS])
+      expect(journeysRun(lane, { cores: "3", hosted: true, few: true }), lane).toContain(
+        " --workers=2 ",
+      );
   });
 
   it.each([
-    ["the project's Macs", false, "", ["parallel", "mac"]],
-    ["GitHub's Macs", true, "", [...PARALLEL_GROUPS, "mac"]],
-    ["GitHub's Macs, journeys part", true, "journeys", PARALLEL_GROUPS],
-    ["the project's Macs, journeys part", false, "journeys", ["parallel"]],
-  ] as const)(
-    "runs every parallel journey once across the jobs on %s",
-    (_where, hosted, part, jobs) => {
-      const files = jobs.flatMap((lane) =>
-        journeysRun(lane, { cores: "3", hosted, part })
-          .split(" ")
-          .filter((word) => word.startsWith("/tests/")),
-      );
-      expect(files.toSorted()).toEqual(laneFiles("parallel").map(fileArgument).toSorted());
-    },
-  );
+    ["the project's Macs", {}, ["parallel", "mac"]],
+    ["GitHub's Macs", { hosted: true }, [...PARALLEL_GROUPS, "mac"]],
+    ["GitHub's Macs, journeys part", { hosted: true, part: "journeys" }, PARALLEL_GROUPS],
+    ["the project's Macs, journeys part", { part: "journeys" }, ["parallel"]],
+    // The owner of a fork asked to keep every Mac job GitHub's plan allows.
+    ["a fork's five GitHub Macs", { hosted: true, few: true }, ["parallel", "mac"]],
+  ] as const)("runs every parallel journey once across the jobs on %s", (_where, options, jobs) => {
+    const files = jobs.flatMap((lane) =>
+      journeysRun(lane, { cores: "3", ...options })
+        .split(" ")
+        .filter((word) => word.startsWith("/tests/")),
+    );
+    expect(files.toSorted()).toEqual(laneFiles("parallel").map(fileArgument).toSorted());
+  });
 
   it.each([
-    ["the project's Macs", false, PROJECT_DESKTOP_GROUPS],
-    ["GitHub's Macs", true, DESKTOP_GROUPS],
-  ] as const)("runs every desktop journey once across the jobs on %s", (_where, hosted, jobs) => {
+    ["the project's Macs", {}, PROJECT_DESKTOP_GROUPS],
+    ["GitHub's Macs", { hosted: true }, DESKTOP_GROUPS],
+    ["a fork's five GitHub Macs", { hosted: true, few: true }, PROJECT_DESKTOP_GROUPS],
+  ] as const)("runs every desktop journey once across the jobs on %s", (_where, options, jobs) => {
     const runs = jobs.map((lane) =>
-      journeysRun(lane, { cores: "3", hosted: hosted && lane !== PROJECT_MAC_GROUP })
+      journeysRun(lane, {
+        cores: "3",
+        ...options,
+        ...(lane === PROJECT_MAC_GROUP ? { hosted: false } : {}),
+      })
         .split(" ")
         .filter((word) => word.startsWith("/tests/")),
     );

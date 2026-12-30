@@ -715,7 +715,7 @@ The extra travel is a lead on the orbit's own clock, and every angle spring move
 Every orbit keeps its direction and relative pace, so the first (+8°/s) and second (−14°/s) orbits race in opposite directions.
 Spawns, departures, packets, nudges, flickers and tiers keep their own pace, and the lead stays where the rush left it, so nothing jumps when it ends.
 An orbiting crewmate trails a streak of its own light, lifted a quarter toward white-hot, along its own projected path, thinning and fading away from it (`drawCrewmate`).
-The first mate's own black hole is untouched.
+The first mate's own black hole keeps its pace.
 So are the other computers' clusters: their orbits receive a rush level of zero, since each orbits its own center out of the first mate's pull ("Multiple work computers" above).
 
 The rush runs on stage time, so the pointer's slowdown and pause apply to it like everything else.
@@ -731,7 +731,13 @@ Crewmates working on your other computers stay in their own groups, as they do d
 
 The character publishes the warp it plays to `crew/warp.ts`'s shared `crewWarp` every frame (its start in stage time, the first mate's radius and its ember) and that it stopped; the orbit reads the frame each frame (`CrewOrbit.update(now, settled, rush, warp)`), and so does the crew's far canvas, which paints the warp's backdrop under every crewmate.
 Every warp lends the crew a lead on the orbit's clock, as the rush does (`WARP_LEAD` seconds of their own pace per unit of warp distance), so the crew travel faster on their evenly spaced slots and the lead stays where the warp leaves it.
-The tunnel opens every orbit face-on and draws it in a little, and each rider trembles, comes in front and trails light outward; the sphere's riders dive into its wormhole one after another and come back out; the corkscrew's riders peel off into a spiral line behind the first mate, through the hourglass's throat.
+The tunnel opens every orbit face-on and draws it in a little,
+and each rider trembles,
+comes in front and trails light outward;
+the sphere's riders dive into its wormhole one after another and come back out;
+the corkscrew's riders peel off into a spiral line behind the first mate,
+who leads it through the hourglass's throat.
+The first mate flies inside each warp, so a rider that comes near may pass in front of it, as it does at rest; a crewmate always stays readable.
 Each of those moves is scaled by the warp's envelope and applied in screen space after a crewmate is seated, so at the end every crewmate is back on its own seat.
 A rider is an orbiting crewmate not circling a program; spawns, departures and other computers' clusters keep their own motion.
 A warp cut short by attention lets the crew go home over 0.6 s (`WARP_RELEASE_MS`).
@@ -762,9 +768,15 @@ The near crew canvas publishes the supernova it draws as `data-crew-supernova`.
 ## The meteors
 
 Captain's ask: "a few variants of a meteor shower fidget animation to the pool of first mate fidget animations. it should look visually pleasing and inspire a sense of awe"; the approved plan lights only the crewmates circling the first mate.
-The character publishes the meteor fidget it plays to `crew/meteors.ts`'s shared `crewMeteors` every frame (which one, its start in stage time, the first mate's radius, its ember and where it last drew the storm's 16 points) and that it stopped; the orbit reads the frame each frame (`CrewOrbit.update(now, settled, rush, warp, supernova, meteors)`), and the crew's far canvas paints the sky under every crewmate, the storm's nearest streaks going on the near canvas.
+The character publishes the meteor fidget it plays to `crew/meteors.ts`'s shared `crewMeteors` every frame (which one,
+its start in stage time,
+the first mate's radius,
+its ember and where on the flying bird the storm's 16 lights land) and that it stopped;
+the orbit reads the frame each frame (`CrewOrbit.update(now, settled, rush, warp, supernova, meteors)`),
+and the crew's far canvas paints the sky under every crewmate,
+the storm's nearest streaks going on the near canvas.
 A meteor passing a rider lights it by the captain's crew light, 0.6; nothing moves a crewmate, and the light is applied in screen space after the crewmate is seated.
-The storm's points falling home light the riders they pass too, from where the first mate last drew them.
+The storm's lights falling home light the riders they pass too, on their way to where the bird flies.
 A meteor fidget cut short by attention holds its sky where it stopped and fades it over a warp's release, 0.6 s.
 Reduced motion plays no meteor fidget.
 The near crew canvas publishes the meteor fidget it draws as `data-crew-meteors`.

@@ -37,6 +37,12 @@ name: main
 # a version a main check ran, and the next run's alpha wait reads no alpha
 # this run would have started. The next batch, combined on top of main,
 # checks the change, and its alpha ships it.
+#
+# In a fork the run checks every lane too, with its Mac lanes in five jobs,
+# as many as GitHub runs at once for a personal account, and cuts no alpha,
+# since a fork gets none of the project's signing keys. unplaced-jobs.yml
+# asks again for the Macs GitHub never gave it
+# (docs/testing/fork-main-check.md).
 
 # Phone-only and docs-only pushes do not start this workflow (INF-2492), the
 # Android app's included (INF-10335).
@@ -290,8 +296,9 @@ jobs:
       # A failed Linux test group confirms its failed test files, three
       # rounds, in its own job, and passes when they pass, as the swept batch
       # confirms its own (INF-8458's fix; docs/testing.md, "Main's desktop
-      # release check"). Main's check is still never retried.
+      # release check"). The project's main check is still never retried.
       confirm_in_group: true
+      few_mac_jobs: ${{ github.event.repository.fork == true }}
       lanes: ${{ needs.sort.outputs.kind == 'partial' && needs.sort.outputs.lanes || '' }}
   # The Linux automatic startup fixtures, beside the full check, on GitHub's
   # hosted Ubuntu; a covered push's batch ran them (batch-checks.yml).
@@ -307,10 +314,10 @@ jobs:
   # every check above passed, the last job starts release.yml by dispatch,
   # naming this run. The release names itself after this run, waits for it to
   # end and reads its proof (scripts/main-alpha-proof.mjs). A check started
-  # by hand cuts no alpha.
+  # by hand cuts no alpha, and neither does a fork's.
   alpha:
     needs: [alpha-wait, sort, covered, partial, outside, verify, startup]
-    if: ${{ !cancelled() && !failure() && github.event_name != 'workflow_dispatch' && (needs.sort.outputs.kind == 'full' || needs.sort.outputs.kind == 'covered' || needs.sort.outputs.kind == 'partial') }}
+    if: ${{ !cancelled() && !failure() && github.event_name != 'workflow_dispatch' && !github.event.repository.fork && (needs.sort.outputs.kind == 'full' || needs.sort.outputs.kind == 'covered' || needs.sort.outputs.kind == 'partial') }}
     name: ${{ format('{0} · Start the alpha cut', (github.event_name != 'workflow_dispatch' && 'Main push' || 'Manual request')) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
