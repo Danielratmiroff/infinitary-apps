@@ -215,7 +215,11 @@ A release runs it again on the signed bundle the bundle job keeps, in a job with
 ## A fork's own app file
 
 The original project gives the app out through Google Play alone (`docs/android.md`, "Releases on Google Play"), so `android-publish.yml` lets a fork publish its own.
-It runs by hand, and after a push to the fork's `main` that changes `android/` or the workflow; no job of it runs on the original project.
+It runs by hand,
+and after a push to the fork's `main` that changes `android/`,
+the sources and generators the app's generated files are written from (`docs/testing/phone-files.md`),
+or the workflow;
+no job of it runs on the original project.
 It builds the release bundle with the run number as `versionCode` and `0.0.<run number>` as `versionName`, and bundletool packs one universal APK signed with `android/app/debug.keystore`, which Google's messaging accepts (`docs/android.md`, "Card alerts").
 The APK passes the 16 KB page check, then `android-release-launch.yml` starts that very file on an emulator.
 Only a run on `main` publishes, its tag on the built commit, or on `main` when GitHub refuses that commit because `main`'s workflow files have since changed: a release tagged `android-app-<run number>` holding `infinitary-android.apk` and its SHA-256, so `https://github.com/<owner>/<repository>/releases/latest/download/infinitary-android.apk` always names the newest file.
