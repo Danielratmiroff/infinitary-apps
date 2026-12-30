@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { seededRandom } from "../../../../../tests/helpers/seededRandom";
-import { METEORS, type MeteorVariant } from "../meteors";
+import { flightFrame, writeStormHome } from "../flightSky";
+import { birdPlace, birdPose } from "../glasswing";
+import { type FlightShow, isFlight, LIGHTS } from "../glasswingFlight";
+import { FIDGET_DURATION_MS } from "../machine";
+import type { MeteorVariant } from "../meteors";
 import { CanvasFit, drawnBox } from "./canvasFit";
 import { ComputerOrbits } from "./computers";
 import { type Layer, paintFrame, sceneBox } from "./crewCanvas";
@@ -33,80 +37,153 @@ const alphaOf = (style: unknown): number =>
     : Math.max(0, ...(style as { stops: number[] }).stops);
 
 type Reach = { x: number; up: number; down: number };
+/** Canvas's own six numbers: x' = a x + c y + e, y' = b x + d y + f. */
+type Matrix = [a: number, b: number, c: number, d: number, e: number, f: number];
+/** A round of radius `r` at a point; a corner is one of radius 0. */
+type Mark = { x: number; y: number; r: number };
+
+/** The marks a path is made of, in the space its calls name. */
+class NotedPath {
+  readonly marks: Mark[] = [];
+  moveTo(x: number, y: number): void {
+    this.marks.push({ x, y, r: 0 });
+  }
+  lineTo(x: number, y: number): void {
+    this.marks.push({ x, y, r: 0 });
+  }
+  arc(x: number, y: number, r: number): void {
+    this.marks.push({ x, y, r });
+  }
+  /** Four points of its box, so a flat ring counts no taller than it is. */
+  ellipse(x: number, y: number, rx: number, ry: number, turn = 0): void {
+    const wide = Math.hypot(rx * Math.cos(turn), ry * Math.sin(turn));
+    const high = Math.hypot(rx * Math.sin(turn), ry * Math.cos(turn));
+    for (const sx of [-1, 1])
+      for (const sy of [-1, 1]) this.marks.push({ x: x + sx * wide, y: y + sy * high, r: 0 });
+  }
+  /** A curve stays inside its corners. */
+  quadraticCurveTo(...at: [number, number, number, number]): void {
+    this.lineTo(at[0], at[1]);
+    this.lineTo(at[2], at[3]);
+  }
+  bezierCurveTo(...at: [number, number, number, number, number, number]): void {
+    this.lineTo(at[0], at[1]);
+    this.quadraticCurveTo(at[2], at[3], at[4], at[5]);
+  }
+  rect(x: number, y: number, w: number, h: number): void {
+    this.lineTo(x, y);
+    this.lineTo(x + w, y);
+    this.lineTo(x, y + h);
+    this.lineTo(x + w, y + h);
+  }
+  closePath(): void {}
+}
 
 /** A layer that draws nothing and notes how far its ink reaches from (0, 0), the first mate's center. */
 function notingLayer(reach: Reach): Layer {
-  let moves: Array<{ x: number; y: number }> = [{ x: 0, y: 0 }];
-  let path: Array<{ x: number; y: number; r: number }> = [];
-  const at = (x: number, y: number, r = 0) => {
-    // A turned canvas holds only a glint round its own origin; its arm bounds it at any angle.
-    const { x: ox, y: oy } = moves.at(-1) as { x: number; y: number };
-    if (ox === 0 && oy === 0) path.push({ x, y, r });
-    else path.push({ x: ox, y: oy, r: Math.hypot(x, y) + r });
+  let matrix: Matrix = [1, 0, 0, 1, 0, 0];
+  const kept: Array<{ matrix: Matrix; alpha: number; over: unknown }> = [];
+  // As a canvas does, a path of its own is placed as each call is made, and one handed over as it is drawn.
+  let own: Mark[] = [];
+  const placed = ({ x, y, r }: Mark): Mark => {
+    const [a, b, c, d, e, f] = matrix;
+    return { x: a * x + c * y + e, y: b * x + d * y + f, r: r * Math.hypot(a, b) };
   };
-  const ink = (style: unknown, half: number) => {
+  const turned = (a: number, b: number, c: number, d: number, e: number, f: number) => {
+    const [A, B, C, D, E, F] = matrix;
+    matrix = [
+      A * a + C * b,
+      B * a + D * b,
+      A * c + C * d,
+      B * c + D * d,
+      A * e + C * f + E,
+      B * e + D * f + F,
+    ];
+  };
+  const ink = (style: unknown, marks: readonly Mark[], line = 0) => {
+    if (ctx.globalCompositeOperation === "destination-out") return;
     if (alphaOf(style) * (ctx.globalAlpha as number) < FAINT) return;
-    for (const p of path) {
+    const half = (line * Math.hypot(matrix[0], matrix[1])) / 2;
+    for (const p of marks) {
       reach.x = Math.max(reach.x, Math.abs(p.x) + p.r + half);
       reach.up = Math.max(reach.up, -p.y + p.r + half);
       reach.down = Math.max(reach.down, p.y + p.r + half);
     }
   };
+  const drawn = (path: unknown) =>
+    path instanceof NotedPath ? path.marks.map((mark) => placed(mark)) : own;
+  const boxed = (x: number, y: number, w: number, h: number) => {
+    const path = new NotedPath();
+    path.rect(x, y, w, h);
+    return drawn(path);
+  };
   const gradient = () => {
     const stops: number[] = [];
     return { stops, addColorStop: (_: number, color: string) => stops.push(alphaOf(color)) };
   };
+  const calls = Object.fromEntries(
+    (
+      [
+        "moveTo",
+        "lineTo",
+        "arc",
+        "ellipse",
+        "quadraticCurveTo",
+        "bezierCurveTo",
+        "rect",
+        "closePath",
+      ] as const
+    ).map((name) => [
+      name,
+      (...at: number[]) => {
+        const path = new NotedPath();
+        (path[name] as (...at: number[]) => void)(...at);
+        own.push(...path.marks.map(placed));
+      },
+    ]),
+  );
   const ctx: Record<string, unknown> = {
+    ...calls,
     globalAlpha: 1,
+    globalCompositeOperation: "source-over",
     lineWidth: 1,
-    save: () => moves.push({ ...(moves.at(-1) as { x: number; y: number }) }),
+    save: () =>
+      kept.push({
+        matrix,
+        alpha: ctx.globalAlpha as number,
+        over: ctx.globalCompositeOperation,
+      }),
     restore: () => {
-      if (moves.length > 1) moves = moves.slice(0, -1);
-      ctx.globalAlpha = 1;
+      const back = kept.pop();
+      if (!back) return;
+      matrix = back.matrix;
+      ctx.globalAlpha = back.alpha;
+      ctx.globalCompositeOperation = back.over;
     },
-    translate: (x: number, y: number) => {
-      const top = moves.at(-1) as { x: number; y: number };
-      top.x += x;
-      top.y += y;
-    },
-    rotate: () => {},
+    translate: (x: number, y: number) => turned(1, 0, 0, 1, x, y),
+    scale: (x: number, y: number) => turned(x, 0, 0, y, 0, 0),
+    rotate: (by: number) => turned(Math.cos(by), Math.sin(by), -Math.sin(by), Math.cos(by), 0, 0),
     clearRect: () => {},
     setLineDash: () => {},
-    closePath: () => {},
+    // What a clip leaves out is still counted, so a clipped drawing reads as reaching too far, never too little.
+    clip: () => {},
     beginPath: () => {
-      path = [];
+      own = [];
     },
-    moveTo: at,
-    lineTo: at,
-    arc: (x: number, y: number, r: number) => at(x, y, r),
-    ellipse: (x: number, y: number, rx: number, ry: number) => {
-      path.push({ x: x - rx, y: y - ry, r: 0 }, { x: x + rx, y: y + ry, r: 0 });
-    },
-    fill: () => ink(ctx.fillStyle, 0),
-    stroke: () => ink(ctx.strokeStyle, (ctx.lineWidth as number) / 2),
-    fillRect: (x: number, y: number, w: number, h: number) => {
-      path = [
-        { x, y, r: 0 },
-        { x: x + w, y: y + h, r: 0 },
-      ];
-      ink(ctx.fillStyle, 0);
-    },
-    drawImage: (_: unknown, x: number, y: number, w: number, h: number) => {
-      path = [
-        { x, y, r: 0 },
-        { x: x + w, y: y + h, r: 0 },
-      ];
-      ink("rgba(0,0,0,1)", 0);
-    },
+    fill: (path?: unknown) => ink(ctx.fillStyle, drawn(path)),
+    stroke: (path?: unknown) => ink(ctx.strokeStyle, drawn(path), ctx.lineWidth as number),
+    fillRect: (x: number, y: number, w: number, h: number) => ink(ctx.fillStyle, boxed(x, y, w, h)),
+    drawImage: (_: unknown, x: number, y: number, w: number, h: number) =>
+      ink("rgba(0,0,0,1)", boxed(x, y, w, h)),
     createLinearGradient: gradient,
     createRadialGradient: gradient,
   };
   return { canvas: {} as HTMLCanvasElement, ctx: ctx as unknown as CanvasRenderingContext2D };
 }
 
-/** The first mate's 16 points, as a storm brings them home, and their winding ranks. */
-const HOME = Float64Array.from({ length: 32 }, (_, i) => 70 * Math.cos(i * 1.7));
-const RANK = Array.from({ length: 16 }, (_, i) => i);
+/** The home first mate at its largest: the canvas's size and the radius its shows are given (../Firstmate.tsx). */
+const SIZE = 300;
+const RADIUS = SIZE * 0.27;
 const EFFECTS = [
   "tunnel",
   "sphere",
@@ -115,23 +192,57 @@ const EFFECTS = [
   "shower",
   "storm",
   "fireball",
+  "orion",
+  "dipper",
+  "saturn",
+  "galaxy",
+  "algol",
+  "blackhole",
+  "murmuration",
 ] as const;
 type Effect = (typeof EFFECTS)[number];
 
-/** The effect's frames at `now`, as the crew's loop reads them (./CrewOrbit.tsx). */
+/** The effect's frames at `now`, as the first mate's loop hands them to the crew's (../Firstmate.tsx, ./CrewOrbit.tsx). */
 function player(effect: Effect | null, startAt: number) {
   const warp = new CrewWarp();
   const supernova = new CrewSupernova();
   const meteors = new CrewMeteors();
+  const home = new Float64Array(32);
   if (effect === "tunnel" || effect === "sphere" || effect === "corkscrew")
-    warp.playing(effect, startAt, 81, 0.5);
-  else if (effect === "supernova") supernova.playing(startAt, 81, 0.5);
-  else if (effect) meteors.playing(effect as MeteorVariant, startAt, 81, 0.5, HOME, RANK);
-  return (now: number) => ({
-    warp: warp.frame(now),
-    supernova: supernova.frame(now),
-    meteors: meteors.frame(now),
-  });
+    warp.playing(effect, startAt, RADIUS, 0.5);
+  else if (effect === "supernova") supernova.playing(startAt, RADIUS, 0.5);
+  else if (effect === "shower" || effect === "storm" || effect === "fireball")
+    meteors.playing(effect as MeteorVariant, startAt, RADIUS, 0.5, home, LIGHTS.rank);
+  return (now: number) => {
+    const p = effect ? (now - startAt) / FIDGET_DURATION_MS[effect] : 1;
+    const play = effect && p < 1 ? { variant: effect, p, k: 1 } : null;
+    const t = now / 1000;
+    const pose = birdPose({
+      time: t,
+      listen: 0,
+      work: 0,
+      hello: null,
+      lit: 0,
+      gaze: { x: 0, y: 0 },
+      clock: t,
+      moment: play,
+    });
+    const flight = flightFrame(play, {
+      t,
+      size: SIZE,
+      heat: 0.5,
+      ink: [255, 255, 255],
+      at: birdPlace(pose, SIZE),
+    });
+    if (flight) writeStormHome(flight.at, home);
+    return {
+      warp: warp.frame(now),
+      supernova: supernova.frame(now),
+      meteors: meteors.frame(now),
+      flight,
+      flock: play?.variant === "murmuration" ? { p, k: 1, size: SIZE } : null,
+    };
+  };
 }
 
 /** A made-up crew on a stage: `next` paints its next frame and says how far the ink and the canvases reach. */
@@ -145,14 +256,15 @@ function stageOf(random: () => number, viewport: { width: number; height: number
     now: () => now,
     /** The first mate starts `effect`, already `et` of the way through it. */
     play: (effect: Effect, et: number) => {
-      playing = player(effect, now - et * METEORS.storm.durationMs);
+      playing = player(effect, now - et * FIDGET_DURATION_MS[effect]);
     },
     next: (ms: number, inspected: string | null = null, rush = 0) => {
       now += ms;
-      const { warp, supernova, meteors } = playing(now);
-      const frame = model.update(now, false, rush, warp, supernova, meteors);
+      const { warp, supernova, meteors, flight, flock } = playing(now);
+      const frame = model.update(now, false, rush, warp, supernova, meteors, flock);
       const stage = sceneBox(frame.scene, viewport, CREW_FIT.extentPx);
-      const box = fit.next(drawnBox(frame, stage, Boolean(warp || supernova || meteors)), now);
+      const effect = Boolean(warp || supernova || meteors || flight);
+      const box = fit.next(drawnBox(frame, stage, effect), now);
       const ink: Reach = { x: 0, up: 0, down: 0 };
       // On a sheet of no size its middle is (0, 0), so a shape's place is its reach.
       paintFrame(
@@ -166,6 +278,7 @@ function stageOf(random: () => number, viewport: { width: number; height: number
         warp,
         supernova,
         meteors,
+        flight,
       );
       return { ink, box };
     },
@@ -262,6 +375,7 @@ describe("the crew canvases hold everything drawn on them", () => {
   // The web's glows are copies of a sprite canvas; a sprite with no context draws nothing and is placed the same.
   beforeEach(() => {
     vi.stubGlobal("document", { createElement: () => ({ getContext: () => null }) });
+    vi.stubGlobal("Path2D", NotedPath);
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -311,6 +425,22 @@ describe("the crew canvases hold everything drawn on them", () => {
       if (outside(drawn)) cut++;
     }
     expect(highest, "the storm's top").toBeGreaterThan(352);
+    expect(cut, "frames cut off").toBe(0);
+  });
+
+  // The approved Flight design: the bird flies beside a figure whose stars and trail reach past the
+  // first mate's own square, whether or not any crew are out.
+  it.each(EFFECTS.filter(isFlight))("through a whole %s with nobody out", (show: FlightShow) => {
+    const stage = stageOf(seededRandom(SEED), { width: 1492, height: 922 });
+    stage.play(show, 0);
+    let widest = 0;
+    let cut = 0;
+    for (let f = 0; f < FIDGET_DURATION_MS[show] / (1000 / 60); f++) {
+      const drawn = stage.next(1000 / 60);
+      widest = Math.max(widest, drawn.ink.x);
+      if (outside(drawn)) cut++;
+    }
+    expect(widest, "the show's farthest ink").toBeGreaterThan(SIZE / 2);
     expect(cut, "frames cut off").toBe(0);
   });
 });

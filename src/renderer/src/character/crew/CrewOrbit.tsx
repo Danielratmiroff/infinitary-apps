@@ -707,7 +707,7 @@ export function CrewOrbit({
       const viewport = { width: viewportWidth, height: viewportHeight };
       const stage = sceneBox(frame.scene, viewport, extent);
       const box = canvasFit.current.next(
-        drawnBox(frame, stage, Boolean(warp || supernova || meteors)),
+        drawnBox(frame, stage, Boolean(warp || supernova || meteors || flight)),
         real,
         reducedMotion,
       );
