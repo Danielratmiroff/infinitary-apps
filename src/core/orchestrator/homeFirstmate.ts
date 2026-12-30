@@ -86,6 +86,7 @@ export function startHomeFirstmate({
   settings,
   onCaptainTurnAccepted,
   sayOnCall,
+  lowDiskTasks,
   forges,
   integrations,
   secrets,
@@ -100,6 +101,7 @@ export function startHomeFirstmate({
   setUseSavedResets,
   savedResetsSpent,
   broadcastEvent,
+  turnTold,
   sessionFactories,
   localSeat,
   routing,
@@ -151,6 +153,8 @@ export function startHomeFirstmate({
   onCaptainTurnAccepted: () => void;
   /** Late-bound: calls are built after the first mate (`Calls.say`). */
   sayOnCall: (askId: string, words: string) => boolean;
+  /** Late-bound: the home watches its computers' disks after the first mate exists. */
+  lowDiskTasks: NonNullable<FirstmateAgentOptions["lowDiskTasks"]>;
   forges: Pick<HomeForges, "access">;
   integrations: IntegrationsService;
   secrets: Pick<SecretsSettings, "firstMateAsks">;
@@ -170,6 +174,7 @@ export function startHomeFirstmate({
   /** Late-bound: the first mate's spent account, weighed for a saved reset (`AutoSavedResets.spentHere`). */
   savedResetsSpent: (accountId: string) => void;
   broadcastEvent: (event: FmEvent) => void;
+  turnTold: FirstmateAgentOptions["turnTold"];
   sessionFactories: SessionFactories;
   localSeat: FirstmateAgentOptions["localOrchestrator"];
   routing: Pick<HomeRouting, "availableModels" | "capabilityFor">;
@@ -236,6 +241,7 @@ export function startHomeFirstmate({
     settings,
     onCaptainTurnAccepted: () => onCaptainTurnAccepted(),
     sayOnCall: (askId, words) => sayOnCall(askId, words),
+    lowDiskTasks,
     forges: forges.access,
     integrations,
     secretAsks: secrets.firstMateAsks(),
@@ -306,6 +312,7 @@ export function startHomeFirstmate({
     scheduler,
     letRowsWait,
     broadcastEvent,
+    turnTold,
     selfSourceDir,
     selfSourceFacts: source,
     selfSourceFactsAsync: () => readSelfSourceAsync(sourceLocation),
