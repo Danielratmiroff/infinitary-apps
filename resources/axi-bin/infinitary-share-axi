@@ -244,20 +244,23 @@ if [ "$load_operation" = receipt ]; then
     [ "$transport" = starting ] || finish_receipt
   }
   trap cancel_receipt TERM INT HUP
-  output=$(mktemp) || exit 1
+  # The file is made and gives up its name as in infinitary-load-run's receipt
+  # worker, so neither a cancel nor the kill that follows it leaves one behind.
+  output=$(trap '' TERM INT HUP; exec mktemp) || exit 1
+  exec 3>"$output" 4<"$output" || exit 1
+  rm -f "$output" && output=
   transport=starting
   "$curl" -q --silent --show-error --noproxy '*' --max-time 120 \
     -H @"$key" --data-urlencode "tool=$tool" --data-urlencode "bin=$0" \
     --data-urlencode "cwd=$cwd" --data-urlencode "cap=$cap" \
     --data-urlencode "started=$started" --data-urlencode "shell=$shell" \
-    "$@" "http://$address/run" >"$output" 2>&1 &
+    "$@" "http://$address/run" >&3 2>&1 &
   transport=$!
   [ -z "$canceled" ] || finish_receipt
   wait "$transport"
   status=$?
   transport=
-  answer=$(cat "$output")
-  rm -f "$output"
+  answer=$(cat <&4)
   trap - TERM INT HUP
 else
   starting=1
