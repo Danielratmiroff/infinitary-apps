@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "android-motion-capture",
+      "reason": "Adds a script that records the Android app's Home and widget motion on an emulator for comparing builds; nothing in the app changes."
+    }
+  ]
+}
