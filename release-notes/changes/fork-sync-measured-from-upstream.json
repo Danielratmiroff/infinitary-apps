@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-sync-measured-from-upstream",
+      "reason": "Internal: a fork's check of a branch that brings upstream in chooses its tests and journeys by what the fork adds to upstream; the project's own checks stay the same."
+    }
+  ]
+}
