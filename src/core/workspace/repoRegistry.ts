@@ -692,10 +692,10 @@ export class RepoRegistry {
             ))
         )
           this.db.prepare("UPDATE repos SET contribution_json = NULL WHERE id = ?").run(id);
-        // Another delivery turns the choice off, so coming back to pull requests starts without it.
-        const leaves = changes.delivery !== undefined && changes.delivery !== "direct-pr";
-        if (changes.storyRequests !== undefined || leaves)
-          this.flags.setFlag(`story-requests:${id}`, !leaves && changes.storyRequests === true);
+        // A delivery sent without the switch turns it off, so a picker that
+        // knows only the saved deliveries leaves the choice by picking one.
+        if (changes.delivery !== undefined || changes.storyRequests !== undefined)
+          this.flags.setFlag(`story-requests:${id}`, changes.storyRequests === true);
         if (changes.costLimit !== undefined)
           this.costLimits.setLimit("project", id, changes.costLimit, Date.now());
         // Off keeps a record already there, with the task and evidence that started it.
@@ -791,6 +791,9 @@ export class RepoRegistry {
           ? "The personal workspace builds in place; its details and settings cannot change."
           : "The personal workspace builds in place; its delivery, autonomy and rigor cannot change.",
       );
+    if (changes.storyRequests && (changes.delivery ?? repo.delivery) !== "direct-pr")
+      // i18n-exempt: a tool answer served to the first mate; no picker sends this pair
+      throw new Error("storyRequests needs delivery direct-pr; pass both, or neither.");
     if (changes.workingBranch && !workingBranchSchema.safeParse(changes.workingBranch).success)
       throw new Error(m.settingsProjectsWorkingBranchInvalid());
     const batchBranch = keptBatchBranchName(changes.batchBranch ?? "");

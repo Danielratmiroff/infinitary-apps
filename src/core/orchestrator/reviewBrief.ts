@@ -2,8 +2,8 @@ import { alreadyAllowedWords, type ServedAllowance } from "@shared/captainAllowa
 import type { HoldOverride } from "@shared/holds";
 import { type LiveValidation, validationRevision } from "@shared/liveValidation";
 import type { RoundLines } from "@shared/provenance";
-import type { RepoDelivery } from "@shared/repos";
 import type { RequiredAction } from "@shared/requiredActions";
+import type { DeliveryPick } from "@shared/storyRequests";
 import { roundLinesWords } from "@shared/vocabulary";
 import type { SinceRead } from "@shared/work";
 import { appTool } from "../axi/appToolWords";
@@ -443,7 +443,7 @@ export type ReviewBriefPartKey =
  */
 export function renderReviewBrief(
   intent: SpawnIntent,
-  delivery: RepoDelivery,
+  delivery: DeliveryPick,
   facts: ReviewBriefFacts,
 ): string {
   return reviewBriefParts(intent, delivery, facts)
@@ -508,7 +508,7 @@ function changeRange(head: string, from: string, start?: string): ChangeRange {
 /** The brief's parts, and the sentence naming the assigned commit that a handoff repeats. */
 export function reviewBriefParts(
   intent: SpawnIntent,
-  delivery: RepoDelivery,
+  delivery: DeliveryPick,
   facts: ReviewBriefFacts,
 ): {
   parts: ReviewBriefPart[];

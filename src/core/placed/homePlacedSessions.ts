@@ -104,6 +104,7 @@ export function startHomePlacedSessions({
     folderMissing,
     projectOrigin: (repoId) => repos.get(repoId)?.origin,
     projectAccount: (repoId) => repos.get(repoId)?.forgeAccount,
+    storyRequests: (repoId) => repos.get(repoId)?.storyRequests === true,
     workingBranch: (repoId, taskId) =>
       branchWorkGoesInto(taskId ? tasks.get(taskId) : undefined, repos.get(repoId)),
     projects: () => repos.list().map((repo) => repo.id),

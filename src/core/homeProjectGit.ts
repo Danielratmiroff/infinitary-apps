@@ -67,8 +67,13 @@ export function attachHomeProjectGit(
     ownedBranches: (taskId) => ownedBranches(tasks, taskId),
     pushRefusal: (forgeHost, repository, options) =>
       storyPushRefusal(
-        repos.list(),
-        (repo) => isRepository(repo.origin ?? undefined, forgeHost, repository),
+        repos
+          .list()
+          .some(
+            (repo) =>
+              repo.storyRequests === true &&
+              isRepository(repo.origin ?? undefined, forgeHost, repository),
+          ),
         options,
       ),
     workingBranches: (forgeHost, repository) =>

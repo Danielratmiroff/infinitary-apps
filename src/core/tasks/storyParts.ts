@@ -9,8 +9,17 @@ export type StoryShape = {
   merge_from?: string[];
 };
 
-/** `local`: each sub-task's id to its last task's. `last`: each last task's id to the parts it combines. */
-export type Stories = { local: Map<string, string>; last: Map<string, string[]> };
+/**
+ * `local`: each sub-task's id to its last task's. `last`: each last task's id to the
+ * parts it combines. `from`: each sub-task's id to the sub-tasks its work starts from.
+ */
+export type Stories = {
+  local: Map<string, string>;
+  last: Map<string, string[]>;
+  from: Map<string, string[]>;
+};
+
+type Waiting = ReadonlyMap<string, { needs: readonly { on: string }[] }>;
 
 const freeId = (taken: ReadonlySet<string>) => {
   let id = "story";
@@ -18,8 +27,8 @@ const freeId = (taken: ReadonlySet<string>) => {
   return id;
 };
 
-/** Every part `from` waits on, through any number of needs. */
-function neededBy(byId: ReadonlyMap<string, PlanPart>, from: Iterable<string>): Set<string> {
+/** Every part and step `from` waits on, through any number of needs. */
+function neededBy(byId: Waiting, from: Iterable<string>): Set<string> {
   const found = new Set<string>();
   const next = [...from];
   for (let id = next.pop(); id !== undefined; id = next.pop())
@@ -31,6 +40,43 @@ function neededBy(byId: ReadonlyMap<string, PlanPart>, from: Iterable<string>): 
   return found;
 }
 
+/** Where a part's story would be: a change of a project that opens one request per story. */
+export function storyPlace(
+  part: PlanPart,
+  repoId: string | undefined,
+  into: string | undefined,
+  oneRequest: (repoId: string) => boolean,
+): string | undefined {
+  if (isAnswerPart(part) || part.moment === "tag" || !repoId || !oneRequest(repoId))
+    return undefined;
+  return `${repoId}\0${into ?? ""}`;
+}
+
+/**
+ * The sub-tasks of one story whose commits `id` builds on: the nearest ones,
+ * reached through research and the captain's steps, which commit nothing.
+ */
+function sourcesOf(
+  graph: Waiting,
+  byId: ReadonlyMap<string, PlanPart>,
+  story: ReadonlySet<string>,
+  id: string,
+): string[] {
+  const found = new Set<string>();
+  const seen = new Set<string>();
+  const walk = (at: string) => {
+    for (const { on } of graph.get(at)?.needs ?? []) {
+      if (seen.has(on)) continue;
+      seen.add(on);
+      const part = byId.get(on);
+      if (story.has(on)) found.add(on);
+      else if (!part || isAnswerPart(part)) walk(on);
+    }
+  };
+  walk(id);
+  return [...found];
+}
+
 /**
  * A plan where its project opens one request per story: two or more change
  * parts of one project going into one branch stay local, and one last part
@@ -40,6 +86,7 @@ export function withStories(
   plan: {
     parts: readonly PlanPart[];
     stepNeeds: Readonly<Record<string, string[]>>;
+    steps?: readonly { id: string }[];
   },
   input: {
     repoOf: (part: PlanPart) => string | undefined;
@@ -49,34 +96,45 @@ export function withStories(
     changes: readonly PlanChange[];
   },
 ) {
-  const stories: Stories = { local: new Map(), last: new Map() };
+  const stories: Stories = { local: new Map(), last: new Map(), from: new Map() };
   const groups = new Map<string, PlanPart[]>();
   for (const part of plan.parts) {
-    const repoId = isAnswerPart(part) || part.moment === "tag" ? undefined : input.repoOf(part);
-    if (!repoId || !input.oneRequest(repoId)) continue;
-    const place = `${repoId}\0${part.into ?? ""}`;
+    const place = storyPlace(part, input.repoOf(part), part.into, input.oneRequest);
+    if (place === undefined) continue;
     groups.set(place, [...(groups.get(place) ?? []), part]);
   }
-  const taken = new Set(plan.parts.map((part) => part.id));
+  const taken = new Set([...plan.parts, ...(plan.steps ?? [])].map((each) => each.id));
   const byId = new Map(plan.parts.map((part) => [part.id, part]));
+  const graph: Waiting = new Map<string, { needs: readonly { on: string }[] }>([
+    ...byId,
+    ...Object.entries(plan.stepNeeds).map(
+      ([step, on]) => [step, { needs: on.map((each) => ({ on: each })) }] as const,
+    ),
+  ]);
   const lasts: PlanPart[] = [];
-  /** By last id, the answer parts its sub-tasks wait on: they read a sub-task, not the request. */
+  /**
+   * By last id, the research and steps its sub-tasks wait on: they wait on a
+   * sub-task, not on the request, which cannot open before those sub-tasks.
+   */
   const inside = new Map<string, Set<string>>();
   for (const group of groups.values()) {
     if (group.length < 2) continue;
     const id = freeId(taken);
     taken.add(id);
     const ids = new Set(group.map((part) => part.id));
-    const needed = neededBy(byId, ids);
+    const needed = neededBy(graph, ids);
     const leaves = group.filter((part) => !needed.has(part.id)).map((part) => part.id);
-    for (const part of ids) stories.local.set(part, id);
+    for (const part of ids) {
+      stories.local.set(part, id);
+      stories.from.set(part, sourcesOf(graph, byId, ids, part));
+    }
     stories.last.set(id, leaves);
     inside.set(
       id,
       new Set(
         [...needed].filter((on) => {
           const part = byId.get(on);
-          return part && isAnswerPart(part);
+          return part ? isAnswerPart(part) : Object.hasOwn(plan.stepNeeds, on);
         }),
       ),
     );
@@ -122,7 +180,10 @@ export function withStories(
     stories,
     parts,
     stepNeeds: Object.fromEntries(
-      Object.entries(plan.stepNeeds).map(([step, on]) => [step, [...new Set(on.map(last))]]),
+      Object.entries(plan.stepNeeds).map(([step, on]) => [
+        step,
+        [...new Set(on.map((each) => (inside.get(last(each))?.has(step) ? each : last(each))))],
+      ]),
     ),
     careful: [...new Set(input.careful.map(last))],
     // "Ask me before merging" said about a sub-task holds the one merge its work reaches.
@@ -146,9 +207,7 @@ export function storyShape(
   const lastOf = stories.last.get(part.id);
   const mine = stories.local.get(part.id);
   if (!lastOf && !mine) return {};
-  const from = (
-    lastOf ?? part.needs.map((need) => need.on).filter((on) => stories.local.get(on) === mine)
-  ).map(keyOf);
+  const from = (lastOf ?? stories.from.get(part.id) ?? []).map(keyOf);
   return {
     ...(mine ? { internal_step: true as const, delivery_ask: "local-only" as const } : {}),
     ...(from.length === 1 ? { branch_from: from[0] } : from.length > 1 ? { merge_from: from } : {}),

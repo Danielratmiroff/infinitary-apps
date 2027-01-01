@@ -78,6 +78,8 @@ it("runs a plan's sub-tasks locally and starts the one request's task from their
     return head;
   };
 
+  // A sub-task is committed and closed, so the card promises no merge between them.
+  expect(h.plan.body).toContain("part 1 is done");
   expect(h.tasks.get(story)?.worktreeDir).toBeFalsy();
   const label = await build("label");
   const dialCopy = await working("dial");
@@ -94,6 +96,7 @@ it("runs a plan's sub-tasks locally and starts the one request's task from their
     return told;
   }, GIT_WAIT);
   expect(brief).toContain("--no-keep-empty");
+  expect(brief).toContain("Delivery: direct-pr, one request per story");
   for (const id of ["dial", "gauge"]) expect(brief).toContain(`refs/infinitary/kept/${idOf(id)}`);
   // What its goal says to do leaves the sub-tasks' own commits and nothing else.
   await git(last.worktreeDir, ["merge", "--no-edit", dial, gauge]);

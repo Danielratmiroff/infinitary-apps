@@ -54,6 +54,23 @@ it("holds a new request until the captain's click, which opens that one request"
   expect(tasks.gateAllowances.find(task.id, `open-request:${branch}`)).toBeUndefined();
 });
 
+it("uses up the click when the retry finds the request the lost answer opened", async () => {
+  const { service, tasks, forge, task, branch, click } = await readyTask(true);
+  const open = forge.openChange.bind(forge);
+  forge.openChange = async (request) => {
+    await open(request);
+    forge.openChange = open;
+    throw new Error("The host's answer was lost.");
+  };
+  click();
+  await service.publication.open(task.id, input);
+
+  await service.publication.open(task.id, input);
+
+  expect(forge.drafts).toHaveLength(1);
+  expect(tasks.gateAllowances.find(task.id, `open-request:${branch}`)).toBeUndefined();
+});
+
 it("opens at once where the project has the choice off", async () => {
   const { service, forge, task } = await readyTask(false);
   await service.publication.open(task.id, input);

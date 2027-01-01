@@ -461,7 +461,7 @@ export const repoPolicyPatchSchema = z
   .refine((patch) => Object.values(patch).some((value) => value !== undefined), {
     // i18n-exempt: a tool answer served to the first mate
     message:
-      "pass delivery, autonomy, decisionCards, mergeNotes, runsIn, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, batchBranch (with batchBranchRules), contributorDisclosure, reviewGate, workingBranch, forgeAccount, or several",
+      "pass delivery, storyRequests, autonomy, decisionCards, mergeNotes, runsIn, rigor, costLimit, scope, name, path, origin, requireChecks, batchGap, batchBranch (with batchBranchRules), contributorDisclosure, reviewGate, workingBranch, forgeAccount, or several",
   })
   .refine((patch) => patch.batchBranchRules === undefined || patch.batchBranch !== undefined, {
     // i18n-exempt: a tool answer served to the first mate
@@ -896,7 +896,9 @@ export function repoConfiguredEvent(repo: RepoView): {
 
 /** The one outcome line Settings and `app_change project-settings` write. */
 export function repoPolicyOutcome(repo: RepoView): string {
-  return `${repo.name} now ships ${repo.delivery} with autonomy ${
+  // i18n-exempt: the saved delivery's words in this English outcome line
+  const grouped = repo.storyRequests ? ", one request per story," : "";
+  return `${repo.name} now ships ${repo.delivery}${grouped} with autonomy ${
     repo.autonomy ? "on" : "off"
   }, rigor ${repo.rigor ?? "standard"}.`;
 }

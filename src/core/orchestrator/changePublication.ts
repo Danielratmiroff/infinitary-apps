@@ -1172,7 +1172,8 @@ export class ChangePublication {
         });
         if (!hasChangeRequests(forge.kind)) described = keepsNoDescription(forge);
       }
-      if (!existing) spendStoryYes(this.options.tasks, taskId, branch);
+      // The request is open, by this call or an earlier one whose answer was lost.
+      spendStoryYes(this.options.tasks, taskId, branch);
       if (
         prerequisite &&
         ["started", "unknown"].includes(
@@ -1462,8 +1463,8 @@ export class ChangePublication {
           body: input.body,
           base: base ?? (await this.context.workBranch(repo, forge)),
         });
-        spendStoryYes(this.options.tasks, record.id, branch);
       }
+      spendStoryYes(this.options.tasks, record.id, branch);
       await this.selectOpened(record, forge, change, input.base, repo);
       this.checks.noteChange(record.id, { change, forge });
       const next = `Read its checks with ${appTool("check_change")}; they are read there, and the merge goes there. Show its outcome on the merge card after they pass.`;

@@ -24,6 +24,7 @@ import {
   partRepoId,
   type WorkPlace,
 } from "../tasks/planChain";
+import { storyPlace } from "../tasks/storyParts";
 import { TaskGraph } from "../tasks/taskGraph";
 import { blockerCleared } from "../tasks/taskHolds";
 import { TaskService } from "../tasks/taskService";
@@ -87,6 +88,16 @@ export function planPartsStrip(
   });
   // Each row is numbered, so a part names another by its number.
   const named = (id: string) => ({ part: String([...byId.keys()].indexOf(id) + 1) });
+  // Two parts of one story: the earlier one is committed and closed, never approved or merged.
+  const storyOf = (part: PlanPart) =>
+    storyPlace(
+      part,
+      repoOf(part),
+      partInto(branches, part),
+      (repoId) => repos.get(repoId)?.storyRequests === true,
+    );
+  const sameStory = (a: PlanPart, b: PlanPart) =>
+    storyOf(a) !== undefined && storyOf(a) === storyOf(b);
   const policiesOf = (part: PlanPart) =>
     partPolicies(repos, part, planRepo, partInto(branches, part));
   // What clears a wait on an existing task, read as the graph reads it.
@@ -212,7 +223,7 @@ export function planPartsStrip(
       }
       const other = byId.get(need.on);
       if (other) {
-        if (!policiesOf(other)) {
+        if (!policiesOf(other) || sameStory(other, part)) {
           waitOn(after(partKey(other.id)));
           return saidPart("planNeedPartDone", named(other.id));
         }

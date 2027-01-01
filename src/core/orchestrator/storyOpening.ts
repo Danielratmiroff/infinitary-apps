@@ -45,12 +45,12 @@ export function spendStoryYes(tasks: TaskService, taskId: string, branch: string
 
 /** GitLab opens a merge request from a push that asks for one, past every hold on open_change. */
 export function storyPushRefusal(
-  repos: readonly RepoView[],
-  isHere: (repo: RepoView) => boolean,
+  oneRequest: boolean,
   options: readonly string[],
 ): string | undefined {
-  if (!options.some((option) => option.startsWith("merge_request."))) return undefined;
-  if (!repos.some((repo) => repo.storyRequests === true && isHere(repo))) return undefined;
+  // `mr.` is GitLab's short alias for `merge_request.`.
+  if (!oneRequest || !options.some((option) => /^(merge_request|mr)\./.test(option)))
+    return undefined;
   // i18n-exempt: git prints it to the agent that pushed
   return `this project opens one request per story, on the captain's click; push without merge_request options and open it with ${appTool("open_change")}`;
 }

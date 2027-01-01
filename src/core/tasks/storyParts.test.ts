@@ -5,7 +5,7 @@
  */
 import type { PlanPart } from "@shared/planParts";
 import { describe, expect, it } from "vitest";
-import { withStories } from "./storyParts";
+import { storyShape, withStories } from "./storyParts";
 
 const part = (id: string, needs: string[] = [], extra: Partial<PlanPart> = {}): PlanPart => ({
   id,
@@ -41,6 +41,35 @@ describe("a plan where its project opens one request per story", () => {
 
     expect(needsOf(result, "look")).toEqual(["a merged"]);
     expect(needsOf(result, "story")).toEqual(["b approved"]);
+    // Or the first sub-task's commits never reach the request.
+    expect(result.stories && storyShape(result.stories, part("b", ["look"]), (id) => id)).toEqual({
+      internal_step: true,
+      delivery_ask: "local-only",
+      branch_from: "a",
+    });
+  });
+
+  it("keeps a step between two sub-tasks on the first, under any step's name", () => {
+    const result = withStories(
+      {
+        parts: [part("a"), part("b", ["story"])],
+        stepNeeds: { story: ["a"] },
+        steps: [{ id: "story" }],
+      },
+      {
+        repoOf: () => "meter",
+        oneRequest: () => true,
+        title: "Correct the meter",
+        careful: [],
+        changes: [],
+      },
+    );
+
+    expect(result.stepNeeds).toEqual({ story: ["a"] });
+    expect(needsOf(result, "story-2")).toEqual(["b approved"]);
+    expect(
+      result.stories && storyShape(result.stories, part("b", ["story"]), (id) => id),
+    ).toMatchObject({ branch_from: "a" });
   });
 
   it("moves what waited on a sub-task, and its yeses, to the last task", () => {

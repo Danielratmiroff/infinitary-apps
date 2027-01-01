@@ -217,6 +217,28 @@ describe("the working copies a computer that runs work keeps", () => {
     }
   });
 
+  // The captain's third delivery choice: one request per story, so a push from
+  // this computer must not ask the host for a request either.
+  it("notes that a task's project opens one request per story, until the home stops saying so", async () => {
+    const { origin } = await project();
+    const at = "https://github.com/acme/atlas.git";
+    const settings = join(scratchDir("infinitary-copies-settings-"), "gitconfig");
+    writeFileSync(settings, `[url "${origin}"]\n\tinsteadOf = ${at}\n`);
+    const before = process.env.GIT_CONFIG_GLOBAL;
+    process.env.GIT_CONFIG_GLOBAL = settings;
+    try {
+      const { copies } = computer();
+      const { branch } = await copies.prepare("t-story", { origin: at, storyRequests: true });
+      expect(await copies.storyRequestsAt("github.com", "acme/atlas")).toBe(true);
+
+      await copies.prepare("t-story", { origin: at }, undefined, undefined, branch ?? undefined);
+      expect(await copies.storyRequestsAt("github.com", "acme/atlas")).toBe(false);
+    } finally {
+      if (before === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+      else process.env.GIT_CONFIG_GLOBAL = before;
+    }
+  });
+
   // What the git endpoint lets a task's push move here (docs/forge.md,
   // "Crew git through the app", "The push rule"): the branches the home
   // named, never the repository's own mark, which the crew can write.

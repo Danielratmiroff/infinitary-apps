@@ -168,6 +168,7 @@ A part's `when` files it only when the captain's answer to that question holds o
 A new card declares no `when.careful`, which emit_card refuses, and nothing reads one a card saved before the ticks declared: a migration carried those cards into the ticks (`docs/saved-data-compatibility.md`, "Plan chains saved before the careful review ticks").
 A step's `prerequisites` may name part ids beside existing tasks, and a step takes the same optional `when` as a part, so a step only one answer needs is filed only for that answer; a step's `when` on a card that is no plan's is refused, since only `start_plan` reads the answers.
 The planner judges each need; the host only checks and files them.
+A project that opens one request per story files a plan's change parts differently (`docs/forge.md`, "One pull request per story").
 The planner also judges how many parts a plan has, and the host counts none; a computer that runs work sends a plan card of more than 12 parts only to a home that lists `plan-parts-uncapped`, since an older home reads at most 12, and otherwise refuses it in words that say to declare the rest on a later plan card.
 It sends a part of a kind other than `implement` and `plan` only to a home that lists `plan-part-answer-kinds`, since an older home reads only those two, and otherwise refuses it in words naming them.
 It sends a part that names a branch only to a home that lists `plan-part-into`, since an older home drops the branch and files the part into its project's own.

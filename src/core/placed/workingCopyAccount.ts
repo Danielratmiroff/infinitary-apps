@@ -60,6 +60,14 @@ export function workingCopyAccount(
   return { account };
 }
 
+/** A project that opens one request per story, as the start's project field carries it. */
+export function workingCopyStoryRequests(
+  options: Pick<PlacedCopiesOptions, "storyRequests">,
+  repoId: string | null | undefined,
+): { storyRequests?: true } {
+  return repoId && options.storyRequests?.(repoId) ? { storyRequests: true } : {};
+}
+
 /**
  * The container runtime of a task's commands, as an order that makes its
  * working copy there carries it: an older computer would make a worktree and

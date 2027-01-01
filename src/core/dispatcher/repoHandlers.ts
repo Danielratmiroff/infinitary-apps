@@ -1,6 +1,7 @@
 import { forgeOf } from "@shared/forge";
 import type { CoreInvokeChannel, InvokeRequest, InvokeResponse } from "@shared/ipc";
 import { opensPullRequest, repoRemovalRefusal } from "@shared/repos";
+import { storyPickSaved } from "@shared/storyRequests";
 import { batchesViewOf } from "../batches/viewSources";
 import type { CoreServices } from "../coreServices";
 import { blockedProjectError, SignInRequiredError, signInRefusal } from "../forge";
@@ -118,7 +119,8 @@ export function repoHandlers(services: CoreServices): RepoHandlers {
     "inf:repos:batch-control": (repoId, control, wake?: boolean) =>
       services.batches.controlOrThrow(repoId, control, wake),
     "inf:batches:list": () => batchesViewOf(services),
-    "inf:repos:configure": async (repoId, changes) => {
+    "inf:repos:configure": async (repoId, sent) => {
+      let changes = storyPickSaved(sent);
       if (changes.contributionDestination !== undefined) {
         const { contributionDestination, ...rest } = changes;
         const updated = await services.projectContributions.choose(

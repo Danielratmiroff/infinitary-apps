@@ -26,6 +26,7 @@ import { accountCommitNames } from "../forge/commitAs";
 import { captureLoginPath, hostEnv } from "../hostEnv";
 import { PlanRefusals } from "../image/imageService";
 import { JobManager } from "../jobs/jobManager";
+import { storyPushRefusal } from "../orchestrator/storyOpening";
 import { Ticker } from "../orchestrator/ticker";
 import { removeEarlierCommandOutput } from "../overflow";
 import type { AccountVault } from "../pi/accountVault";
@@ -393,6 +394,8 @@ export async function startConversations(options: {
       return branch ? [branch] : [];
     },
     workingBranches: (forgeHost, repository) => copies.workingBranchesOf(forgeHost, repository),
+    pushRefusal: async (forgeHost, repository, options) =>
+      storyPushRefusal(await copies.storyRequestsAt(forgeHost, repository), options),
     accountFor: (owner, forgeHost, repository) => copies.accountFor(owner, forgeHost, repository),
   });
   copies.sweep();

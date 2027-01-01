@@ -31,8 +31,18 @@ export function deliveryPicks(
   );
 }
 
+/**
+ * A delivery sent without the switch turns the switch off, so the other picks
+ * send the delivery alone: a home older than the switch refuses a field it
+ * does not know.
+ */
 export function deliveryPatch(pick: DeliveryPick): RepoPolicyPatch {
-  return pick === "story-pr"
-    ? { delivery: "direct-pr", storyRequests: true }
-    : { delivery: pick, storyRequests: false };
+  return pick === "story-pr" ? { delivery: "direct-pr", storyRequests: true } : { delivery: pick };
+}
+
+/** The native apps send the picked value itself as the delivery. */
+export function storyPickSaved(changes: RepoPolicyPatch): RepoPolicyPatch {
+  return (changes.delivery as DeliveryPick | undefined) === "story-pr"
+    ? { ...changes, ...deliveryPatch("story-pr") }
+    : changes;
 }

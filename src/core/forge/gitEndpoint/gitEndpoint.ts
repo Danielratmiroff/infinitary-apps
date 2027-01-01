@@ -89,7 +89,7 @@ export type GitEndpointOptions = {
     host: string,
     repository: string,
     options: readonly string[],
-  ) => string | undefined;
+  ) => string | undefined | Promise<string | undefined>;
   /** A refusal or failure, for the code-host health log; never holds the sign-in. */
   log: (line: string) => void;
   /** The host turned the sign-in away: its key, else the host's own sign-in. */
@@ -1036,7 +1036,7 @@ export class GitEndpoint {
           : "",
       workingBranches: working ?? new Set(),
     };
-    const refused = this.options.pushRefusal?.(host, repository, opening.options ?? []);
+    const refused = await this.options.pushRefusal?.(host, repository, opening.options ?? []);
     const verdicts = refused
       ? opening.commands.map(({ ref }) => ({
           ref,

@@ -253661,6 +253661,9 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 100
+                    },
+                    "storyRequests": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -255389,6 +255392,9 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 100
+                        },
+                        "storyRequests": {
+                          "type": "boolean"
                         }
                       },
                       "required": [

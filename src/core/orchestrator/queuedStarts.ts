@@ -15,6 +15,7 @@ import { LOCAL_MACHINE_ID } from "../session/session";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
 import { gateFacts, liveGate } from "../tasks/taskHolds";
 import { TaskService } from "../tasks/taskService";
+import { briefDelivery } from "./briefLines";
 import type { CloudHolds } from "./cloudHold";
 import { briefCarriesPictures } from "./crewBrief";
 import type { CrewCore } from "./crewCore";
@@ -208,7 +209,7 @@ export class QueuedStarts {
     const delivery =
       shape.deliverable !== "change" || personal
         ? undefined
-        : (this.core.facts.taskDelivery(record.id) ?? "local-only");
+        : briefDelivery(this.core.facts.taskDelivery(record.id) ?? "local-only", repo);
     if (!record.intent) return withDeliveryLine(record.prompt, delivery);
     return renderIntentBrief(
       record.intent,

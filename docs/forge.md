@@ -187,12 +187,15 @@ A third choice beside pull requests and local merge, saved as the delivery `dire
 When an approved plan has two or more change parts going into one branch of such a project,
 `withStories` (`src/core/tasks/storyParts.ts`) files each as a local-only sub-task and adds one last task that starts from their commits;
 research waiting on a sub-task still reads that sub-task,
+a captain's step between two sub-tasks keeps holding the later one,
+every other need from outside the story, and "ask before merging" or careful review said about a sub-task, move to the last task,
 and stories that would wait on each other are refused.
 Every other task of the project stays as filed.
 A new request waits for the person's click in `open_change`,
 in the task's own project and in another one alike (`src/core/orchestrator/storyOpening.ts`);
 an already open request is updated without a second click.
-A push asking GitLab for a merge request with `merge_request.*` options is refused by the app's git endpoint on the first mate's computer; a computer that runs work has no such refusal.
+A push asking GitLab for a merge request with `merge_request.*` or `mr.*` options is refused by the app's git endpoint.
+A computer that runs work refuses it from the choice noted with its working copy, so it learns a changed choice when the home next prepares that copy.
 
 ## Contributing through an owned fork
 
