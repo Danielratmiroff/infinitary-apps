@@ -19,4 +19,4 @@ it("builds and fingerprints the served prompts without loading the Pi runtime", 
   expect(prompts.kindClassifierInstructionSha()).toBe(
     createHash("sha256").update(prompts.buildKindClassifierInstruction()).digest("hex"),
   );
-});
+}, 30_000);

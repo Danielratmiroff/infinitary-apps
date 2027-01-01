@@ -23,6 +23,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fakeCrewTimersEachTest, tick } from "../../../tests/helpers/crewHarness";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { plannerWithPlanCard } from "../../../tests/helpers/planCards";
+import { freeSpentMemory } from "../../../tests/helpers/spentMemory";
 import type { CrewMachines } from "../placed/crewMachines";
 import { formatServedLocalTime } from "../prompts/timeZone";
 import { ScheduleStore } from "../storage/scheduleStore";
@@ -234,6 +235,9 @@ describe("an approval's settings on every build it files", () => {
                     );
                 }
                 expect(startsOf("library-bump"), `before its event ${where}`).toEqual([]);
+                // A spy left in place keeps the whole crew of the case it was set in.
+                vi.restoreAllMocks();
+                await freeSpentMemory();
               }
       }, 60_000);
 
