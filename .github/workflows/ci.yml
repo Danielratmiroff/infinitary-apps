@@ -310,13 +310,13 @@ jobs:
       # before the typecheck, so a typecheck or lint failure still lets every
       # part run.
       - name: Count the parts of the tests a change reaches
-        id: reach-parts
-        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
-        run: node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --later-parts
         # A fork's sync counts from upstream's version, as the jobs that run
         # the parts do; the other steps here read the fork's own records.
         env:
           CHANGE_BASE: ${{ steps.base.outputs.upstream || env.CHANGE_BASE }}
+        id: reach-parts
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
+        run: node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --later-parts
       - run: pnpm typecheck
         if: ${{ steps.base.outputs.batch == '' }}
       - run: pnpm check
