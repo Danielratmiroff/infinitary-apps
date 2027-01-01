@@ -3,7 +3,7 @@
 A branch that merges upstream's main into a fork holds every change upstream
 merged since the fork last did, and measured from the fork's main it answers
 for all of them: one such branch selected 4,346 test files and 605 journeys,
-of which the fork's own changes reach about 400 and 195. Upstream's own checks
+of which the fork's own changes reach 358 and 195. Upstream's own checks
 ran them all on its main. So the change is measured from the newest commit of
 upstream's main the branch holds (docs/testing/fork-syncs.md).
 
