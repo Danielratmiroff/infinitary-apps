@@ -633,6 +633,9 @@ extension PhoneJourney {
     /// moves far in the second or so a drag takes. One wholly in view but covered waits for its orbit
     /// to carry it out from under the first mate's square, or out of view. Its waits since the last drag last at most one
     /// turn of the slowest orbit together: watched that long with the scene unmoved, it passes every place on its orbit.
+    /// A drag that left one out of view waits the same way, up to a turn, for its orbit to bring it back before the next:
+    /// where a drag takes several seconds (GitHub's Mac, run 53157766362) each began at one end of its orbit and ended as
+    /// it passed behind the first mate, all eight of them, and every second one put the scene back where it began.
     /// Every look at an orbiting crewmate follows its own wait for pace, a tap's last look included, so `tapOrbitingCrew`
     /// taps where the latest look found it whole in view: see that function for the run that read it before the wait.
     private func revealCrew(_ element: XCUIElement, in scene: XCUIElement, orbits: CrewOrbits? = nil) {
@@ -640,7 +643,7 @@ extension PhoneJourney {
             let viewport = scene.frame, target = element.frame
             return (crewRevealStep(element.isHittable, frame: target, in: viewport, orbits: orbits != nil), viewport, target)
         }
-        var tries = 0, watched: TimeInterval = 0
+        var tries = 0, watched: TimeInterval = 0, awaited: TimeInterval = 0
         while tries < 8 {
             if let orbits { awaitOrbitPace(element, in: scene, orbits: orbits, before: "look at") }
             let seen = look()
@@ -670,10 +673,18 @@ extension PhoneJourney {
                                    + "at \(element.frame) in \(scene.frame): a drag moves the first mate along with it")
                 }
             case .drag(let by):
+                if let orbits, tries > 0, awaited < orbits.turn {
+                    let began = ProcessInfo.processInfo.systemUptime
+                    _ = waitForPhonePredicate(NSPredicate { _, _ in
+                        self.crewReadyToTap(element.isHittable, frame: element.frame, in: scene.frame)
+                    }, object: nil, timeout: orbits.turn - awaited)
+                    awaited += ProcessInfo.processInfo.systemUptime - began
+                    continue
+                }
                 let start = scene.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                 start.press(forDuration: 0.05, thenDragTo: start.withOffset(by), withVelocity: .slow, thenHoldForDuration: 0.3)
                 tries += 1
-                watched = 0
+                watched = 0; awaited = 0
             }
         }
         XCTAssertTrue(crewReadyToTap(element.isHittable, frame: element.frame, in: scene.frame), "Continuous panning must bring the whole crewmate inside the scene before tapping")
