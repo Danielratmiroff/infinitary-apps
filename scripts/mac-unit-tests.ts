@@ -69,6 +69,8 @@ export const MAC_UNIT_FILES = [
   "src/core/placed/loadWrapper.integration.test.ts",
   // A waiting run the system refuses a process: bash 3.2 ends at once, where Linux's tries again first.
   "src/core/placed/loadRefusedStart.integration.test.ts",
+  // A heavy run's repeated stop: bash 3.2 blocks a signal while its trap runs, where Linux's does not.
+  "src/core/placed/loadLostStop.integration.test.ts",
   // The disk floor reads native descriptors and process stops.
   "src/core/placed/diskBrake.integration.test.ts",
   // The guard's reading, wake and end of a server macOS paused (task_suspend, pid_suspend).

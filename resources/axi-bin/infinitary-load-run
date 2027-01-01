@@ -18,18 +18,31 @@ if [ "${1:-}" = _receipt ]; then
   request=
   answerFile=
   canceled=
-  finish_receipt() {
-    trap '' TERM INT HUP
-    if [ -n "$request" ]; then kill "$request" 2>/dev/null; wait "$request" 2>/dev/null; fi
-    [ -z "$answerFile" ] || rm -f "$answerFile"
-    exit 0
-  }
+  again=
+  trap '[ -z "$answerFile" ] || rm -f "$answerFile"' EXIT
+  # A request that started a moment ago can lose the signal that stops it. The
+  # supervisor repeats its own until this worker has ended, and each one is
+  # passed on. The wait stays out of this trap, since bash 3.2 blocks a signal
+  # while its trap runs and would hear no repeat there.
   cancel_receipt() {
     canceled=1
-    [ "$request" = starting ] || finish_receipt
+    again=1
+    [ -z "$request" ] || kill "$request" 2>/dev/null
   }
   trap cancel_receipt TERM INT HUP
-  trap finish_receipt EXIT
+  # Waits for the process just started, and ends a cancelled worker after it.
+  await_request() {
+    request=$!
+    [ -z "$canceled" ] || kill "$request" 2>/dev/null
+    again=1
+    while [ -n "$again" ]; do
+      again=
+      wait "$request"
+      code=$?
+    done
+    request=
+    [ -z "$canceled" ] || exit 0
+  }
   # A cancel signals the whole group, so mktemp ignores it: ended between making
   # the file and naming it, mktemp would leave a file nobody can remove. Once open,
   # the file gives up its name, so the kill that follows a cancel leaves none
@@ -51,15 +64,10 @@ if [ "${1:-}" = _receipt ]; then
     [ -z "$birth" ] || birth=utc:$birth
   fi
   [ -n "$birth" ] || exit 0
-  while kill -0 "$payload" 2>/dev/null; do
-    request=starting
+  while [ -z "$canceled" ] && kill -0 "$payload" 2>/dev/null; do
     INFINITARY_SHELL_CAP_MS= FM3000_SHELL_CAP_MS= INFINITARY_SHELL_ID= \
       /bin/sh "$launcher" receipt --hold "$hold" --pid "$leader" --payload "$payload" --started "$birth" >&3 2>&1 &
-    request=$!
-    [ -z "$canceled" ] || finish_receipt
-    wait "$request"
-    code=$?
-    request=
+    await_request
     [ "$code" -ne 0 ] || exit 0
     failure=; delay=
     while IFS=' ' read -r key value; do
@@ -77,10 +85,8 @@ if [ "${1:-}" = _receipt ]; then
     esac
     if [ -n "$delay" ]; then
       case $delay in *[!0-9]*|0) exit 0 ;; esac
-      request=starting
-      sleep "$delay" & request=$!
-      [ -z "$canceled" ] || finish_receipt
-      wait "$request"; request=
+      sleep "$delay" &
+      await_request
     fi
   done
   exit 0
