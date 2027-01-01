@@ -687,7 +687,7 @@ describe("the native gate on an affected request", () => {
           holds(condition(steps.find((step) => step.name === name)!), contexts),
         ),
         usesBuild: read(gate.env?.PHONE_SHARED),
-        times: read(gate.env?.INFINITARY_PHONE_LIMITS_TIMES),
+        times: read(gate.env?.INFINITARY_PHONE_MAC_SLOWDOWN),
         inside:
           Number(read(build["timeout-minutes"])) + Number(read(gate["timeout-minutes"])) <
           Number(read(workflow.jobs[NATIVE_JOB]["timeout-minutes"])),

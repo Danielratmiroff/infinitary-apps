@@ -7,31 +7,32 @@ import { writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { budgetTimer, type DeadlineTimer } from "../tests/helpers/budgets.ts";
 
-/** How many times longer every limit here and in scripts/phone-simulator.ts is. They were measured on the project's phone
- * Macs. GitHub's free Mac, which a fork's check takes, has 3 processors and 7 GB: it was still compiling when the build
- * and the package tests reached theirs. phone.yml names the number for it (docs/testing/fork-phone-check.md). */
-export const PHONE_LIMITS_TIMES = Number(process.env.INFINITARY_PHONE_LIMITS_TIMES || 1);
+/** How many times slower than the project's phone Macs this Mac is taken to be: every limit here and in
+ * scripts/phone-simulator.ts was measured on those and is multiplied by it. GitHub's free Mac, which a fork's check
+ * takes, has 3 processors and 7 GB, and was still compiling when the build and the package tests reached their limits.
+ * phone.yml names the number for it (docs/testing/fork-phone-check.md). */
+export const PHONE_MAC_SLOWDOWN = Number(process.env.INFINITARY_PHONE_MAC_SLOWDOWN || 1);
 
 /** A simulator-control command or any other small one: `simctl`, `plutil`, `ps`, `sample`. The longest such command the
  * 3-hour check's own evidence shows (a photo import, about 106 seconds between its logs) doubled and rounded up. */
-export const PHONE_COMMAND_BUDGET_MS = 4 * 60_000 * PHONE_LIMITS_TIMES;
+export const PHONE_COMMAND_BUDGET_MS = 4 * 60_000 * PHONE_MAC_SLOWDOWN;
 /** Building the app for testing: 2.0 to 2.6 minutes beside starting simulators, and 0.9 to 1.2 in a step of its own, on
  * the phone Macs (runs 52280445698 and 52295324545). The limit is about four times the longest. A build near it is
  * compiling something slow, as the table of message fills was at 5 to 9 minutes (docs/i18n/phone-message-fills.md):
  * find that before raising it. */
-export const PHONE_BUILD_BUDGET_MS = 10 * 60_000 * PHONE_LIMITS_TIMES;
+export const PHONE_BUILD_BUDGET_MS = 10 * 60_000 * PHONE_MAC_SLOWDOWN;
 /** The phone's Swift package tests, their own build included: 1.3 minutes on a phone Mac in both those runs. The limit
  * is about four times that. */
-export const PHONE_PACKAGE_TESTS_BUDGET_MS = 5 * 60_000 * PHONE_LIMITS_TIMES;
+export const PHONE_PACKAGE_TESTS_BUDGET_MS = 5 * 60_000 * PHONE_MAC_SLOWDOWN;
 /** The least a part is given, however short its recorded time: its app's start and its own test home. */
-export const PHONE_PART_BUDGET_FLOOR_MS = 3 * 60_000 * PHONE_LIMITS_TIMES;
+export const PHONE_PART_BUDGET_FLOOR_MS = 3 * 60_000 * PHONE_MAC_SLOWDOWN;
 /** INF-12060: what a part's `xcodebuild` has left once every test it selected has ended. On the phone Macs it printed
  * its last line 0.3 to 0.8 seconds after a passed test ended (twelve iPhone parts, run 48717586309) and 6.1 seconds
  * after a failed one (run 48669516378): after a failure in an async test XCTest exits its test program with code 75, and
  * xcodebuild starts that program once more before it can finish. On a simulator whose screen froze, that start never
  * returns, and the part waited eight more minutes for its own deadline. A minute is about ten times the longest
  * wrap-up seen. */
-export const PHONE_WRAP_UP_BUDGET_MS = 60_000 * PHONE_LIMITS_TIMES;
+export const PHONE_WRAP_UP_BUDGET_MS = 60_000 * PHONE_MAC_SLOWDOWN;
 
 /** INF-5387's plan, piece 2, and INF-5546: the recorded minutes (`scripts/phone-part-times.json`) one job of a manual
  * request holds at most, each device past its first counted as `PHONE_DEVICE_START_MS` (`phoneJobMs`). The recorded
@@ -71,7 +72,7 @@ export function recordedPartMs(part: string, times: ReadonlyMap<string, number> 
 /** A part's deadline: twice its recorded time (`scripts/phone-part-times.json`, `recordedPartMs`), and at least the
  * floor. XCTest's per-test allowance is this too. */
 export function phonePartBudget(part: string, times: ReadonlyMap<string, number> | undefined): number {
-  return Math.max(2 * recordedPartMs(part, times) * PHONE_LIMITS_TIMES, PHONE_PART_BUDGET_FLOOR_MS);
+  return Math.max(2 * recordedPartMs(part, times) * PHONE_MAC_SLOWDOWN, PHONE_PART_BUDGET_FLOOR_MS);
 }
 
 /** The deadline of one command `run` starts, unless its caller names its own, as a part's test does. */

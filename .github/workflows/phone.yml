@@ -851,7 +851,7 @@ jobs:
           PHONE_PACKAGE_TESTS: ${{ matrix.packageTests && join(matrix.packageTests, ' ') || '' }}
           PHONE_FIRST_JOB: ${{ matrix.key == 'job-1' }}
           PHONE_SHARED: ${{ strategy.job-total > 1 || needs.request.outputs.hosted_mac == 'true' }}
-          INFINITARY_PHONE_LIMITS_TIMES: ${{ needs.request.outputs.hosted_mac == 'true' && '6' || '1' }}
+          INFINITARY_PHONE_MAC_SLOWDOWN: ${{ needs.request.outputs.hosted_mac == 'true' && '6' || '1' }}
           PHONE_PASSES: ${{ runner.temp }}/phone-passes/passes.json
           INFINITARY_PHONE_WAITS_ONLY: ${{ inputs.waits && '1' || '0' }}
           INFINITARY_PHONE_TOOLS_ONLY: ${{ inputs.tools && '1' || '0' }}

@@ -224,7 +224,7 @@ describe("a part's deadline", () => {
 // (docs/testing/fork-phone-check.md): one setting lengthens them all, and without it they stay the project's.
 describe("a slower Mac's limits", () => {
   const limits = async (times: string) => {
-    vi.stubEnv("INFINITARY_PHONE_LIMITS_TIMES", times);
+    vi.stubEnv("INFINITARY_PHONE_MAC_SLOWDOWN", times);
     vi.resetModules();
     try {
       const deadlines = await import("../scripts/phone-deadlines");
