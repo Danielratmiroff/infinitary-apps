@@ -20,7 +20,8 @@ import {
 import { seatTool } from "../axi/appToolWords";
 import type { Batches } from "../batches/batches";
 import { recordedVersions } from "../batches/branchVersions";
-import { fixBase, keptHistories } from "../batches/combine";
+import { fixBase } from "../batches/combine";
+import { keptHistories } from "../batches/keptHistories";
 import { declarationOf, heldVersions } from "../batches/line";
 import {
   type Forge,

@@ -99,7 +99,10 @@ The start, the brief and the crew prompt's branch update and no-push sentences, 
 The review's changed files, counted lines and change reading, the pre-change effect check and whether a named commit is on the main line measure from it through `WorkspaceService.taskReviewBase` and the task's id.
 The brief names the task's own pull request only where its delivery opens one where the project lives.
 Every change's commit range runs from its merge base with the branch it goes onto, an explicit or stacked `open_change` base included.
-That base is the tip `ls-remote` reads from the approved address; the tracking ref is fetched only when it differs, and a fetch git refuses because another fetch of the same repository moved that ref meanwhile (a crewmate's own in its linked worktree, which shares `refs/remotes/origin/*`) still counts when the ref now holds that tip (`ChangeContext.defaultRange`).
+That base is the tip `ls-remote` reads from the approved address;
+the tracking ref is fetched only when it differs,
+and a fetch git refuses because another fetch of the same repository moved that ref meanwhile (a crewmate's own in its linked worktree,
+which shares `refs/remotes/origin/*`) still counts when the ref now holds that tip (`ChangeContext.defaultRange`).
 An `open_change` or `show_merge_card` that names no base, for a branch whose pull request is already open, measures from that pull request's own base, as its merge does (`ChangePublication.openRequestBase`).
 The host is asked for the pull request the task names for the branch (its current change or its published story's), so when it answers another while that one is still open, the call stops and writes nothing.
 A change going into a branch other than the project's working branch opens its own pull request onto it and merges alone at the captain's click, on a batched project too; a batch never carries it.
@@ -828,7 +831,15 @@ A Bitbucket project added before the app opened pull requests there delivers thi
 - **Its merge** (`putIn`) reads the branch: Bitbucket's merge takes no version, so a branch that moved past the checked version sends nothing and is refused.
   Before that, every merge reads the pull request's readiness, the captain's own click included (`Forge.mergeNamesNoVersion`): an owner's sign-in may merge past a rule Bitbucket does not enforce, so a conflict, a draft or a blocking rule sends no merge.
   It then asks `POST /pullrequests/<N>/merge` with the merge strategy and the message `<title>`, a blank line and the story's plain summary.
-  The strategies the main branch allows are read right before (`mergeWays`, `merge_strategies` on `GET /refs/branches/<main>`): one change goes by `squash` where allowed, otherwise `rebase_merge`, then `merge_commit`, or by `merge_commit` first when it merges another history, and a batch of several as "Batches of your own" says; the fast-forward strategies are never sent, and a branch read without its strategies sends nothing.
+  The strategies the main branch allows are read right before (`mergeWays`,
+  `merge_strategies` on `GET /refs/branches/<main>`):
+  one change goes by `squash` where allowed,
+  otherwise `rebase_merge`,
+  then `merge_commit`,
+  or by `merge_commit` first when it merges another history,
+  and a batch of several as "Batches of your own" says;
+  the fast-forward strategies are never sent,
+  and a branch read without its strategies sends nothing.
   A 409, a ref that moved during the merge, reads as the base moving.
   The approval's last check and the attempt it records run as the merge request leaves, after the branch read and the sign-in (`putIn`'s `beforeSend`, run from the client's send hook; `atDispatch` in `changeMerge.ts`, for the task's own pull request and one named by its number): an approval that ended during those reads sends nothing, the captain's newer guidance that arrived during them holds the merge as the guidance hold does, and a merge interrupted while it still reads holds no attempt.
   A failure before the request left sent nothing (`ForgeError.beforeSend`), so the merge path treats it as a hiccup before sending, never as a merge whose outcome is unknown.
@@ -888,7 +899,11 @@ A project's clone address is the server's own HTTPS clone link with the account'
 - **Its story** is the saved story's Markdown with every picture on the merge card (`media: "card-only"`); a description is replaced at the version read (`PUT` with `version`), keeping the reviewers, and the server refuses an older version.
 - **Its checks** are the build statuses on the head (`GET /rest/build-status/latest/commits/<id>`), the newest per key; a cancelled build reads cancelled.
 - **Its readiness** is the server's own merge check (`GET .../pull-requests/<N>/merge`): a draft, a conflict, any veto such as a missing approval or build, or not known yet.
-- **Its merge** is a squash where the repository's merge strategies allow one, otherwise a rebase merge (`rebase-no-ff`), then a merge commit (`no-ff`), which comes first for a change that merges another history, read from `GET .../settings/pull-requests`.
+- **Its merge** is a squash where the repository's merge strategies allow one,
+  otherwise a rebase merge (`rebase-no-ff`),
+  then a merge commit (`no-ff`),
+  which comes first for a change that merges another history,
+  read from `GET .../settings/pull-requests`.
   The app reads the pull request, sends nothing when its head is not the checked version, and merges at the version it read (`POST .../merge?version=<N>`): a push in between moves the version, the server refuses the merge with a 409, and nothing goes in.
 - **Closing** declines the pull request at its version, and a branch is deleted through `branch-utils`.
 - **Its comments** are read from the pull request's activity ("Comments on a pull request"); the app's own marked comments are listed there too, posted (`POST .../comments` with `text`), and replaced or deleted at the version the server names, read just before (`PUT` with `version`, `DELETE ?version=`); a commit's files come from `GET .../commits/<id>/changes`.
@@ -2185,7 +2200,9 @@ Two copies of the change's own branch joined by a pull count for nothing either:
 A branch started from the other history that later merges the target branch has that history on its own line, as any branch has its own commits, so it is squashed as they are.
 
 The task's own change is read in the project's folder with the range its merge already checks (`ChangeContext.checkRange`).
-A pull request read by its number has its commits and its target branch fetched from where the project lives first (`ChangeContext.requestHistories`), and sends nothing while they cannot be read, for the click to try again.
+A pull request read by its number has its commits and its target branch fetched from where the project lives first (`ChangeContext.requestHistories`),
+and sends nothing while they cannot be read,
+for the click to try again.
 One from a fork on Bitbucket, which keeps a fork's commits under no ref git can fetch, merges as any other change does.
 The commits are read only where the answer can change the merge: on a project that allows a merge commit and also a squash or a rebase merge.
 
@@ -2193,12 +2210,20 @@ The commits are read only where the answer can change the merge: on a project th
 A project that allows no merge commit keeps its own rule, so the change goes in as any other does, and the same words tell the crewmate the history will be left out, to say on the merge card.
 A merge past the branch rules is a squash by the captain's own consent ("A merge past the branch rules"), and its review says the same.
 
-In a batch the change keeps its one commit, with each such history as a further parent (`BatchMember.histories`, `keptHistories` in `src/core/batches/combine.ts`), and the batch merges with a merge commit as one holding an outside pull request does (`isMergeMember`).
+In a batch the change keeps its one commit,
+with each such history as a further parent (`BatchMember.histories`,
+`src/core/batches/keptHistories.ts`),
+and the batch merges with a merge commit as one holding an outside pull request does (`isMergeMember`).
 A batch or practice version the change was rebuilt on is no history of its own there, since the batch writes those changes itself.
 The people who wrote the other history are not credited on the commit: their own commits keep their names.
 Where the project stops allowing merge commits, the batch is combined again with the change's commit written without that parent.
 
-Evidence: `src/core/workspace/mergedHistories.git.test.ts` (which merges count), `src/core/orchestrator/changeMerge.histories.git.test.ts` (the click on a stand-in host, by every way a project allows, and the crewmate's words) and `src/core/batches/combine.histories.test.ts`, all in real git.
+Evidence:
+`src/core/workspace/mergedHistories.git.test.ts` (which merges count),
+`src/core/orchestrator/changeMerge.histories.git.test.ts` (the click on a stand-in host,
+by every way a project allows,
+and the crewmate's words) and `src/core/batches/combine.histories.test.ts`,
+all in real git.
 
 ### A repair of an approved change
 
@@ -2948,7 +2973,10 @@ telling it by how the branch's name starts (`GitHubChecks.scopeWorkflows`).
 The app itself reads a change as a batch by its record (`ForgeChange.batch`), whatever its branch is named.
 A version missing a workflow the project's last finished batch ran stays pending for a while after its push ("A batch's own workflows").
 A pull request the host reads as behind or conflicting is combined again onto the default branch as it is now.
-The merge keeps one commit per change (`mergeWayFor`, `src/shared/batches.ts`); a batch holding an outside pull request takes a merge commit ("An outside pull request in a batch"), and so does one holding a change that merges another history.
+The merge keeps one commit per change (`mergeWayFor`,
+`src/shared/batches.ts`);
+a batch holding an outside pull request takes a merge commit ("An outside pull request in a batch"),
+and so does one holding a change that merges another history.
 Any other batch, a batch of one included, takes a rebase merge where allowed and a merge commit otherwise, so the host keeps the commit the app wrote and its credit; on GitLab that is a merge without squash, which keeps every commit under each of its merge methods.
 A batch of one takes a squash only where the project allows nothing else, its words then crediting every author ("Credit on a batch's commit"); a batch of several finds no merge there.
 The merges a project allows are read where it lives (`Forge.mergeWays`): GitHub's merge buttons narrowed by the default branch's rules, the one way of a merge queue among them (`waysUnderRules`, `src/core/forge/mergeWays.ts`), GitLab's squash setting, the merge strategies Bitbucket's main branch allows, and those a Bitbucket Data Center repository enables.
@@ -3095,7 +3123,11 @@ Neither route changes the batch's check gate or merge consent ([delivery rigor](
 ### Credit on a batch's commit
 
 The commit the combine writes for a change names everyone who wrote that change's own commits, so a batch never leaves the default branch with only the name of whoever made the branch's last commit (`changeCredit`, `src/core/batches/combine.ts`).
-A change's own commits are those its approved version holds and the default branch it is combined onto does not (`git log --right-only --cherry-pick <base>...<head>`), less the merges and less every other history it merges and every version the combine verified the change builds on: the approved version of the change it was built on (`after`), the open batch's version it was rebuilt on (`onBatch`), the held batch version a fix is carried from (`heldBase`) and the stacked branch's version (`base`).
+A change's own commits are those its approved version holds and the default branch it is combined onto does not (`git log --right-only --cherry-pick <base>...<head>`),
+less the merges and less every other history it merges and every version the combine verified the change builds on:
+the approved version of the change it was built on (`after`),
+the open batch's version it was rebuilt on (`onBatch`),
+the held batch version a fix is carried from (`heldBase`) and the stacked branch's version (`base`).
 The commits of the change's own earlier version that a batch version carried, whose work goes with it (`ownWork`), are counted too, read from that version's commit of it.
 So another change's work, a commit someone already put on the default branch with the same patch, and a merge of the default branch into the branch credit nobody.
 Each counted commit gives its author and the people its `Co-authored-by` lines name.

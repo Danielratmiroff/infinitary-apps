@@ -1404,7 +1404,8 @@ export const SQUASH_ONLY_WORDS =
  * change that is itself a merge (`merges`, `isMergeMember`) merges with a merge
  * commit alone, a batch of one included: a squash or a rebase would write new
  * commits in place of an outside pull request's, which the host would not read
- * merged, and leave out the history another change merges. Any other batch keeps the commits the app wrote, with their credit: a rebase
+ * merged, and leave out the history another change merges. Any other batch
+ * keeps the commits the app wrote, with their credit: a rebase
  * merge where allowed, a merge commit otherwise. A batch of one takes a squash
  * only where nothing else is allowed, since a squash lets the host pick its
  * author (docs/forge.md, "Credit on a batch's commit"). Undefined when no

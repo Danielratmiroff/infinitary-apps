@@ -150,6 +150,7 @@ export const BATCH_OPEN_WORDS = {
  * that publishes the story itself and says so in its own words.
  */
 export function openNotes(answer: string): string | undefined {
+  // i18n-exempt: how each note served to the crewmate starts, never shown to a person
   const notes = answer.split("\n\n").filter((part) => part.startsWith("Note: "));
   return notes.length ? notes.join("\n\n") : undefined;
 }

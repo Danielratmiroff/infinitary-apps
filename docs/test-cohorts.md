@@ -276,7 +276,6 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/orchestrator/mergeReviews.test.ts` | a real `git init` per project, at the run's own priority | 5 s default (Mac slowest case 0.6 s) |
 | `src/core/orchestrator/mergeReviews.forkUpdate.test.ts` | real git: a bare origin keeping a pull request's head as GitHub does, the project's folder and a clone standing in for the working copy on a computer that runs work, at the run's own priority | 15 s (Mac whole file 2.6 s) |
 | `src/core/orchestrator/mergeReviews.forkUpdate.bounded.test.ts` | a real `git init` per project, at the run's own priority, one project for each case of three bounded checks | 45 s (Linux check fastest slowest case 8.5 s) |
-| `src/core/orchestrator/changeMerge.histories.git.test.ts` | real git: a project folder, a bare host that merges the way it is asked and a clone that pushes to it, at the run's own priority | 15 s (Mac slowest case 0.8 s) |
 | `src/core/orchestrator/mergeRefreshRace.test.ts` | real git: a bare origin, a project folder with a linked worktree, and an upload-pack stand-in that runs the worktree's fetch inside the merge's refresh, at the run's own priority | 10 s (Mac slowest case 1.4 s) |
 | `tests/gitlabMergeReview.test.ts` | a real `git init` for the task's project, at the run's own priority, and the GitLab stand-in on a local port | 5 s default (Mac fastest of five 0.45 s) |
 | `tests/gitlabFastForwardApproval.git.test.ts` | real git: throwaway projects merged by fast-forward the way GitLab does, through the GitLab forge answered in GitLab's merge shape through its own `fetch`, and read by the settings reader, over every case of one bounded check, at the run's own priority | 55 s (Mac fastest 10.8 s, on a loaded host) |
@@ -597,7 +596,6 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `src/core/batches/combine.generated.test.ts` | real git against a bare host, at the run's own priority | 15 s (Mac slowest 2.6 s) |
 | `src/core/batches/settledTree.bounded.test.ts` | real git in a scratch repository: every case of the rule that a merge settles a clash only in files both sides mark generated, up to two files, at the run's own priority | 70 s (Mac two-file half 13.7 s) |
 | `src/core/batches/combine.mergedBase.bounded.test.ts` | real git against a bare host: every branch start of a change built on a merged change against every receipt state, on two landings with and without a later change, at the run's own priority | 40 s per landing (Mac slowest 7.6 s) |
-| `src/core/batches/combine.histories.test.ts` | real git against a bare host, at the run's own priority | 10 s (Mac slowest 1.3 s) |
 | `src/core/batches/combine.outside.test.ts` | real git against a bare host holding an outside pull request's ref, at the run's own priority | 10 s (Mac slowest 1.07 s) |
 | `src/core/batches/combine.credit.test.ts` | real git against a bare host, at the run's own priority | 10 s (Mac slowest 1.77 s) |
 | `src/core/batches/practice.test.ts` | real git against a bare host, at the run's own priority | 10 s (Mac slowest 1.55 s) |
@@ -621,7 +619,6 @@ A file whose slowest test fits the 5 s default under the rule carries none.
 | `tests/mockClaudeClient.test.ts` | the e2e Claude stub and a recording client, a shell | 5 s default |
 | `src/core/personal/sequencesSkill.test.ts` | real git, at the run's own priority | 5 s default |
 | `src/core/personal/liveWorkspace.test.ts` | real git, at the run's own priority | 5 s default |
-| `src/core/workspace/mergedHistories.git.test.ts` | real git, at the run's own priority | 5 s default |
 | `src/core/workspace/git.test.ts` | the app's own git and a stand-in, its launcher built with the C compiler, a shell | 5 s default |
 | `src/main/host/linuxSecretCustody.thread.test.ts` | actual native worker identity through libc, with no credential-store access | 5 s default |
 | `src/core/utilityQos.test.ts` | taskpolicy children | 5 s default |

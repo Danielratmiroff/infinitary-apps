@@ -13,12 +13,12 @@ import { heldIn, nearestAncestor } from "../workspace/ancestry";
 import { resolveCommitName } from "../workspace/commitName";
 import { generatedPaths, git, REMOTE_TIMEOUT_MS } from "../workspace/git";
 import { matchRewritten } from "../workspace/landedRange";
-import { mergedHistories } from "../workspace/mergedHistories";
 import type { BatchBranchVersion } from "./branchVersions";
 import { commitSubject } from "./commitWords";
 import { droppedWork } from "./droppedWork";
 import { failedRead } from "./failedRead";
 import { clashAhead } from "./halved";
+import { keptHistories } from "./keptHistories";
 import { LEFT_OUT_WORDS } from "./leftOutWords";
 import { type OwnWork, ownWork } from "./ownEarlier";
 import { ownLanding } from "./ownLanding";
@@ -296,16 +296,15 @@ export async function combine(input: CombineInput): Promise<Combined> {
       waiting: [...waiting],
       refs: new Map(refs),
     });
-  // None where the project allows no merge commit: the merge it takes would leave them out.
-  const historiesOf = (change: BatchChange, builtOn: readonly (string | undefined)[]) =>
-    input.mergeCommits === false
-      ? []
-      : keptHistories(
-          repoDir,
-          change.head,
-          [head, defaultTip ?? base, ...builtOn],
-          input.versions ?? [],
-        );
+  const historiesOf = async (change: BatchChange, builtOn: readonly (string | undefined)[]) => {
+    // The merge a project that allows no merge commit takes would leave them out.
+    if (input.mergeCommits === false) return [];
+    const without = [head, defaultTip ?? base];
+    // A version this clone cannot read is in no history it holds, and git refuses to leave it out.
+    for (const version of builtOn)
+      if (version && (await readable(repoDir, version))) without.push(version);
+    return keptHistories(repoDir, change.head, without, input.versions ?? []);
+  };
   for (let change of input.changes) {
     if (input.enough?.(members.length)) break;
     reached();
@@ -779,28 +778,6 @@ function withoutKept<T extends BatchChange & Pick<BatchMember, "generatedKept" |
 ): Omit<T, "generatedKept" | "histories"> {
   const { generatedKept: _kept, histories: _merged, ...rest } = change;
   return rest;
-}
-
-/**
- * The other histories (`mergedHistories`) a change's commit keeps. A batch or practice version the
- * change was rebuilt on is none of them: it holds other changes, whose commits the batch writes.
- */
-export async function keptHistories(
-  repoDir: string,
-  head: string,
-  without: readonly (string | undefined)[],
-  versions: readonly BatchBranchVersion[],
-): Promise<string[]> {
-  const kept: string[] = [];
-  const held: string[] = [];
-  // A version this clone cannot read is in no history it holds, and git refuses to leave it out.
-  for (const tip of new Set(without)) if (tip && (await readable(repoDir, tip))) held.push(tip);
-  for (const history of await mergedHistories(repoDir, head, held)) {
-    let rebuilt = false;
-    for (const version of versions) rebuilt ||= await contains(repoDir, history, version.head);
-    if (!rebuilt) kept.push(history);
-  }
-  return kept;
 }
 
 function keptOf(settled: Settled, work?: OwnWork): { generatedKept?: string[] } {
