@@ -75,6 +75,13 @@ import Testing
                 if turns == 1_000_000 { Issue.record("the call connects and asks for nothing"); return }
             }
         }
+        /// Waits for the home to hear that `calls` ended. Each end leaves in a task of its own, for a call hung up while its
+        /// start was out only after that start's answer, so on a busy Mac a count of yields alone can end before it arrives
+        /// (phone run 53157763838).
+        func heardEnd(of calls: Set<String>) async {
+            var turns = 0
+            while !calls.isSubset(of: home.ended), turns < 1_000_000 { await Task.yield(); turns += 1 }
+        }
         func press(card: String? = nil) async { Task { await call.start(card: card) }; await settle() }
         /// Answers the oldest thing owed; a refused start says `reason`.
         func answer(_ yes: Bool = true, reason: String = "busy") async {
@@ -714,8 +721,12 @@ import Testing
                 // The home ends a call itself when its phone goes; every other call hung up here is ended there, but for
                 // one the home already ended.
                 call.hangUp(); await bench.settle()
-                if !dropped, !tail.contains(.no), Set(bench.home.started).subtracting(over) != Set(bench.home.ended).subtracting(over) {
-                    Issue.record("started \(bench.home.started), ended \(bench.home.ended) after \(tail) from step \(steps)"); return
+                if !dropped, !tail.contains(.no) {
+                    let owed = Set(bench.home.started).subtracting(over)
+                    await bench.heardEnd(of: owed)
+                    if owed != Set(bench.home.ended).subtracting(over) {
+                        Issue.record("started \(bench.home.started), ended \(bench.home.ended) after \(tail) from step \(steps)"); return
+                    }
                 }
                 orders += 1
             }
