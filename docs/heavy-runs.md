@@ -226,6 +226,11 @@ a timeout or an interrupted answer starts the count again,
 and a refused key or receipt ends the asking at once.
 Only that receipt repeats after launch, never admission or payload creation.
 The worker stops on payload exit and cancels its pending transport or cadence wait; an unverified short-lived payload leaves the startup charge while its group remains.
+A process can lose a signal that comes just after its fork, while it still runs its parent's handler.
+So the supervisor keeps its signals blocked until the worker has dropped its handlers,
+and after the payload's exit repeats the worker's termination signal ten times a second until the worker has ended;
+the worker and the launcher pass each one on to the process they wait for.
+They wait outside their signal traps, since bash 3.2, a Mac's own, blocks a signal while its trap runs.
 The worker and each request keep their answers in a temporary file that gives up its name as soon as it is open,
 so a cancel leaves none in the temporary folder,
 even when its termination signal is lost and the kill after it ends the group.
@@ -1258,6 +1263,11 @@ with the same limit.
 `src/core/placed/loadReceiptFiles.integration.test.ts` runs the real receipt worker, launcher and curl against an app that never answers,
 and checks that the temporary folder is empty after a cancel's termination signal lands between the making and the naming of either file,
 and after the kill while both wait.
+`src/core/placed/loadLostStop.integration.test.ts` runs the native supervisor, receipt worker and launcher with a program that ends while the worker's request,
+its pause between two requests or the request's curl loses the first termination signal,
+and checks that the run ends with its program's status and leaves no process;
+it also builds the supervisor with a fork that signals the worker as it starts,
+and checks that the worker asks nothing.
 `src/core/placed/loadRefusedStart.integration.test.ts` has the system itself refuse processes to that wrapper, launcher and supervisor, through the process limit one shell sets for its own children:
 every order of up to two waits,
 lost connections,

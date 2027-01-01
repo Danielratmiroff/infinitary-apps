@@ -7,10 +7,13 @@
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <time.h>
 #include <unistd.h>
 
 /* The wrapper's own cadence while it waits. */
 #define RETRY_SECONDS 2
+/* How often the reporter is told again to stop, in milliseconds. */
+#define STOP_AGAIN_MS 100
 
 static volatile sig_atomic_t payload;
 static void forward(int sig) {
@@ -59,12 +62,14 @@ int main(int argc, char **argv) {
   sigemptyset(&action.sa_mask);
   for (unsigned i = 0; i < sizeof(signals) / sizeof(signals[0]); i++)
     sigaction(signals[i], &action, NULL);
-  sigprocmask(SIG_SETMASK, &old, NULL);
 
+  /* The signals stay blocked until the reporter has dropped the handlers above:
+   * one that reached it before would run them there and be lost. */
   pid_t reporter = fork();
   if (reporter == 0) {
     for (unsigned i = 0; i < sizeof(signals) / sizeof(signals[0]); i++)
       signal(signals[i], SIG_DFL);
+    sigprocmask(SIG_SETMASK, &old, NULL);
     /* Bookkeeping never owns the caller's streams and must not keep them open. */
     FILE *null = fopen("/dev/null", "r+");
     if (!null) _exit(1);
@@ -78,6 +83,7 @@ int main(int argc, char **argv) {
     execlp("bash", "bash", argv[1], "_receipt", argv[2], leader, pid, (char *)NULL);
     _exit(1);
   }
+  sigprocmask(SIG_SETMASK, &old, NULL);
   /* Keep the payload's PID unreusable until receipt pursuit has stopped. A
    * zombie is explicitly refused by the host's live-process receipt check. */
   siginfo_t ended = {0};
@@ -87,8 +93,14 @@ int main(int argc, char **argv) {
   }
   payload = 0;
   if (reporter > 0) {
-    kill(reporter, SIGTERM);
-    while (waitpid(reporter, NULL, 0) < 0 && errno == EINTR) {}
+    /* The reporter's shells cannot block a signal across their own forks, so a
+     * child of theirs can lose a stop that comes just then. Each one sent here
+     * makes them pass it on again, until they have ended. */
+    struct timespec tick = { 0, 1000 * 1000 };
+    for (int ms = 0; waitpid(reporter, NULL, WNOHANG) == 0; ms = (ms + 1) % STOP_AGAIN_MS) {
+      if (ms == 0) kill(reporter, SIGTERM);
+      nanosleep(&tick, NULL);
+    }
   }
   int status;
   while (waitpid(child, &status, 0) < 0) {

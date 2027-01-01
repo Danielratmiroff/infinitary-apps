@@ -404,6 +404,10 @@ jobs:
       # use this count. Count before typecheck so its failure cannot hide
       # a selected wide part.
       - name: Count the parts of the tests a change reaches
+        # A fork's sync counts from upstream's version, as the jobs that run
+        # the parts do; the other steps here read the fork's own records.
+        env:
+          CHANGE_BASE: ${{ steps.base.outputs.upstream || env.CHANGE_BASE }}
         id: reach-parts
         if: ${{ steps.base.outputs.reused == '' && (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
         run: node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --later-parts
@@ -1414,6 +1418,9 @@ jobs:
       journeys-platforms: ${{ steps.journeys.outputs.platforms }}
       journeys-mac-once: ${{ steps.journeys.outputs.mac-once }}
       journeys-base: ${{ steps.journeys.outputs.base }}
+      # Where its edited journeys, which run three rounds, are counted from: a
+      # fork's sync repeats none that upstream alone edited.
+      journeys-repeat-base: ${{ steps.base.outputs.upstream || 'origin/main' }}
       # The choose-journeys action's placement, which journeys.yml runs in
       # place of its chooser.
       journeys-placement: ${{ steps.place.outputs.placement }}
@@ -1485,6 +1492,7 @@ jobs:
         if: ${{ steps.base.outputs.batch == '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          UPSTREAM_VERSION: ${{ steps.base.outputs.upstream }}
         run: node scripts/journey-status.ts branch --base "$CHANGE_BASE"
       # Count the deferred Linux parts in the same selection pass as the
       # Windows list, rather than scan the test graph twice.
@@ -1502,6 +1510,7 @@ jobs:
           platforms: ${{ steps.journeys.outputs.platforms }}
           every-on-mac: ${{ steps.journeys.outputs.mac-once }}
           base: ${{ steps.journeys.outputs.base }}
+          repeat-base: ${{ steps.base.outputs.upstream || 'origin/main' }}
           hosted-timings: ${{ !vars.LINUX_RUNNER && !fromJSON(vars.LINUX_QUEUES || '{}').journeys }}
 
   # The journeys the change's chooser lists, run beside the branch check's
@@ -1531,6 +1540,7 @@ jobs:
       files: ${{ needs.journeys-list.outputs.journeys-files }}
       platforms: ${{ needs.journeys-list.outputs.journeys-platforms }}
       mac_once: ${{ needs.journeys-list.outputs.journeys-mac-once == 'true' }}
+      base: ${{ needs.journeys-list.outputs.journeys-repeat-base }}
       change_base: ${{ needs.journeys-list.outputs.journeys-base }}
       placement: ${{ needs.journeys-list.outputs.journeys-placement }}
 

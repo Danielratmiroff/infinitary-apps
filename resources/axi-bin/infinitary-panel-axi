@@ -249,36 +249,37 @@ done
 # Receipt transport owns a cancelable curl child, so a completed payload leaves
 # no request tail holding its streams or continuing receipt polling.
 if [ "$load_operation" = receipt ]; then
-  output=
   canceled=
   transport=
-  finish_receipt() {
-    trap '' TERM INT HUP
-    if [ -n "$transport" ]; then kill "$transport" 2>/dev/null; wait "$transport" 2>/dev/null; fi
-    [ -z "$output" ] || rm -f "$output"
-    exit 1
-  }
+  again=1
+  # Each signal is passed on until curl has ended, with the wait out of the
+  # trap, as in infinitary-load-run's receipt worker.
   cancel_receipt() {
     canceled=1
-    [ "$transport" = starting ] || finish_receipt
+    again=1
+    [ -z "$transport" ] || kill "$transport" 2>/dev/null
   }
   trap cancel_receipt TERM INT HUP
   # The file is made and gives up its name as in infinitary-load-run's receipt
   # worker, so neither a cancel nor the kill that follows it leaves one behind.
   output=$(trap '' TERM INT HUP; exec mktemp) || exit 1
   exec 3>"$output" 4<"$output" || exit 1
-  rm -f "$output" && output=
-  transport=starting
+  rm -f "$output"
+  [ -z "$canceled" ] || exit 1
   "$curl" -q --silent --show-error --noproxy '*' --max-time 120 \
     -H @"$key" --data-urlencode "tool=$tool" --data-urlencode "bin=$0" \
     --data-urlencode "cwd=$cwd" --data-urlencode "cap=$cap" \
     --data-urlencode "started=$started" --data-urlencode "shell=$shell" \
     "$@" "http://$address/run" >&3 2>&1 &
   transport=$!
-  [ -z "$canceled" ] || finish_receipt
-  wait "$transport"
-  status=$?
+  [ -z "$canceled" ] || kill "$transport" 2>/dev/null
+  while [ -n "$again" ]; do
+    again=
+    wait "$transport"
+    status=$?
+  done
   transport=
+  [ -z "$canceled" ] || exit 1
   answer=$(cat <&4)
   trap - TERM INT HUP
 else

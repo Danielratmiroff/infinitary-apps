@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { STATUS } from "../scripts/journey-status.ts";
 import { statusProject, statusStep } from "./helpers/statusProject";
 
@@ -138,5 +138,49 @@ describe("a branch built on a practice version (scripts/journey-status.ts)", () 
     ]);
     expect(covers.code).toBe(0);
     expect(covers.outputs).toBe("proves=true\njourneys=1\n");
+  });
+});
+
+// A fork's branch that merges upstream in requests the journeys the fork's own
+// changes reach, measured from the upstream version (docs/testing/fork-syncs.md).
+describe("an earlier proof of a fork's branch that brings upstream in (scripts/journey-status.ts)", () => {
+  const DIAL = "tests/e2e/dial-reading.spec.ts";
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  /** The fork's branch over upstream's newest version, whose changes reach the dial journey. */
+  function sync() {
+    const at = project();
+    at.git("update-ref", "refs/remotes/origin/main", "main");
+    at.git("checkout", "-q", "-b", "upstream");
+    const upstream = at.write({
+      "src/dial.ts": "export function turn(): number {\n  return 1;\n}\n",
+      [DIAL]: 'import { turn } from "../../src/dial";\n\ntest("turns", () => turn());\n',
+    });
+    at.git("checkout", "-q", "inf/meter");
+    at.git("merge", "-q", "--no-ff", "-m", "merge upstream", "upstream");
+    return { at, upstream, merged: at.git("rev-parse", "HEAD") };
+  }
+
+  it("keeps the proof while later files reach none of its journeys", async () => {
+    const { at, upstream, merged } = sync();
+    at.write({ "docs/meter.md": "# Meter\n\nHow to read it.\n" });
+    vi.stubEnv("UPSTREAM_VERSION", upstream);
+    const { code, posted } = await step(at, ["branch", "--base", upstream], merged);
+    expect(code).toBe(0);
+    expect(posted).toMatchObject([
+      { description: `1 journeys proved at ${merged.slice(0, 7)}; later files reach none of them` },
+    ]);
+  });
+
+  it("drops the proof of a version that lacks the upstream version", async () => {
+    const { at, upstream } = sync();
+    vi.stubEnv("UPSTREAM_VERSION", upstream);
+    const { code, posted, outputs } = await step(at, ["branch", "--base", upstream], at.proved);
+    expect(code).toBe(0);
+    expect(posted).toEqual([]);
+    expect(outputs).toContain(`files=${JOURNEY}\n`);
   });
 });
