@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -56,6 +56,11 @@ function git(args: string[], cwd = ROOT, env?: NodeJS.ProcessEnv): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", env, maxBuffer: 256 * 1024 * 1024 });
 }
 
+function holds(version: string, commit: string): boolean {
+  const { status } = spawnSync("git", ["merge-base", "--is-ancestor", commit, version], { cwd: ROOT, stdio: "ignore" });
+  return status === 0;
+}
+
 function requestList(base: string, head: string, tree = false): string[] {
   return [...requested(affected(base, head, { tree })).keys()].sort();
 }
@@ -64,7 +69,7 @@ function requestList(base: string, head: string, tree = false): string[] {
  * The list `affected-journeys.ts --request` gave at the proved version, read
  * by that version's own chooser in a worktree of it, as journeys.yml read it.
  */
-function listAt(version: string): string[] {
+function listAt(version: string, base: string): string[] {
   // Its real path: the chooser runs only when its own path matches the one it was started by,
   // and a temporary folder can sit behind a link, as macOS's does.
   const dir = realpathSync(mkdtempSync(join(process.env.RUNNER_TEMP ?? tmpdir(), "proved-")));
@@ -73,7 +78,7 @@ function listAt(version: string): string[] {
     symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"));
     const out = execFileSync(
       process.execPath,
-      [join(dir, "scripts/affected-journeys.ts"), "--request", "--base", "origin/main", "--head", "HEAD", "--json"],
+      [join(dir, "scripts/affected-journeys.ts"), "--request", "--base", base, "--head", "HEAD", "--json"],
       { cwd: dir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
     );
     return Object.keys(JSON.parse(out) as Record<string, unknown>).sort();
@@ -157,7 +162,15 @@ async function keptProof(
       console.log(`The proved version ${run.head_sha} can no longer be fetched, so its proof cannot be read.`);
       return undefined;
     }
-    const proved = listAt(run.head_sha);
+    // A fork's sync requested its journeys from the upstream version it brings
+    // in (docs/testing/fork-syncs.md): read from main, or from one the proved
+    // version lacks, the list would name journeys no run proved.
+    const upstream = process.env.UPSTREAM_VERSION;
+    if (upstream && !holds(run.head_sha, upstream)) {
+      console.log(`The proved version ${run.head_sha} lacks upstream's ${upstream}, so its proof does not hold.`);
+      return undefined;
+    }
+    const proved = listAt(run.head_sha, upstream || "origin/main");
     // The files that differ from the proved version, read tree to tree, so a
     // rebase brings in only main's newer files, never the change's own edits again.
     const since = requestList(run.head_sha, head, true);

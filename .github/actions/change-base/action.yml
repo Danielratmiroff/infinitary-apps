@@ -23,6 +23,9 @@ outputs:
   batch:
     description: The batch or practice version the branch is built on, when the batch's own run checks it in its place; empty when it is built on none, or adds another change's work over it
     value: ${{ steps.find.outputs.batch }}
+  upstream:
+    description: The upstream commit a fork's sync brings in, which its tests are measured from; empty on every other branch
+    value: ${{ steps.find.outputs.upstream }}
 runs:
   using: composite
   steps:
@@ -31,6 +34,7 @@ runs:
       env:
         FROM: ${{ inputs.from }}
         SIZE_HEADROOM: ${{ inputs.size-headroom }}
+        FORK: ${{ github.event.repository.fork }}
         MAIN_FILES: ${{ inputs.main-files }}
         REUSE_REQUEST: ${{ inputs.reuse-request }}
         EVENT: ${{ github.event_name }}
@@ -112,7 +116,35 @@ runs:
             started_on=${deleted#* }
           fi
         fi
-        echo "CHANGE_BASE=$base" >> "$GITHUB_ENV"
+        # A fork's branch that merges upstream's main in is measured from the
+        # upstream commit it brings (upstream-version.py), which upstream's own
+        # checks tested. Every job of a run reads this on one hourly allowance
+        # of requests, so a pushed branch that adds no merge asks nothing; a
+        # pull request's shallow checkout cannot tell.
+        upstream=
+        if [ "$FORK" = true ] && [ "$base" = "$left" ]; then
+          tip=HEAD
+          [ "$EVENT" != pull_request ] || tip=HEAD^2
+          if [ "$EVENT" = pull_request ] || [ -n "$(git rev-list --merges --max-count=1 "$left..HEAD")" ]; then
+            if ! upstream=$(python3 -I "$GITHUB_ACTION_PATH/upstream-version.py" "$(git rev-parse "$tip")" "$(git rev-parse "$FROM")"); then
+              echo "::error title=Upstream version unread::Could not read which upstream version this branch brings in; run this check again."
+              exit 1
+            fi
+          fi
+        fi
+        if [ -n "$upstream" ]; then
+          echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
+          echo "UPSTREAM_VERSION=$upstream" >> "$GITHUB_ENV"
+          echo "::notice title=Measured from upstream::This branch brings in upstream's main up to $upstream, whose tests upstream's own checks ran there, so this check selects its tests and journeys by what this repository adds to that version (docs/testing/fork-syncs.md)."
+        fi
+        # The code checks, which read main's files, keep the fork's own main:
+        # the release notes, the migration order and pnpm check read the
+        # fork's records since it.
+        if [ "$MAIN_FILES" = true ]; then
+          echo "CHANGE_BASE=$base" >> "$GITHUB_ENV"
+        else
+          echo "CHANGE_BASE=${upstream:-$base}" >> "$GITHUB_ENV"
+        fi
         in_batch=
         if [ "$base" != "$left" ]; then
           # A failed test step writes the version's stale generated files again
@@ -200,9 +232,12 @@ runs:
         # records checks) and main itself, which the Release notes and
         # Languages on main steps merge the branch onto. `git diff` downloads
         # all the files a comparison lacks in one request, and makes none when
-        # it lacks none. A pull request's checkout holds file contents.
+        # it lacks none. A pull request's checkout holds file contents, but
+        # only two commits, so a fork's sync fetches the upstream version's
+        # files and the history that joins the two, with the sign-in
+        # actions/checkout saved.
         if [ "$EVENT" != pull_request ]; then
-          compared="$base $size"
+          compared="$base $size $upstream"
           if [ "$MAIN_FILES" = true ]; then
             compared="$compared $left $(git rev-parse "$FROM")"
           elif [ -z "$in_batch" ]; then
@@ -213,5 +248,18 @@ runs:
               echo "::error title=Older files unread::Could not download the files that differ at $commit after three tries; run this check again."
               exit 1
             fi
+          done
+        fi
+        if [ "$EVENT" = pull_request ] && [ -n "$upstream" ]; then
+          for try in 1 2 3; do
+            if git fetch -q --no-tags --depth=1 origin "$upstream" &&
+              git fetch -q --no-tags --unshallow --filter=tree:0 origin "$(git rev-parse HEAD)"; then
+              break
+            fi
+            if [ "$try" = 3 ]; then
+              echo "::error title=Upstream version unread::Could not fetch upstream's version $upstream after three tries; run this check again."
+              exit 1
+            fi
+            sleep $((try * ${PRACTICE_LIST_PAUSE_SECONDS:-10}))
           done
         fi
