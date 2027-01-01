@@ -4,6 +4,7 @@ import {
   chmodSync,
   existsSync,
   mkdirSync,
+  ReadStream,
   readdirSync,
   readFileSync,
   realpathSync,
@@ -651,7 +652,8 @@ describe("shared-code process-state guard", () => {
   // A shared unit file that autospied node:fs left ReadStream's open spied, and
   // later files in its worker hung on a file hash whose read stream never
   // opened (replyFiles.restart and crewSteer.pictures on Linux); the guard
-  // fails the file that leaves the spies.
+  // fails the file that leaves the spies. Node 25 removed that open (DEP0135),
+  // so the stream's close stands for its prototype on every Node.
   it("refuses a file that leaves Vitest spies on node:fs's own objects", () => {
     const run = runFixture(
       scratchDir("infinitary-shared-code-"),
@@ -660,7 +662,9 @@ describe("shared-code process-state guard", () => {
     );
     expect(run.status).toBe(1);
     expect(run.output).toContain("isolatedUnit");
-    expect(run.output).toContain('"fs.ReadStream.prototype.open"');
+    expect(run.output).toContain('"fs.ReadStream.prototype.close"');
+    if ("open" in ReadStream.prototype)
+      expect(run.output).toContain('"fs.ReadStream.prototype.open"');
   }, 120_000);
 
   // A crew computer's shell already holds the value the Claude SDK writes on import

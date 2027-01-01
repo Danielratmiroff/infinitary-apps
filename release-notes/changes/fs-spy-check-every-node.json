@@ -1,0 +1,8 @@
+{
+  "exclusions": [
+    {
+      "id": "fs-spy-check-every-node",
+      "reason": "Tests only: the check that a test file leaves no spies on Node's file functions no longer expects a method Node 25 removed, so it passes on Node 24, 25 and 26. The app does not change."
+    }
+  ]
+}
