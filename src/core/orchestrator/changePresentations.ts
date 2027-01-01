@@ -204,6 +204,12 @@ export class ChangePresentations {
             throw new Error("The code changed. Prepare a story for the current committed version.");
           const branch = await this.options.branch?.(taskId);
           const destination = await storyDestination(target);
+          if (staged.fullDescription !== undefined) {
+            if (!hostedPresentation(destination) || presentationFormat(destination) !== "gitlab")
+              throw new Error("Use fullDescription only on a GitLab merge request of its own.");
+            if (staged.projectText)
+              throw new Error("Put all public text in fullDescription, without projectText.");
+          }
           const kept = this.options.tasks.delivery.changePresentation(taskId, branch);
           const at = kept && { number: storyNumberOf(kept) };
           const address = how.approvedAddress;
@@ -486,7 +492,12 @@ export class ChangePresentations {
       return change;
     }
     const destination = story.destination;
-    if (nativePresentationMedia(destination) && !forge.attachments)
+    const fullDescription = story.fullDescription;
+    if (fullDescription !== undefined && (around || forge.storyInComment))
+      throw new Error(
+        "A fullDescription replaces the merge request body; it cannot use around or a story comment.",
+      );
+    if (fullDescription === undefined && nativePresentationMedia(destination) && !forge.attachments)
       throw new Error("Native evidence publication is not available on this host.");
     const words = hostWords(forge);
     const requireSelected = (change: ForgeChange | null) => {
@@ -599,7 +610,9 @@ export class ChangePresentations {
       ledger = this.ledgerAt(taskId, branch, at);
     }
     // The app's own texts that may stand in the description now.
-    const written = [ledger.publication?.region, ledger.published?.region];
+    const written = [ledger.publication, ledger.published].map((entry) =>
+      entry?.wholeDescription ? undefined : entry?.region,
+    );
     // INF-1793, INF-7476: on github.com a Careful version's record ends the app's own region,
     // only where the project's checks read it or a crewmate asked for it.
     const attests = opening?.attests?.(story.head) ?? false;
@@ -627,6 +640,26 @@ export class ChangePresentations {
       : ledger.reconciled?.story === true;
     const findable = reviewed ? [...written, previousRegion] : written;
     const bodyFor = (region: string, current: ForgeChange | null): string => {
+      if (fullDescription !== undefined) {
+        const body = presentationLines(current?.body ?? "");
+        const reviewedBody =
+          recovery?.replaceRegion ??
+          (ledger.published?.wholeDescription ? ledger.published.region : undefined);
+        if (
+          current &&
+          (body !== "" || ledger.published !== undefined) &&
+          body !== presentationLines(fullDescription) &&
+          (reviewedBody === undefined || body !== presentationLines(reviewedBody))
+        )
+          throw new PresentationAroundError(
+            `Nothing was sent: the current ${words.change} description differs from the last full description. Show it and the proposed fullDescription on a card; after a deliberate replacement choice pass the exact current body as recovery.replaceRegion.`,
+          );
+        return fullDescription;
+      }
+      if (ledger.published?.wholeDescription)
+        throw new PresentationAroundError(
+          "Keep fullDescription in the saved story for this merge request; it has no generated region to replace.",
+        );
       if (around && !current)
         throw new PresentationAroundError(
           `Nothing was sent: around changes the words around the story on an open ${words.change}. On its first publication, put them in the story's projectText.`,
@@ -660,7 +693,8 @@ export class ChangePresentations {
     };
     // Render the actual layout, escaping, links and recovery-preserved words before sending files.
     bodyFor(
-      kept?.region ??
+      fullDescription ??
+        kept?.region ??
         attested(
           presentationMarkdown(
             story,
@@ -682,6 +716,7 @@ export class ChangePresentations {
     // Uploading may have taken time. No write until code, destination and all retained files still match.
     await this.validateCurrent(story, forge, branch, remoteOnly);
     const region =
+      fullDescription ??
       kept?.region ??
       attested(
         presentationMarkdown(story, urls, existing ? checks : "pending", this.records(taskId)),
@@ -692,6 +727,13 @@ export class ChangePresentations {
     if (fresh && fresh.headSha !== story.head)
       throw new Error("The pushed code does not match this story.");
     // A person may have added words during upload. Recheck before any description write.
+    if (
+      fullDescription !== undefined &&
+      presentationLines(existing?.body ?? "") !== presentationLines(fresh?.body ?? "")
+    )
+      throw new PresentationAroundError(
+        `Nothing was sent: the ${words.change} description changed during publication. Read it again.`,
+      );
     const body = bodyFor(region, fresh);
     const rename = renameFor(story, ledger, fresh, forge, title);
     if (
@@ -709,6 +751,7 @@ export class ChangePresentations {
       state: "sending",
       region,
       regionHash: hash(region),
+      ...(fullDescription !== undefined ? { wholeDescription: true } : {}),
       contentHash: inherited?.contentHash ?? kept?.contentHash ?? presentationContentHash(story),
       ...(inherited
         ? { refreshOf: inherited.refreshOf }
@@ -761,7 +804,9 @@ export class ChangePresentations {
         // A description read back exactly as sent confirms the write even where a person's
         // copies of the story leave none of them told apart as the app's.
         (presentationLines(read.body ?? "") !== presentationLines(body) &&
-          readPresentationRegion(read.body ?? "", taskId, [region]) !== presentationLines(region))
+          (publication.wholeDescription ||
+            readPresentationRegion(read.body ?? "", taskId, [region]) !==
+              presentationLines(region)))
       )
         throw new Error(
           "The story write did not read back exactly; a simultaneous edit or an uncertain write needs reconciliation.",
@@ -954,6 +999,8 @@ export class ChangePresentations {
     destination: HostedPresentationDestination,
     forge: Forge,
   ): void {
+    if (story.fullDescription !== undefined)
+      throw new Error("A batched change cannot set the batch merge request's full description.");
     const limit = presentationBodyLimit(presentationFormat(destination));
     const region = presentationMarkdown(
       story,
@@ -1028,6 +1075,8 @@ export class ChangePresentations {
       );
       if (!hostedPresentation(story.destination))
         throw new Error("A batch needs a host that keeps a description.");
+      if (story.fullDescription !== undefined)
+        throw new Error("A batched change cannot set the batch merge request's full description.");
       await this.validatePrepared(story, forge, true);
       const urls = await this.attachments.upload(story, branch, forge, story.destination);
       return { story, region: presentationMarkdown(story, urls, "pending", this.records(taskId)) };

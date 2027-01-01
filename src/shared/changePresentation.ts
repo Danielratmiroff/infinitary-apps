@@ -199,6 +199,7 @@ export const changePresentationDraftSchema = z
     unfinished: z.array(words).max(20),
     /** Public project-required fields, issue references or template text, outside the owned region. */
     projectText: z.string().max(12000).optional(),
+    fullDescription: z.string().min(1).optional(),
   })
   .superRefine(evidenceRelations)
   .superRefine(ownFaults);
@@ -389,6 +390,7 @@ const savedPresentationShape = z.strictObject({
   afterMerge: afterMergeStepsSchema.optional(),
   unfinished: z.array(words),
   projectText: z.string(),
+  fullDescription: z.string().min(1).optional(),
   assets: z.array(presentationAssetSchema),
   pictures: z.array(cardPictureSchema),
 });
@@ -503,8 +505,9 @@ export type PresentationPublication = {
   revision: number;
   head: string;
   state: "sending" | "confirmed" | "uncertain";
-  /** The exact generated region sent; surrounding human text is not owned by the app. */
+  /** The exact generated region sent, or the complete authored description when marked. */
   region: string;
+  wholeDescription?: true;
   regionHash: string;
   /** The content the completion offer approved; the host's republication inherits it. */
   contentHash?: string;

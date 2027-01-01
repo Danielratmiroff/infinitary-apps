@@ -53,15 +53,24 @@ export class StoryReconciliation {
     const found = observed ?? (await forge.changeFor(branch, which));
     const ledger = this.host.ledgerAt(story.taskId, branch, at);
     const words = hostWords(forge);
-    const written = [publication.region, ledger.published?.region];
+    const written = [publication, ledger.published].map((entry) =>
+      entry?.wholeDescription ? undefined : entry?.region,
+    );
     if (found && (publication.number === undefined || publication.number === found.number)) {
-      const region = readPresentationRegion(found.body ?? "", story.taskId, written);
+      const body = presentationLines(found.body ?? "");
+      const readRegion = () => readPresentationRegion(body, story.taskId, written);
+      const region = publication.wholeDescription ? body : readRegion();
+      const lastPublished = ledger.published;
+      const restored =
+        lastPublished &&
+        (lastPublished.wholeDescription ? body : readRegion()) ===
+          presentationLines(lastPublished.region);
       if (region === presentationLines(publication.region)) {
         await this.host.confirm(story.taskId, branch, { ...publication, number: found.number }, at);
         return found;
       }
       if (
-        (ledger.published && region === presentationLines(ledger.published.region)) ||
+        restored ||
         (ledger.reconciled && region === presentationLines(ledger.reconciled.region))
       ) {
         this.host.tasks.delivery.updateChangePresentation(
@@ -73,12 +82,9 @@ export class StoryReconciliation {
           branch,
           at,
         );
-        const restored =
-          ledger.published && region === presentationLines(ledger.published.region)
-            ? "The last confirmed story"
-            : "The reviewed edit";
+        const text = restored ? "The last confirmed story" : "The reviewed edit";
         throw new Error(
-          `${restored} is still on ${words.place}. Its state is restored; call ${appTool("open_change")} deliberately to retry the replacement.`,
+          `${text} is still on ${words.place}. Its state is restored; call ${appTool("open_change")} deliberately to retry the replacement.`,
         );
       }
       // A deliberate replacement is bound to the exact edit shown on the crewmate’s card.
@@ -95,7 +101,9 @@ export class StoryReconciliation {
             reconciled: {
               number: found.number as number,
               region,
-              story: storyAlone(region, story.taskId, written) || undefined,
+              story:
+                (!publication.wholeDescription && storyAlone(region, story.taskId, written)) ||
+                undefined,
             },
           }),
           branch,
@@ -103,6 +111,10 @@ export class StoryReconciliation {
         );
         return undefined;
       }
+      if (publication.wholeDescription)
+        throw new Error(
+          `The full description did not read back exactly. Show the current ${words.change} description and the proposed one on a card; after a deliberate replacement choice pass the exact current body as recovery.replaceRegion.`,
+        );
       replacePresentationRegion(
         found.body ?? "",
         publication.region,
