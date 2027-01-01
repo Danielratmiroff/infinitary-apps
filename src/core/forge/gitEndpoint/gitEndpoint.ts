@@ -84,6 +84,12 @@ export type GitEndpointOptions = {
     host: string,
     repository: string,
   ) => readonly string[] | Promise<readonly string[]>;
+  /** Why a push with these push options sends nothing, or undefined. */
+  pushRefusal?: (
+    host: string,
+    repository: string,
+    options: readonly string[],
+  ) => string | undefined;
   /** A refusal or failure, for the code-host health log; never holds the sign-in. */
   log: (line: string) => void;
   /** The host turned the sign-in away: its key, else the host's own sign-in. */
@@ -1030,7 +1036,15 @@ export class GitEndpoint {
           : "",
       workingBranches: working ?? new Set(),
     };
-    const verdicts = pushVerdicts(opening.commands, rights, facts);
+    const refused = this.options.pushRefusal?.(host, repository, opening.options ?? []);
+    const verdicts = refused
+      ? opening.commands.map(({ ref }) => ({
+          ref,
+          allowed: false,
+          reason: refused,
+          creates: false,
+        }))
+      : pushVerdicts(opening.commands, rights, facts);
     if (verdicts.some((verdict) => !verdict.allowed)) {
       if (owner.kind === "cleanup")
         owner.refused.push(...verdicts.filter((v) => !v.allowed).map((v) => v.ref));

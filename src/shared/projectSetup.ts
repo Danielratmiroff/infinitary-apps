@@ -260,7 +260,8 @@ export function setupSettingsWords(
         ? devicePlace(devices, repo.runsOn).where
         : `on ${HERE.this}`;
   return [
-    `changes go as ${PROJECT_DELIVERY_WORDS[repo.delivery]} (${repo.delivery})`,
+    // i18n-exempt: told only to the first mate, whose text stays English
+    `changes go as ${PROJECT_DELIVERY_WORDS[repo.delivery]} (${repo.delivery})${repo.storyRequests ? ", one for each story" : ""}`,
     repo.autonomy
       ? `${AUTONOMY_WORDS.putsInItself.toLowerCase()} (autonomy on)`
       : `${AUTONOMY_WORDS.asksFirst.toLowerCase()} (autonomy off)`,

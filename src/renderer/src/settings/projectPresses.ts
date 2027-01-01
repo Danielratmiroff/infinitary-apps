@@ -54,6 +54,7 @@ function patched(repo: RepoView, patch: RepoPolicyPatch, at: number): RepoView {
     autonomy: patch.autonomy ?? repo.autonomy,
     decisionCards: patch.decisionCards ?? repo.decisionCards,
     mergeNotes: patch.mergeNotes ?? repo.mergeNotes,
+    storyRequests: patch.storyRequests ?? repo.storyRequests,
   };
   if (patch.scope !== undefined) next.scope = patch.scope;
   if (patch.costLimit !== undefined) next.costLimit = patch.costLimit;

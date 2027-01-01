@@ -8,6 +8,7 @@ import {
 } from "node:http";
 import type { AddressInfo } from "node:net";
 import { delimiter, join } from "node:path";
+import type { RepoView } from "@shared/repos";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cleanGitEnv,
@@ -18,6 +19,7 @@ import {
 } from "../../../../tests/helpers/gitHttpHost";
 import { scratchDir } from "../../../../tests/helpers/scratchDirs";
 import { gitOperationKey, gitRouteEnv, gitRouteParameters } from "../../hostEnv";
+import { storyPushRefusal } from "../../orchestrator/storyOpening";
 import { KEPT_LEFTOVERS_FILE } from "../../tasks/leftBehind";
 import { sweepLeftovers } from "../../tasks/leftoverPrograms";
 import { taskStopsCommand } from "../../tasks/taskStops";
@@ -153,6 +155,8 @@ let work: string;
 let template: string;
 const logs: string[] = [];
 let owned: string[] = [OWNED];
+/** Whether the project opens one request per story. */
+let oneRequest = false;
 
 function git(args: string[], cwd: string, env: NodeJS.ProcessEnv) {
   return new Promise<{ code: number; stdout: string; stderr: string }>((resolve) => {
@@ -401,6 +405,8 @@ beforeAll(async () => {
   route.attach({
     ownedBranches: () => owned,
     workingBranches: () => ["release"],
+    pushRefusal: (_host, _repository, options) =>
+      storyPushRefusal([{ storyRequests: oneRequest } as RepoView], () => true, options),
     accountFor: (_owner, _host, repository) =>
       repository.startsWith("o/held") ? { account: SIGNED_OUT } : {},
   });
@@ -479,6 +485,7 @@ afterAll(async () => {
 beforeEach(() => {
   logs.length = 0;
   owned = [OWNED];
+  oneRequest = false;
 });
 
 /** Points the template clone's origin at the run's remote. */
@@ -737,6 +744,27 @@ describe("pushes the endpoint refuses, per ref and before the host", () => {
     expect(gitSync(["for-each-ref"], bare, run.env)).toBe(before);
     expect(logs.some((line) => line.startsWith("git endpoint: refused refs/"))).toBe(true);
     expect(logs.join("\n")).not.toContain(SIGN_IN);
+  });
+});
+
+// The captain's third delivery choice: a request opens only on their click, and GitLab
+// opens one from a push whose options ask for it.
+describe("a push that asks the host to open a merge request", () => {
+  const ASKS = ["push", "-o", "merge_request.create", "origin", OWNED];
+
+  it("is refused before the host where the project opens one request per story", async () => {
+    oneRequest = true;
+    const run = prepare("asks for a merge request", "endpoint");
+    const push = await inClient(run, ASKS);
+    expect(push.code).not.toBe(0);
+    expect(push.stderr).toContain("one request per story");
+    expect(host.seen.some((e) => e.url.endsWith("/git-receive-pack"))).toBe(false);
+  });
+
+  it("reaches the host where the project has the choice off", async () => {
+    const run = prepare("asks for a merge request, off", "endpoint");
+    expect((await inClient(run, ASKS)).code).toBe(0);
+    expect(host.seen.some((e) => e.url.endsWith("/git-receive-pack"))).toBe(true);
   });
 });
 

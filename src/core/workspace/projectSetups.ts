@@ -44,6 +44,7 @@ import {
 import { type Rigor, rigorSchema } from "@shared/rigor";
 import { CLOUD } from "@shared/runsIn";
 import { signInPlace } from "@shared/signIns";
+import { deliveryPickWords } from "@shared/storyRequests";
 import { AUTONOMY_WORDS, PROJECT_DELIVERY_WORDS, RIGOR_WORDS } from "@shared/vocabulary";
 import { resolveTakingWork, resolveWorkComputer } from "@shared/workComputer";
 import type { FolderComputers } from "../computers/folders";
@@ -149,6 +150,7 @@ type ResolvedSetupChoice = {
   name: string;
   spec: RepoSetupSpec;
   delivery: RepoDelivery;
+  storyRequests?: boolean;
   autonomy: boolean;
   rigor: Rigor;
   runsOn: string | null;
@@ -768,6 +770,7 @@ export class ProjectSetups {
     }
     const patch: Partial<RepoPolicyPatch> = {
       ...(choice.delivery !== repo.delivery ? { delivery: choice.delivery } : {}),
+      ...(choice.storyRequests ? { storyRequests: true } : {}),
       ...(choice.autonomy !== repo.autonomy ? { autonomy: choice.autonomy } : {}),
       ...(choice.rigor !== repo.rigor ? { rigor: choice.rigor } : {}),
     };
@@ -885,15 +888,18 @@ function resolveSetupChoice(
   pick: (field: Exclude<(typeof FIELDS)[keyof typeof FIELDS], "include">) => string | undefined,
 ): ResolvedSetupChoice {
   const spec = pick(FIELDS.landing) === "clone" && item.clone ? item.clone : item.setup;
-  const delivery =
-    repoDeliverySchema.safeParse(pick(FIELDS.delivery)).data ?? item.proposed.delivery;
+  const picked = pick(FIELDS.delivery);
+  const storyRequests = picked === "story-pr";
+  const delivery = storyRequests
+    ? "direct-pr"
+    : (repoDeliverySchema.safeParse(picked).data ?? item.proposed.delivery);
   const rigor = rigorSchema.safeParse(pick(FIELDS.care)).data ?? item.proposed.rigor;
   const asks = pick(FIELDS.autonomy);
   const autonomy = asks === "merges" ? true : asks === "asks" ? false : item.proposed.autonomy;
   const where = pick(FIELDS.runsOn);
   const runsOn =
     where === undefined ? item.proposed.runsOn : where === RUNS_ON_THIS_MAC ? null : where;
-  return { name: item.name, spec, delivery, autonomy, rigor, runsOn };
+  return { name: item.name, spec, delivery, storyRequests, autonomy, rigor, runsOn };
 }
 
 function pickAnswer(answers: readonly CardAnswer[] | undefined, name: string): string | undefined {
@@ -1081,11 +1087,11 @@ function settingRows(
     radios(
       WORDS.delivery,
       fieldName(FIELDS.delivery),
-      (["direct-pr", "queue-pr", "local-only"] as const)
-        .filter((value) => deliveries.includes(value))
+      (["direct-pr", "story-pr", "queue-pr", "local-only"] as const)
+        .filter((value) => deliveries.includes(value === "story-pr" ? "direct-pr" : value))
         .map((value) => ({
           value,
-          label: leading(PROJECT_DELIVERY_WORDS[value]),
+          label: leading(deliveryPickWords(value)),
         })),
       proposed.delivery,
     ),

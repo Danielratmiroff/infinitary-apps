@@ -376,6 +376,7 @@ export const repoPolicyPatchSchema = z
     contributionDestination: contributionDestinationSchema.optional(),
     placementRequirements: placementRequirementsSchema.nullable().optional(),
     delivery: repoDeliverySchema.optional(),
+    storyRequests: z.boolean().optional(),
     autonomy: z.boolean().optional(),
     /**
      * Settings → Projects' Decision cards (docs/fleet.md, "Decision cards"):
@@ -573,6 +574,7 @@ export const repoViewSchema = z.object({
   /** A successful host inspection, including a direct route with no fork requirement. */
   contributionChecked: z.boolean().optional(),
   delivery: repoDeliverySchema,
+  storyRequests: z.boolean().optional(),
   /** On = the agent may land green finished work on this repo by itself. */
   autonomy: z.boolean(),
   /**

@@ -61,6 +61,7 @@ import { asSentence, openLimitWords, refusedOpenWords } from "./openRefusalWords
 import { goesElsewhere, openElsewhereWords } from "./otherBranch";
 import { publicationRepo } from "./publicationRepo";
 import { carryPassedReview, sameFilesOf, taskChangeReader } from "./reviewCarry";
+import { spendStoryYes, storyOpeningHold } from "./storyOpening";
 import { batchSquash } from "./storySquash";
 
 /**
@@ -820,6 +821,16 @@ export class ChangePublication {
         );
       if (!current || !policy || !opensPullRequest(policy.delivery.value))
         return "Cannot open the change: its delivery policy changed. Read the current task record.";
+      const held =
+        !existing &&
+        storyOpeningHold(
+          this.options.tasks,
+          current.repoId ? this.options.repos.get(current.repoId) : undefined,
+          taskId,
+          branch,
+          input.title,
+        );
+      if (held) return held;
       let prerequisite: string | undefined;
       let validationHead: string | undefined;
       if (
@@ -1161,6 +1172,7 @@ export class ChangePublication {
         });
         if (!hasChangeRequests(forge.kind)) described = keepsNoDescription(forge);
       }
+      if (!existing) spendStoryYes(this.options.tasks, taskId, branch);
       if (
         prerequisite &&
         ["started", "unknown"].includes(
@@ -1442,12 +1454,15 @@ export class ChangePublication {
         ({ change, said: described } = await this.redescribe(forge, branch, existing, input));
       } else {
         if (input.body === undefined) return "The pull request description is missing.";
+        const held = storyOpeningHold(this.options.tasks, repo, record.id, branch, input.title);
+        if (held) return held;
         change = await forge.openChange({
           branch,
           title: input.title,
           body: input.body,
           base: base ?? (await this.context.workBranch(repo, forge)),
         });
+        spendStoryYes(this.options.tasks, record.id, branch);
       }
       await this.selectOpened(record, forge, change, input.base, repo);
       this.checks.noteChange(record.id, { change, forge });

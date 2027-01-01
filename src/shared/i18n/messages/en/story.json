@@ -1,0 +1,5 @@
+{
+  "storyRequestsChoice": "one pull request per story",
+  "storyRequestsDescription": "Sub-tasks stay local. One pull request opens for the whole story, after your click.",
+  "storyRequestsTitle": "One pull request per story"
+}

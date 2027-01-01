@@ -181,6 +181,19 @@ So the crewmate's own reading of its change, when its working copy has another b
 Work that merges locally lands only the task's own branch (`landTaskWork`), so with another branch checked out its reading's line, `prepare_change`, `show_merge_card`, `emit_card` with its story and the local merge itself each refuse, naming both branches and the declaration, and save, show and merge nothing (`LOCAL_BRANCH_WORDS`, `src/core/orchestrator/changePublication.ts`).
 Evidence: `changeRebuild.test.ts` (the move and its reading, the repository's mark and task remote moved in a real folder with the old branch kept, the story and batch from the new branch, a closed own pull request, an undeclared branch's publication, and the refusals for a branch not checked out, the default, working and another task's branch, another task's saved branch, an open own pull request, a standing and a Careful approval, an approval recorded during the move and a move whose answer failed, each putting the mark and task remote back in a real folder, an undo that failed, and a repository that could not take the branch), `changeRebuild.review.git.test.ts` (the review names the new branch, through the supervisor on real git), `placedRebuild.test.ts` (a task on a computer that runs work, through the real home and computer: the mark moved there, moved back and moved again, the new branch brought home and opened, and the old branch kept there after the close) and `changeRebuild.local.git.test.ts` (work that merges locally, through the crewmate's tools on real git: each refusal naming both branches, the move, the story and merge card on the new branch and the click that lands it, the branch its local merge lands in refused, and a merge card with no story naming the task's branch, with no forge read).
 
+## One pull request per story
+
+A third choice beside pull requests and local merge, saved as the delivery `direct-pr` plus one flag per project (`docs/saved-data/story-requests.md`).
+When an approved plan has two or more change parts going into one branch of such a project,
+`withStories` (`src/core/tasks/storyParts.ts`) files each as a local-only sub-task and adds one last task that starts from their commits;
+research waiting on a sub-task still reads that sub-task,
+and stories that would wait on each other are refused.
+Every other task of the project stays as filed.
+A new request waits for the person's click in `open_change`,
+in the task's own project and in another one alike (`src/core/orchestrator/storyOpening.ts`);
+an already open request is updated without a second click.
+A push asking GitLab for a merge request with `merge_request.*` options is refused by the app's git endpoint on the first mate's computer; a computer that runs work has no such refusal.
+
 ## Contributing through an owned fork
 
 On GitHub, GitLab, Bitbucket Cloud and Bitbucket Data Center, `ProjectContributions` reads the sign-in's project access and the host's fork relationship through `Forge.contributions` for pull-request delivery, never to prepare a local-only change.

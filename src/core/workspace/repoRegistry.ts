@@ -68,7 +68,7 @@ import { noteSave, refuseLateSave } from "../storage/changeTurns";
 import { CostLimitStore } from "../storage/costLimitStore";
 import type { AppDatabase } from "../storage/db";
 import { type ProjectRecord, ProjectStore } from "../storage/projectStore";
-import type { SettingsStore } from "../storage/settingsStore";
+import { SettingsStore } from "../storage/settingsStore";
 import { prepared } from "../storage/statements";
 import { batchBranchNameRefusal, batchBranchRefusal } from "./batchBranchCheck";
 import { branchWhereProjectLives } from "./branchWhereProjectLives";
@@ -157,6 +157,7 @@ export class RepoRegistry {
   /** Each managed repo's project (task-system D5, INF-4220): born with its first row, archived with its last. */
   private readonly projects: ProjectStore;
   private readonly costLimits: CostLimitStore;
+  private readonly flags: SettingsStore;
   private readonly accounts: RepoAccounts;
   private readonly adding: RepoSetup;
   private taskBranches: (repoId: string) => readonly string[] = () => [];
@@ -197,6 +198,7 @@ export class RepoRegistry {
   ) {
     this.projects = new ProjectStore(db);
     this.costLimits = new CostLimitStore(db);
+    this.flags = new SettingsStore(db);
     this.accounts = new RepoAccounts(db);
     this.adding = new RepoSetup(db, fleetRoot, options, this.projects, this.accounts, {
       list: () => this.list(),
@@ -407,6 +409,12 @@ export class RepoRegistry {
         ...this.savedView(row),
         ...(row.kind === "personal" ? {} : { costLimit: limit }),
         ...(offered !== undefined && row.kind !== "personal" ? { batchesOffered: offered } : {}),
+        ...(row.kind === "personal"
+          ? {}
+          : {
+              storyRequests:
+                row.delivery === "direct-pr" && this.flags.getFlag(`story-requests:${row.id}`),
+            }),
       },
       appliedFileSettingsOf(row.file_settings_json),
       this.fileSettingsWaiting.get(row.id),
@@ -684,6 +692,10 @@ export class RepoRegistry {
             ))
         )
           this.db.prepare("UPDATE repos SET contribution_json = NULL WHERE id = ?").run(id);
+        // Another delivery turns the choice off, so coming back to pull requests starts without it.
+        const leaves = changes.delivery !== undefined && changes.delivery !== "direct-pr";
+        if (changes.storyRequests !== undefined || leaves)
+          this.flags.setFlag(`story-requests:${id}`, !leaves && changes.storyRequests === true);
         if (changes.costLimit !== undefined)
           this.costLimits.setLimit("project", id, changes.costLimit, Date.now());
         // Off keeps a record already there, with the task and evidence that started it.

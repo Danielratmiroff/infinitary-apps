@@ -1,0 +1,5 @@
+{
+  "storyRequestsChoice": "每個故事一個 pull request",
+  "storyRequestsDescription": "子任務保留在本機。在你點擊後，為整個故事開啟一個 pull request。",
+  "storyRequestsTitle": "每個故事一個 pull request"
+}

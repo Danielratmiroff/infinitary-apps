@@ -1,0 +1,5 @@
+{
+  "storyRequestsChoice": "một pull request cho mỗi story",
+  "storyRequestsDescription": "Các tác vụ con được giữ cục bộ. Sau khi bạn bấm, một pull request được mở cho cả story.",
+  "storyRequestsTitle": "Một pull request cho mỗi story"
+}

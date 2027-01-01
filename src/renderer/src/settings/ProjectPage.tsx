@@ -19,7 +19,6 @@ import * as m from "@shared/i18n/messages.generated";
 import {
   hostTakesBatches,
   ownsBatches,
-  projectDeliveryChoices,
   type RepoMoveResult,
   type RepoPolicyPatch,
   type RepoView,
@@ -30,9 +29,15 @@ import type { Rigor } from "@shared/rigor";
 import { CLOUD } from "@shared/runsIn";
 import type { DeviceSignIns } from "@shared/signIns";
 import {
+  deliveryDescription,
+  deliveryPatch,
+  deliveryPickOf,
+  deliveryPicks,
+  deliveryPickWords,
+} from "@shared/storyRequests";
+import {
   AUTONOMY_SWITCH_NAME,
   AUTONOMY_WORDS,
-  PROJECT_DELIVERY_WORDS,
   RIGOR_LABELS,
   RIGOR_WORDS,
 } from "@shared/vocabulary";
@@ -673,8 +678,11 @@ function RepositorySettings({
         note={
           personal
             ? PROJECT_POLICY_WORDS.workspace
-            : PROJECT_POLICY_WORDS.delivery(
-                repo.batchesOffered !== false || repo.delivery === "queue-pr",
+            : deliveryDescription(
+                repo,
+                PROJECT_POLICY_WORDS.delivery(
+                  repo.batchesOffered !== false || repo.delivery === "queue-pr",
+                ),
               )
         }
         error={refusal("delivery")}
@@ -687,12 +695,12 @@ function RepositorySettings({
             <GroupedPills
               name={m.settingsProjectsDeliveryTitle()}
               htmlName={`delivery-${repo.id}`}
-              value={repo.delivery}
-              options={projectDeliveryChoices(repo).map((value) => ({
+              value={deliveryPickOf(repo)}
+              options={deliveryPicks(repo).map((value) => ({
                 value,
-                label: PROJECT_DELIVERY_WORDS[value],
+                label: deliveryPickWords(value),
               }))}
-              onChange={(delivery) => onPatch({ delivery })}
+              onChange={(pick) => onPatch(deliveryPatch(pick))}
             />
           )
         }

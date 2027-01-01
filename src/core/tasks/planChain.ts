@@ -21,6 +21,7 @@ import { zodRefusal } from "@shared/zodRefusal";
 import type { SpawnIntent } from "../orchestrator/intentBrief";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
 import { isWorkWait } from "./sideEffectMoment";
+import { type Stories, storyConstraints, storyShape, withStories } from "./storyParts";
 import { TaskGraphRefusal } from "./taskGraph";
 import type { TaskService } from "./taskService";
 
@@ -734,6 +735,7 @@ type PlannedStart = {
   /** Empty on a chain already filed. */
   resolved: ResolvedPlan;
   careful: string[];
+  stories?: Stories;
   /** Each part's settings and the computer they name, by part id. */
   settings: Map<string, { settings: FiledSettings; computer?: string }>;
 };
@@ -776,8 +778,18 @@ export function plannedStart(
       careful: [],
       settings: new Map(),
     };
-  const resolved = resolvePlan(chain, offer.actions, input.changes, input.answers);
-  if ("refused" in resolved) return resolved;
+  const asked = resolvePlan(chain, offer.actions, input.changes, input.answers);
+  if ("refused" in asked) return asked;
+  const story = withStories(asked, {
+    repoOf: (part) => partRepoId(deps.repos, part, plan.repoId ?? undefined),
+    oneRequest: (repoId) => deps.repos.get(repoId)?.storyRequests === true,
+    title: plan.title,
+    careful: input.careful ? [...input.careful] : carefulFromAnswers(chain, input.answers),
+    changes: input.changes,
+  });
+  if (story.refused !== undefined) return { refused: story.refused };
+  const { stories, careful, changes } = story;
+  const resolved = { ...asked, parts: story.parts, stepNeeds: story.stepNeeds };
   const merges = (part: PlanPart) =>
     partPolicies(deps.repos, part, plan.repoId ?? undefined) !== null;
   const unmerged = resolved.parts.find(
@@ -813,14 +825,15 @@ export function plannedStart(
     );
     if (untagged) return { refused: untagged };
   }
-  const careful = input.careful ? [...input.careful] : carefulFromAnswers(chain, input.answers);
-  const unknownCareful = careful.find((id) => !chain.parts.some((part) => part.id === id));
+  const unknownCareful = careful.find(
+    (id) => !stories.last.has(id) && !chain.parts.some((part) => part.id === id),
+  );
   if (unknownCareful)
     // i18n-exempt: served only to the model that declared or files the chain
     return { refused: `careful names ${unknownCareful}, which is no part on the plan card.` };
   const settings: PlannedStart["settings"] = new Map();
   for (const part of partsInOrder(resolved.parts)) {
-    const own = settingsOfPart(part, merges(part), input.settings, input.changes);
+    const own = settingsOfPart(part, merges(part), input.settings, changes);
     const computer =
       own.computer === undefined
         ? undefined
@@ -837,7 +850,7 @@ export function plannedStart(
       };
     settings.set(part.id, { settings: own, ...(computer ? { computer: computer.id } : {}) });
   }
-  return { plan, offer, chain, resolved, careful, settings };
+  return { plan, offer, chain, resolved, careful, stories, settings };
 }
 
 /**
@@ -954,6 +967,7 @@ export function startPlan(
                   // i18n-exempt: served only to the model that declared or files the chain
                   text: `Part ${part.id} of ${plan.key}'s approved plan, filed as approved. It needs: ${named.length ? named.join(", ") : `nothing, so it starts at ${startAt === undefined ? "approval" : "its start time"}`}.`,
                 },
+                ...(ready.stories ? storyConstraints(ready.stories, part, plan.title) : []),
               ],
             },
             ...(repoId ? { repoId } : {}),
@@ -974,6 +988,9 @@ export function startPlan(
               basis: planId,
               // A part saved before kinds were asked for builds.
               kind: part.kind ?? "implement",
+              ...(ready.stories
+                ? storyShape(ready.stories, part, (id) => filed.get(id)?.key as string)
+                : {}),
               ...(merged.length ? { needs_merge: merged } : {}),
               ...(part.moment === "tag" ? sideEffectTagShape(part) : {}),
               ...(into ? { into } : {}),
