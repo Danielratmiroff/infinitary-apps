@@ -199,8 +199,14 @@ const TAILSCALE_BUILD_STEPS = [
 ];
 // Outside request #1382: the browser part's Google Chrome, which a phone Mac starts without.
 const CHROME_STEP = "Install Google Chrome for the browser part";
+// Only a fork's job selects an Xcode: the project's phone Macs hold the pinned one alone.
+const SELECT_XCODE = "Select the pinned Xcode on GitHub's Mac";
 // The steps a plain branch request skips when neither the tailscale nor the browser part is selected.
-const SKIPPED_STEPS: string[] = [...TAILSCALE_BUILD_STEPS, CHROME_STEP];
+const SKIPPED_STEPS: string[] = [
+  ...TAILSCALE_BUILD_STEPS,
+  CHROME_STEP,
+  SELECT_XCODE,
+];
 const names = (steps: Step[]) => steps.map((step) => step.name ?? step.uses ?? "");
 const isGate = (step: Step) => step.name === BOTH;
 
@@ -619,6 +625,42 @@ describe("the native gate on an affected request", () => {
         for (const mapping of ["{}", '{"phone":""}']) expect(resolve(mapping)).toBeFalsy();
         for (const mapping of ["", "not json"]) expect(() => resolve(mapping)).toThrow();
       }
+  });
+  // The fork's ask for an unsigned iPhone and iPad runner that costs nothing (docs/testing/fork-phone-check.md): a fork
+  // has none of the project's Macs, and the project itself, or a fork that names its own queues, keeps its routing.
+  it("sends a fork's phone check to GitHub's Xcode 27 Mac only when the fork names no Mac queue", () => {
+    const own = { MAC_QUEUES: JSON.stringify({ phone: "fork-phone", light: "fork-light" }) };
+    const placed = (fork: boolean, vars: Record<string, string>) => {
+      const github = { event: { repository: { fork } } };
+      const hosted_mac = workflowString(workflow.jobs.request.outputs.hosted_mac, { github, vars });
+      return ["true", "false"].map((small) =>
+        workflowValue(workflow.jobs[NATIVE_JOB]["runs-on"], {
+          github,
+          vars,
+          inputs: { release: false, priority: "normal" },
+          needs: { request: { outputs: { small, hosted_mac } } },
+        }),
+      );
+    };
+    const exported = (fork: boolean, vars: Record<string, string>) =>
+      workflowValue(workflow.jobs["scene-evidence"]["runs-on"], {
+        github: { event: { repository: { fork } } },
+        vars,
+      });
+    expect(placed(true, {})).toEqual(["xcode-27", "xcode-27"]);
+    expect(placed(true, own)).toEqual(["fork-phone", "fork-phone"]);
+    expect(placed(false, own)).toEqual(["fork-phone", "fork-phone"]);
+    expect(() => placed(false, {})).toThrow();
+    expect(exported(true, {})).toBe("xcode-27");
+    expect(exported(true, own)).toBe("fork-light");
+    expect(exported(false, {})).toBe("mini-mac");
+    // The gate refuses any Xcode but the pinned one, and GitHub's default moves on.
+    const selects = (hosted_mac: string) =>
+      holds(condition(workflow.jobs[NATIVE_JOB].steps.find((step: Step) => step.name === SELECT_XCODE)), {
+        needs: { request: { outputs: { hosted_mac } } },
+        steps: { scope: { outputs: { gate: "true" } } },
+      });
+    expect([selects("true"), selects("false")]).toEqual([true, false]);
   });
   it("never starts or deletes a fixed clone, failed checks included (INF-2202)", () => {
     for (const mode of [OFF, IN_TURN, TOGETHER])

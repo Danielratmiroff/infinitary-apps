@@ -267,6 +267,9 @@ jobs:
       jobs: ${{ steps.request-select.outputs.jobs || steps.release-select.outputs.jobs }}
       stop_early: ${{ steps.request-select.outputs.stop_early }}
       small: ${{ steps.request-select.outputs.small }}
+      # A fork that names no Macs of its own takes GitHub's (docs/testing/fork-phone-check.md). Only the project's
+      # MAC_QUEUES names a phone queue, so a fork's job would otherwise ask for no machine at all.
+      hosted_mac: ${{ github.event.repository.fork == true && !vars.MAC_QUEUES }}
     steps:
       - name: Validate and record the manual phone request
         env:
@@ -571,7 +574,8 @@ jobs:
       fail-fast: ${{ needs.request.outputs.stop_early == 'true' }}
       matrix:
         include: ${{ fromJSON(needs.request.outputs.jobs || format('[{{"device":"{0}","key":"{0}"}}]', inputs.device || 'every')) }}
-    # Required: no override or local fallback; a missing phone mapping supplies no runnable destination. INF-7079's fix 4
+    # Required: no override or local fallback; a missing phone mapping supplies no runnable destination, except in a fork
+    # (`hosted_mac`), whose job takes GitHub's free Mac with the pinned Xcode, label xcode-27. INF-7079's fix 4
     # (the captain's "Give TestFlight's phone check a release queue that your machines start before branch phone
     # checks"): the phone release's call asks for the release phone queue, which the same phone places serve and the
     # placement service starts ahead of every other phone check, even when it was dealt into one or two jobs.
@@ -582,7 +586,7 @@ jobs:
     # A request at the urgent, high or low priority asks for that priority's twin of its queue (phone_urgent,
     # phone_small_urgent and so on) first. A queue for each, since the placement service orders queues, never the jobs
     # inside one. MAC_QUEUES names none for normal, or for a call, which passes no priority.
-    runs-on: ${{ inputs.release && fromJSON(vars.MAC_QUEUES).release_phone || needs.request.outputs.small == 'true' && (fromJSON(vars.MAC_QUEUES)[format('phone_small_{0}', inputs.priority)] || fromJSON(vars.MAC_QUEUES).phone_small) || fromJSON(vars.MAC_QUEUES)[format('phone_{0}', inputs.priority)] || fromJSON(vars.MAC_QUEUES).phone }}
+    runs-on: ${{ needs.request.outputs.hosted_mac == 'true' && 'xcode-27' || inputs.release && fromJSON(vars.MAC_QUEUES).release_phone || needs.request.outputs.small == 'true' && (fromJSON(vars.MAC_QUEUES)[format('phone_small_{0}', inputs.priority)] || fromJSON(vars.MAC_QUEUES).phone_small) || fromJSON(vars.MAC_QUEUES)[format('phone_{0}', inputs.priority)] || fromJSON(vars.MAC_QUEUES).phone }}
     # Each run, attempt and job waits only for a free vBoxx place, not another run's group.
     concurrency:
       group: ${{ format('phone-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.key) }}
@@ -596,7 +600,7 @@ jobs:
     # minutes more, 46, and its gate's 30 still ends inside it. An undealt job keeps its limit for setup, checks, cleanup
     # and evidence upload: 165 minutes for the ordinary pass, and 90 more for each of the two edited-part passes, which
     # ran as jobs of 165 minutes each before INF-2582. The device gate has its own limit.
-    timeout-minutes: ${{ matrix.passes && (matrix.key == 'job-1' && strategy.job-total > 1 && 46 || 34) || 345 }}
+    timeout-minutes: ${{ needs.request.outputs.hosted_mac == 'true' && 180 || matrix.passes && (matrix.key == 'job-1' && strategy.job-total > 1 && 46 || 34) || 345 }}
     defaults:
       run:
         working-directory: Application Support/firstmate
@@ -653,6 +657,13 @@ jobs:
         env:
           # A dealt job always holds passes; a call names no affected parts.
           GATE: ${{ matrix.passes && true || !inputs.affected || inputs.parts != '' }}
+      # GitHub's image holds every Xcode 27 and moves its default on; the gate refuses any but the pinned one.
+      - name: Select the pinned Xcode on GitHub's Mac
+        if: ${{ needs.request.outputs.hosted_mac == 'true' && steps.scope.outputs.gate == 'true' }}
+        run: |
+          version="$(node -p 'require("./scripts/phone-pin.json").xcode')"
+          sudo xcode-select --switch "/Applications/Xcode_$version.app/Contents/Developer"
+          xcodebuild -version
       # Install directly in the placed guest, never in a nested local clone.
       - uses: ./Application Support/firstmate/.github/actions/pnpm
         if: ${{ steps.scope.outputs.gate == 'true' }}
@@ -796,7 +807,7 @@ jobs:
         # A dealt job's gate is stopped at 30 minutes, inside its job's 34, so an over-long gate fails the job and its
         # results, cleanup and evidence upload still run; an undealt job's gate keeps 90 minutes. Job 1 of a check of several
         # jobs runs its build and upload steps before its gate, so its job keeps 12 minutes more, 46 (INF-6039's plan, part 1).
-        timeout-minutes: ${{ matrix.passes && 30 || 90 }}
+        timeout-minutes: ${{ needs.request.outputs.hosted_mac == 'true' && 150 || matrix.passes && 30 || 90 }}
         if: ${{ steps.scope.outputs.gate == 'true' }}
         run: |
           evidence="$RUNNER_TEMP/phone"
@@ -1013,7 +1024,7 @@ jobs:
   scene-evidence:
     if: inputs.evidence_run != ''
     name: ${{ format('{0} · Export phone pictures', inputs.trigger || 'Manual request') }}
-    runs-on: ${{ fromJSON(vars.MAC_QUEUES || '{}').light || vars.MAC_RUNNER || 'mini-mac' }}
+    runs-on: ${{ fromJSON(vars.MAC_QUEUES || '{}').light || vars.MAC_RUNNER || github.event.repository.fork == true && 'xcode-27' || 'mini-mac' }}
     permissions:
       actions: read
       contents: read
