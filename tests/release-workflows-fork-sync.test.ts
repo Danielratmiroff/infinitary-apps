@@ -29,6 +29,11 @@ const BRANCH_CHECKOUT = "Check out the branch with main, the batches and the rel
 const TOKEN = "token-of-this-run";
 
 const { jobs, calls } = loadCi();
+const journeysList = (
+  loadYamlFile(".github/workflows/ci.yml") as {
+    jobs: Record<string, { steps?: WorkflowStep[]; outputs?: Record<string, string> }>;
+  }
+).jobs["journeys-list"];
 const baseStep = (
   loadYamlFile(".github/actions/change-base/action.yml") as { runs: { steps: WorkflowStep[] } }
 ).runs.steps[0];
@@ -343,12 +348,13 @@ describe("a fork's branch that brings upstream in (ci.yml)", () => {
         journeys: { outputs: {} },
         place: { outputs: {} },
       };
-      const list = jobs["journeys-list"];
-      const handed = workflowString(list?.outputs?.["journeys-repeat-base"] ?? "", { steps });
+      const handed = workflowString(journeysList?.outputs?.["journeys-repeat-base"] ?? "", {
+        steps,
+      });
       const called = workflowString(String(calls.journeys?.with?.base ?? ""), {
         needs: { "journeys-list": { outputs: { "journeys-repeat-base": handed } } },
       });
-      return { chosen: chooserInputs(list, { steps })["repeat-base"], called };
+      return { chosen: chooserInputs(journeysList, { steps })["repeat-base"], called };
     };
     expect(repeats("816e891")).toEqual({ chosen: "816e891", called: "816e891" });
     expect(repeats("")).toEqual({ chosen: "origin/main", called: "origin/main" });
