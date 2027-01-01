@@ -41,6 +41,7 @@ The session uses the host on its branch’s saved remote, even when the project 
 An unreadable explicit identity stops session startup instead of substituting another name; replace it or explicitly choose Git’s settings in the connection.
 Signing out or switching accounts on the same host removes the saved identity; renewing or signing in again to the same verified account keeps it, but a new sign-in invalidates outstanding editor saves.
 The choice changes neither authentication nor existing commits, running shells, batch credit or merge commits made by the host.
+An unsigned merge commit a local merge writes carries Git's saved name in the project's folder, else `Infinitary <infinitary@localhost>` (`resolveCommitName`).
 
 A crewmate session's commits carry, highest first: the connection's Commits as, Git's saved settings in the working copy, the signed-in account's private commit address, then `Infinitary <infinitary@localhost>` (`sessionCommitName`, `src/core/workspace/commitName.ts`).
 The private address is the one the host issues so a commit links to the account without its own email: `<id>+<login>@users.noreply.<host>` on GitHub and GitHub Enterprise, and `<id>-<username>@users.noreply.<host>` on GitLab, named by the account's display name, else its login (`src/core/forge/accountAddress.ts`).

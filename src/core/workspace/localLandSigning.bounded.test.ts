@@ -12,6 +12,7 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { appPathsFor } from "../paths";
+import { CREW_FALLBACK_COMMIT_NAME } from "./commitName";
 import * as gitCommands from "./git";
 import { WorkspaceService } from "./workspaceService";
 
@@ -240,6 +241,26 @@ describe("a merge that needs no signature", () => {
       expect(timesAsked()).toBe(0);
     },
   );
+});
+
+// The project rule that a new feature works in every setup: a story's sub-tasks merge by a
+// click on computers where no git name is saved, as a Linux or Windows one may be.
+describe("a computer with no git name saved", () => {
+  it.each(places)("writes the merge under the app's name, %s", async (place) => {
+    for (const name of ["AUTHOR_NAME", "AUTHOR_EMAIL", "COMMITTER_NAME", "COMMITTER_EMAIL"])
+      vi.stubEnv(`GIT_${name}`, undefined);
+    const { dir, land } = await project({ place, setting: "unset" });
+    await git(dir, ["config", "--unset", "user.name"]);
+    await git(dir, ["config", "--unset", "user.email"]);
+    // Git's own guess from the account and computer names works on some computers and not others.
+    await git(dir, ["config", "user.useConfigOnly", "true"]);
+
+    expect(await land()).toMatchObject({ mode: "merge" });
+    const { name, email } = CREW_FALLBACK_COMMIT_NAME;
+    expect(await git(dir, ["log", "-1", "--format=%an <%ae>, %cn <%ce>", "main"])).toBe(
+      `${name} <${email}>, ${name} <${email}>`,
+    );
+  });
 });
 
 describe("what happens while the signer is asked", () => {

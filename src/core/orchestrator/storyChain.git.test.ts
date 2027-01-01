@@ -25,6 +25,8 @@ vi.mock("../utilityQos", async (importOriginal) =>
 vi.setConfig({ testTimeout: 20_000 });
 fakeCrewTimersEachTest();
 
+/** A CI machine has no git identity of its own. */
+const AS_TEST = ["-c", "user.name=Test", "-c", "user.email=test@localhost"];
 const GIT_WAIT = { timeout: 8_000, interval: 25 };
 const part = (id: string, title: string, needs: { on: string }[] = []) => ({
   id,
@@ -48,9 +50,6 @@ it("runs a plan's sub-tasks locally and starts the one request's task from their
     },
     async (h) => {
       const { repo } = await h.repos.setup({ kind: "init", name: "meter" });
-      // A CI machine has no git identity of its own.
-      await git(repo.path, ["config", "user.name", "Test"]);
-      await git(repo.path, ["config", "user.email", "test@localhost"]);
       await git(repo.path, ["init", "--bare", "--initial-branch=main", origin]);
       await git(repo.path, ["remote", "add", "origin", origin]);
       await git(repo.path, ["push", "origin", "HEAD:main"]);
@@ -91,7 +90,7 @@ it("runs a plan's sub-tasks locally and starts the one request's task from their
     const { worktreeDir } = await working(id);
     writeFileSync(join(worktreeDir, `${id}.txt`), `${id}\n`);
     await git(worktreeDir, ["add", "-A"]);
-    await git(worktreeDir, ["commit", "-m", `feat: ${id}`]);
+    await git(worktreeDir, [...AS_TEST, "commit", "-m", `feat: ${id}`]);
     const commit = await git(worktreeDir, ["rev-parse", "HEAD"]);
     // The story's branch is the folder's alone, so the start refreshes nothing and says so of nothing.
     const notes = JSON.stringify(h.tasks.timeline(idOf(id)));
@@ -147,8 +146,8 @@ it("runs a plan's sub-tasks locally and starts the one request's task from their
   expect(brief).toContain(`local feature branch ${feature}`);
   expect(brief).toContain("Delivery: direct-pr, one request per story");
   // What its goal says to do leaves the request every sub-task's commit.
-  await git(last.worktreeDir, ["merge", "--no-edit", feature]);
-  await git(last.worktreeDir, ["rebase", "origin/main"]);
+  await git(last.worktreeDir, [...AS_TEST, "merge", "--no-edit", feature]);
+  await git(last.worktreeDir, [...AS_TEST, "rebase", "origin/main"]);
   const subjects = await git(last.worktreeDir, ["log", "--format=%s", "origin/main..HEAD"]);
   expect(subjects.split("\n").sort()).toEqual(["feat: dial", "feat: gauge", "feat: label"]);
 });

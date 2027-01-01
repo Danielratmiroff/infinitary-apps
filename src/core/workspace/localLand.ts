@@ -3,6 +3,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import * as m from "@shared/i18n/messages.generated";
 import { KeyedTurns } from "../keyedTurns";
 import { defaultBranchName, resolveCommit } from "./changeReading";
+import { resolveCommitName } from "./commitName";
 import { git, gitFailure, gitFolderOf } from "./git";
 import { GIT_SAYS_ENGLISH, MergeUndo } from "./mergeUndo";
 import { MergeNotSigned, type MergeSigner } from "./signedMerge";
@@ -219,7 +220,7 @@ export async function landInFolder(
       await git(
         repoDir,
         onto ? ["merge", "--ff-only", onto] : ["merge", "--no-ff", "-m", message, head],
-        { env: GIT_SAYS_ENGLISH },
+        { env: { ...GIT_SAYS_ENGLISH, ...(onto ? {} : await mergeName(repoDir)) } },
       );
     }
   } catch (caught) {
@@ -345,11 +346,24 @@ export async function landBesideFolder(
     await requireNotCheckedOut(repoDir, into);
     check();
   } else
-    commit = await git(repoDir, ["commit-tree", tree, "-p", target, "-p", head, "-m", message]);
+    commit = await git(repoDir, ["commit-tree", tree, "-p", target, "-p", head, "-m", message], {
+      env: await mergeName(repoDir),
+    });
   await git(repoDir, ["update-ref", "-m", reason, ref, commit, target], {
     env: GIT_SAYS_ENGLISH,
   });
   return { mode: "merge", landed: { sha: commit, from: target } };
+}
+
+/** Who an unsigned merge commit names: git refuses to write one where no name is saved. */
+async function mergeName(repoDir: string): Promise<Record<string, string>> {
+  const { name, email } = await resolveCommitName(repoDir);
+  return {
+    GIT_AUTHOR_NAME: name,
+    GIT_AUTHOR_EMAIL: email,
+    GIT_COMMITTER_NAME: name,
+    GIT_COMMITTER_EMAIL: email,
+  };
 }
 
 /** Moving a branch a working copy has checked out would leave that copy's files behind its branch. */
