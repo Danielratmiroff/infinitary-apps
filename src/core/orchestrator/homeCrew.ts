@@ -77,6 +77,7 @@ import type { TaskService } from "../tasks/taskService";
 import { taskStopsCommand } from "../tasks/taskStops";
 import { webReadNetwork } from "../web/publicPage";
 import { resolveCommitName, sessionCommitName } from "../workspace/commitName";
+import { mergedHistories } from "../workspace/mergedHistories";
 import type { ProjectContributions } from "../workspace/projectContributions";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import type { WorkspaceService } from "../workspace/workspaceService";
@@ -410,6 +411,7 @@ export function startHomeCrew({
           forgeSignIns.keyServing({ host: project.host.name, account: project.forgeAccount });
         return key ? (forgeSignIns.signInOn(key)?.login ?? undefined) : undefined;
       },
+      histories: (project, head, onto) => mergedHistories(project.path, head, [onto]),
       onUnreadable: (direction) =>
         broadcastEvent({
           type: "firstmate_note",

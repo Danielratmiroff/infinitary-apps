@@ -39,7 +39,6 @@ import {
   type MergeReceipt,
 } from "../storage/decisionStore";
 import type { DirectionApproval, MergeAuthorization, TaskRecord } from "../storage/taskRecords";
-import { mergedHistories } from "../workspace/mergedHistories";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { MergeQuestionReads, type MergeReadsAhead } from "./mergeQuestionReads";
 import { reviewCoversHead } from "./reviewCarry";
@@ -60,6 +59,8 @@ export type MergeDecisionInputs = {
   directions(repo: string): MergeDirection[];
   /** The login a merge in this project is made with on its host; undefined while no sign-in serves it. */
   mergingLogin?(project: RepoView): string | undefined;
+  /** The other histories a version merges that the branch `onto` lacks (`mergedHistories`), read in the project's folder. */
+  histories?(project: RepoView, head: string, onto: string): Promise<readonly string[]>;
   /** An automation rule by its id, when it still exists: its name and schedule. */
   rule?(ruleId: string): { name: string; spec: AutomationSpec } | undefined;
   /** Told once per direction's words when they are kept as unsure or most votes abstained (`MergeReadings`). */
@@ -371,8 +372,9 @@ export class MergeDirections {
   }
 
   /**
-   * `mergesWith` for a change that goes in alone, saying when it merges another history, from the
-   * project's folder, where its story's publishing brought the change and the branch it goes onto.
+   * `mergesWith` for a change that goes in alone, saying when it merges another history. The
+   * project's folder holds both by then: its story's publishing brought the change and the branch
+   * it goes onto there.
    * A reading that fails leaves the facts as they are: the click reads the commits again itself.
    */
   private async keepingHistory(
@@ -382,10 +384,9 @@ export class MergeDirections {
     branch: string | undefined,
   ): Promise<MergingSignIn | null> {
     if (!project || !mergesWith || !("host" in mergesWith) || mergesWith.batched) return mergesWith;
-    const histories = await mergedHistories(project.path, head, [
-      `refs/remotes/origin/${branch ?? "HEAD"}`,
-    ]).catch(() => []);
-    return histories.length ? { ...mergesWith, keepsHistory: true } : mergesWith;
+    const onto = `refs/remotes/origin/${branch ?? "HEAD"}`;
+    const histories = await this.input.histories?.(project, head, onto).catch(() => []);
+    return histories?.length ? { ...mergesWith, keepsHistory: true } : mergesWith;
   }
 
   private facts(record: TaskRecord, head: string, repo: string, own: boolean) {

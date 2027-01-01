@@ -1,6 +1,6 @@
 import type { DecisionAnswer, DecisionQuestion, DecisionState } from "@shared/decisions";
 import type { RepoDelivery } from "@shared/repos";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { fakeCrewmate, setup } from "../../../tests/helpers/crewHarness";
 import { readingsNone } from "../../../tests/helpers/mergeReadings";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -22,10 +22,6 @@ import { MergeDirections } from "./mergeDirections";
 const HEAD = "5d41402abc4b2a76b9719d911017c592ae0b7d21";
 /** A version that merges another history the branch it goes onto lacks. */
 const SYNC = "9f1d3c27b6a84e05d2c7f8a1b3e4d5c6f7a8b9c0";
-vi.mock("../workspace/mergedHistories", () => ({
-  mergedHistories: async (_dir: string, head: string, without: readonly string[]) =>
-    head === SYNC && without[0] === "refs/remotes/origin/HEAD" ? ["b2e6d0c9"] : [],
-}));
 const notMine: MergeDirection = {
   id: "d-not-mine",
   text: "Don't merge with my GitHub account.",
@@ -66,6 +62,8 @@ async function toldFor(
       words: () => "Fix the meter export's date format.",
       directions: () => [notMine],
       mergingLogin: () => login,
+      histories: async (_project, head, onto) =>
+        head === SYNC && onto === "refs/remotes/origin/HEAD" ? ["b2e6d0c9"] : [],
       models: {
         allowsUse: () => true,
         switchMark: () => 0,
