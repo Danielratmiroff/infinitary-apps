@@ -10,6 +10,7 @@ import { hostEnv } from "../src/core/hostEnv";
 import { pathWithOwnPython } from "./helpers/ownPython";
 import {
   chooserInputs,
+  envOf,
   loadCi,
   loadYamlFile,
   outputsOf,
@@ -52,6 +53,12 @@ function repositories() {
     HOME: dir,
     GIT_CONFIG_GLOBAL: "/dev/null",
     GIT_CONFIG_NOSYSTEM: "1",
+    // GitHub's machines set no identity, so a step that needs one fails here.
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: "user.useConfigOnly",
+    GIT_CONFIG_VALUE_0: "true",
+  };
+  const author = {
     GIT_AUTHOR_NAME: "t",
     GIT_AUTHOR_EMAIL: "t@localhost",
     GIT_COMMITTER_NAME: "t",
@@ -60,7 +67,12 @@ function repositories() {
   const origin = join(dir, "origin.git");
   const work = join(dir, "work");
   const gitIn = (cwd: string, ...args: string[]) =>
-    execFileSync("git", args, { cwd, env, encoding: "utf8", stdio: "pipe" }).trim();
+    execFileSync("git", args, {
+      cwd,
+      env: { ...env, ...author },
+      encoding: "utf8",
+      stdio: "pipe",
+    }).trim();
   const git = (...args: string[]) => gitIn(work, ...args);
   const commit = (file: string, text = `${file}\n`) => {
     mkdirSync(dirname(join(work, file)), { recursive: true });
@@ -249,7 +261,7 @@ describe("a fork's branch that brings upstream in (ci.yml)", () => {
     const read = await at.measure("reached-tests");
     expect(read.code, read.log).toBe(0);
     expect(read.changed).toEqual(OWN);
-    expect(read.handed).toEqual({ CHANGE_BASE: at.upstream, UPSTREAM_VERSION: at.upstream });
+    expect(read.handed).toEqual({ CHANGE_BASE: at.upstream });
     expect(read.outputs).toEqual({ upstream: at.upstream });
     expect(read.log).toContain("::notice title=Measured from upstream::");
   });
@@ -260,15 +272,16 @@ describe("a fork's branch that brings upstream in (ci.yml)", () => {
     const read = await at.measure("reached-tests", { event: "pull_request" });
     expect(read.code, read.log).toBe(0);
     expect(read.changed).toEqual(OWN);
-    expect(read.handed.UPSTREAM_VERSION).toBe(at.upstream);
+    expect(read.outputs).toEqual({ upstream: at.upstream });
   });
 
   it("keeps the code checks' records on the fork's main and names the version apart", async () => {
     const at = repositories();
     at.sync();
     const main = at.git("merge-base", "main", "HEAD");
-    const { handed, changed } = await at.measure("code-checks");
-    expect(handed).toMatchObject({ CHANGE_BASE: main, UPSTREAM_VERSION: at.upstream });
+    const { handed, outputs, changed } = await at.measure("code-checks");
+    expect(handed.CHANGE_BASE).toBe(main);
+    expect(outputs).toEqual({ upstream: at.upstream });
     expect(changed).toEqual([
       "tests/dial.test.ts",
       "tests/meter.test.ts",
@@ -276,17 +289,21 @@ describe("a fork's branch that brings upstream in (ci.yml)", () => {
     ]);
 
     // The code checks' part count agrees with the jobs that run the parts.
-    const count = jobs["code-checks"]?.steps.find(({ id }) => id === "reach-parts")?.run;
+    const count = jobs["code-checks"]?.steps.find(({ id }) => id === "reach-parts");
     const bin = scratchDir("infinitary-fork-sync-bin-");
     writeFileSync(join(bin, "node"), '#!/bin/sh\necho "$@"\n');
     chmodSync(join(bin, "node"), 0o755);
-    const counted = (given: Record<string, string>) =>
-      spawnSync("bash", ["-euc", count ?? "false"], {
-        env: { ...hostEnv(), ...given, PATH: `${bin}:${process.env.PATH}` },
+    const counted = (base: Record<string, string>) =>
+      spawnSync("bash", ["-euc", count?.run ?? "false"], {
+        env: {
+          ...hostEnv(),
+          ...envOf(count ?? {}, { env: handed, steps: { base: { outputs: base } } }),
+          PATH: `${bin}:${process.env.PATH}`,
+        },
         encoding: "utf8",
       }).stdout;
-    expect(counted(handed)).toContain(`--base ${at.upstream} `);
-    expect(counted({ CHANGE_BASE: main })).toContain(`--base ${main} `);
+    expect(counted(outputs)).toContain(`--base ${at.upstream} `);
+    expect(counted({})).toContain(`--base ${main} `);
   });
 
   it("measures the fork's other branches from its main", async () => {

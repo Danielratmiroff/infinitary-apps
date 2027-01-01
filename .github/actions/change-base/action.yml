@@ -134,7 +134,6 @@ runs:
         fi
         if [ -n "$upstream" ]; then
           echo "upstream=$upstream" >> "$GITHUB_OUTPUT"
-          echo "UPSTREAM_VERSION=$upstream" >> "$GITHUB_ENV"
           echo "::notice title=Measured from upstream::This branch brings in upstream's main up to $upstream, whose tests upstream's own checks ran there, so this check selects its tests and journeys by what this repository adds to that version (docs/testing/fork-syncs.md)."
         fi
         # The code checks, which read main's files, keep the fork's own main:
@@ -233,9 +232,8 @@ runs:
         # Languages on main steps merge the branch onto. `git diff` downloads
         # all the files a comparison lacks in one request, and makes none when
         # it lacks none. A pull request's checkout holds file contents, but
-        # only two commits, so a fork's sync fetches the upstream version's
-        # files and the history that joins the two, with the sign-in
-        # actions/checkout saved.
+        # only two commits, so a fork's sync fetches the upstream version too,
+        # with the sign-in actions/checkout saved.
         if [ "$EVENT" != pull_request ]; then
           compared="$base $size $upstream"
           if [ "$MAIN_FILES" = true ]; then
@@ -252,8 +250,7 @@ runs:
         fi
         if [ "$EVENT" = pull_request ] && [ -n "$upstream" ]; then
           for try in 1 2 3; do
-            if git fetch -q --no-tags --depth=1 origin "$upstream" &&
-              git fetch -q --no-tags --unshallow --filter=tree:0 origin "$(git rev-parse HEAD)"; then
+            if git fetch -q --no-tags --depth=1 origin "$upstream"; then
               break
             fi
             if [ "$try" = 3 ]; then
@@ -262,4 +259,11 @@ runs:
             fi
             sleep $((try * ${PRACTICE_LIST_PAUSE_SECONDS:-10}))
           done
+          # Later steps compare with `base...HEAD`, which needs the history
+          # between the two. Git 2.56.1 crashes fetching commits alone
+          # (--filter=tree:0) into this checkout, and the files of the whole
+          # history are far more than any step reads, so the version becomes
+          # a parent of HEAD here: GitHub answered above that the branch
+          # holds it.
+          git replace -f --graft HEAD HEAD^1 HEAD^2 "$upstream"
         fi

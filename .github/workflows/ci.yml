@@ -404,9 +404,13 @@ jobs:
       # use this count. Count before typecheck so its failure cannot hide
       # a selected wide part.
       - name: Count the parts of the tests a change reaches
+        # A fork's sync counts from upstream's version, as the jobs that run
+        # the parts do; the other steps here read the fork's own records.
+        env:
+          CHANGE_BASE: ${{ steps.base.outputs.upstream || env.CHANGE_BASE }}
         id: reach-parts
         if: ${{ steps.base.outputs.reused == '' && (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
-        run: node scripts/unit-repeats.ts --reach --base "${UPSTREAM_VERSION:-$CHANGE_BASE}" --later-parts
+        run: node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --later-parts
       # On a batch's or practice version a push leaves the typecheck to the
       # batch, and a request for the branch check runs it: only that request
       # tells pnpm check below the version, so the version's stale generated
@@ -1488,6 +1492,7 @@ jobs:
         if: ${{ steps.base.outputs.batch == '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          UPSTREAM_VERSION: ${{ steps.base.outputs.upstream }}
         run: node scripts/journey-status.ts branch --base "$CHANGE_BASE"
       # Count the deferred Linux parts in the same selection pass as the
       # Windows list, rather than scan the test graph twice.
