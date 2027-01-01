@@ -60,6 +60,21 @@ adb emu kill
 
 `scripts/android-emulator-stop.ts`, which a journeys job runs, kills every emulator of its SDK, so it refuses the shared copy.
 
+## Recording Home and widget motion
+
+`scripts/android-motion-capture.ts` records the Home crew scene and the home screen widget at real speed on one emulator,
+by running two emulator journeys (`WidgetJourney` and `SceneDriftJourney`) through `scripts/android-journeys.ts`:
+
+```sh
+cd android && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:fetchJourneyInputs
+# in the repository's root, after the shell lines of scripts/android-tools.ts are evaluated and the emulator runs:
+ANDROID_SERIAL=emulator-5580 node scripts/android-motion-capture.ts <folder>
+```
+
+`<folder>` gets one folder per journey, holding its `screenrecord` file and the journey's pictures, and `manifest.json`, which names the commit, the APK hashes and each journey's exit status.
+The runner keeps pictures only for a failed class, so the capture copies them off the emulator after each class as well.
+A run needs the emulator booted with the system image the tools copy names; the emulator's port is the one `ANDROID_SERIAL` names.
+
 ## Tailscale
 
 The app links a Go library, `libinfinitary_tailscale.so`, that wraps Tailscale's `tsnet` at the version the desktop's `tailscale-helper` pins (`android/tailscale`; `docs/android.md`, "Tailscale in this app").
