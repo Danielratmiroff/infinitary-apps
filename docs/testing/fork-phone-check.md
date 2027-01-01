@@ -10,6 +10,7 @@ Request it for the parts you need, on your branch's pushed version:
 gh workflow run phone.yml --ref <branch> -f parts="rest join-activity" -f recording=true
 ```
 
+With no `device`, short parts of the iPhone and the iPad share one job, so one Mac from GitHub is enough for both.
 `recording=true` keeps each journey's clips at real speed beside its pictures and logs ("The phone check on request" in `docs/testing.md`).
 Once it ends, a second request with `evidence_run=<the run's id>` exports the Home pictures and clips into the small `native-scene-evidence` artifact.
 
@@ -25,6 +26,12 @@ So on that Mac alone:
   so raise it there when that Mac still ends a command that was working;
 - a step selects the Xcode `scripts/phone-pin.json` names, since the image's default moves on with each new Xcode;
 - a step fetches the pinned iOS 27.0 simulator again, since image `20261216.0451` [hangs the one it came with](https://github.com/actions/runner-images/issues/15609).
+
+The first check that passed there took 41 minutes for one short iPhone part:
+3 minutes to fetch the simulator again,
+11 to build the app,
+9 for the package tests and 10 for the part itself,
+five times its recorded time.
 
 ## When GitHub gives no Mac
 
