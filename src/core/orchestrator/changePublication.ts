@@ -35,6 +35,7 @@ import {
   uncreditedCommitWords,
   whichIs,
 } from "../forge";
+import { mergedHistoryWords } from "../forge/mergeWays";
 import { noteStep } from "../session/requestLimit";
 import { currentChange, storyNeverSent } from "../storage/changeProjection";
 import type { TaskRecord } from "../storage/taskRecords";
@@ -144,13 +145,13 @@ export const BATCH_OPEN_WORDS = {
 } as const;
 
 /**
- * What `open_change`'s answer to a story confirmed on `branch` adds about its batch's checks and
- * a held batch's early run, for a merge card that confirms the story itself and says so in its own
- * words.
+ * The notes `open_change`'s answer ends with, each a paragraph of its own: on a batch's checks, a
+ * held batch's early run and a history the change merges (`mergedHistoryWords`). For a merge card
+ * that publishes the story itself and says so in its own words.
  */
-export function batchConfirmNotes(answer: string, branch: string): string | undefined {
-  const confirmed = `${BATCH_OPEN_WORDS.confirmed(branch)}\n\n`;
-  return answer.startsWith(confirmed) ? answer.slice(confirmed.length) : undefined;
+export function openNotes(answer: string): string | undefined {
+  const notes = answer.split("\n\n").filter((part) => part.startsWith("Note: "));
+  return notes.length ? notes.join("\n\n") : undefined;
 }
 
 /**
@@ -1011,6 +1012,9 @@ export class ChangePublication {
         contributesUpstream(current.delivery?.contribution) && range.rangeBase
           ? await contributionCredit(range.dir, range.rangeBase, read)
           : undefined;
+      const history = contributesUpstream(current.delivery?.contribution)
+        ? undefined
+        : await mergedHistoryWords(forge, range.histories);
       if (batchRoute) {
         if (input.around) return BATCH_OPEN_WORDS.around;
         const before = this.options.tasks.delivery.changePresentation(taskId, branch)?.completion;
@@ -1065,6 +1069,7 @@ export class ChangePublication {
               ? [BATCH_OPEN_WORDS.restartsChecks]
               : []),
           ...(revised?.noRun ? [BATCH_OPEN_WORDS.noRun(revised.noRun)] : []),
+          ...(history ? [history] : []),
         ];
         return [BATCH_OPEN_WORDS.confirmed(branch), ...notes].join("\n\n");
       }
@@ -1225,9 +1230,10 @@ export class ChangePublication {
         .filter(Boolean)
         .join(" ");
       const said = described ? ` ${described}` : "";
-      return existing
+      const told = existing
         ? `A pull request for ${branch} is already open: ${changeWords(forge, change)}.${said} ${next}`
         : `Opened ${changeWords(forge, change)} for ${branch}.${said} ${next}`;
+      return [told, ...(history ? [history] : [])].join("\n\n");
     } catch (caught) {
       return this.openFailure(record, forge, located.repo, caught);
     }

@@ -72,7 +72,9 @@ export function triedKey(
     ? ([...(record.open?.members ?? []), ...record.line].find((entry) => entry.taskId === after)
         ?.head ?? merged(after))
     : undefined;
-  const ways = fork === undefined ? undefined : record.ways?.merge;
+  // Any change is written again once the project stops allowing the merge commit that would carry
+  // a history it merges; an outside pull request is tried again on either answer.
+  const ways = fork === undefined && record.ways?.merge ? undefined : record.ways?.merge;
   return JSON.stringify([
     ...[taskId, head, branch, base, after, parent, heldBase],
     ...[fork, number, ways, admission],
@@ -82,13 +84,14 @@ export function triedKey(
 /** A change on the tip as the line names it now, with what its combine wrote. */
 function refreshed({ member }: TipMember, entry: BatchChange): BatchMember {
   const { onBatch: _marked, fix: _fix, ...now } = entry;
-  const { commit, credit, generatedKept, appliedParent, onBatch } = member;
+  const { commit, credit, generatedKept, histories, appliedParent, onBatch } = member;
   return {
     ...now,
     commit,
     ...(onBatch ? { onBatch } : {}),
     ...(credit ? { credit } : {}),
     ...(generatedKept ? { generatedKept } : {}),
+    ...(histories ? { histories } : {}),
     ...(appliedParent ? { appliedParent } : {}),
   };
 }

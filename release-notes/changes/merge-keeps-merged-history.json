@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "merge-keeps-merged-history",
+      "kind": "fix",
+      "area": "projects",
+      "title": "Merging a fork sync keeps the history it brought in",
+      "body": "When a change merges another history, such as the newest version of the project you forked, the merge card's click now lands it as a merge commit wherever the project allows one, instead of squashing that history away. Your next sync then meets only what is new, not every earlier conflict again. Every other change lands as before.",
+      "noPicture": "The merge card looks the same; what changes is the commit its click makes where the project lives.",
+      "noDocsSite": "The docs site does not say which kind of commit a merge card's click makes.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

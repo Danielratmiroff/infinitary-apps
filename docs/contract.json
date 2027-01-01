@@ -5320,6 +5320,12 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "histories": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -5632,6 +5638,12 @@
                                     "items": {
                                       "type": "string"
                                     }
+                                  },
+                                  "histories": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   }
                                 },
                                 "required": [
@@ -5903,6 +5915,12 @@
                                 ]
                               },
                               "generatedKept": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "histories": {
                                 "type": "array",
                                 "items": {
                                   "type": "string"
@@ -6810,6 +6828,12 @@
                                       "items": {
                                         "type": "string"
                                       }
+                                    },
+                                    "histories": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
                                     }
                                   },
                                   "required": [
@@ -7622,6 +7646,12 @@
                             ]
                           },
                           "generatedKept": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "histories": {
                             "type": "array",
                             "items": {
                               "type": "string"
@@ -9340,6 +9370,12 @@
                               "items": {
                                 "type": "string"
                               }
+                            },
+                            "histories": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
                             }
                           },
                           "required": [
@@ -9652,6 +9688,12 @@
                                       "items": {
                                         "type": "string"
                                       }
+                                    },
+                                    "histories": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "string"
+                                      }
                                     }
                                   },
                                   "required": [
@@ -9923,6 +9965,12 @@
                                   ]
                                 },
                                 "generatedKept": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "histories": {
                                   "type": "array",
                                   "items": {
                                     "type": "string"
@@ -10830,6 +10878,12 @@
                                         "items": {
                                           "type": "string"
                                         }
+                                      },
+                                      "histories": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        }
                                       }
                                     },
                                     "required": [
@@ -11642,6 +11696,12 @@
                               ]
                             },
                             "generatedKept": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "histories": {
                               "type": "array",
                               "items": {
                                 "type": "string"
@@ -13788,6 +13848,12 @@
                           "items": {
                             "type": "string"
                           }
+                        },
+                        "histories": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         }
                       },
                       "required": [
@@ -14100,6 +14166,12 @@
                                   "items": {
                                     "type": "string"
                                   }
+                                },
+                                "histories": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
                                 }
                               },
                               "required": [
@@ -14371,6 +14443,12 @@
                               ]
                             },
                             "generatedKept": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "histories": {
                               "type": "array",
                               "items": {
                                 "type": "string"
@@ -15278,6 +15356,12 @@
                                     "items": {
                                       "type": "string"
                                     }
+                                  },
+                                  "histories": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   }
                                 },
                                 "required": [
@@ -16090,6 +16174,12 @@
                           ]
                         },
                         "generatedKept": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "histories": {
                           "type": "array",
                           "items": {
                             "type": "string"
@@ -17762,6 +17852,12 @@
                           "items": {
                             "type": "string"
                           }
+                        },
+                        "histories": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         }
                       },
                       "required": [
@@ -18074,6 +18170,12 @@
                                   "items": {
                                     "type": "string"
                                   }
+                                },
+                                "histories": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
                                 }
                               },
                               "required": [
@@ -18345,6 +18447,12 @@
                               ]
                             },
                             "generatedKept": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "histories": {
                               "type": "array",
                               "items": {
                                 "type": "string"
@@ -19252,6 +19360,12 @@
                                     "items": {
                                       "type": "string"
                                     }
+                                  },
+                                  "histories": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   }
                                 },
                                 "required": [
@@ -20064,6 +20178,12 @@
                           ]
                         },
                         "generatedKept": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "histories": {
                           "type": "array",
                           "items": {
                             "type": "string"
@@ -34994,6 +35114,12 @@
                           "items": {
                             "type": "string"
                           }
+                        },
+                        "histories": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
                         }
                       },
                       "required": [
@@ -35306,6 +35432,12 @@
                                   "items": {
                                     "type": "string"
                                   }
+                                },
+                                "histories": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
                                 }
                               },
                               "required": [
@@ -35577,6 +35709,12 @@
                               ]
                             },
                             "generatedKept": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "histories": {
                               "type": "array",
                               "items": {
                                 "type": "string"
@@ -36484,6 +36622,12 @@
                                     "items": {
                                       "type": "string"
                                     }
+                                  },
+                                  "histories": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
                                   }
                                 },
                                 "required": [
@@ -37296,6 +37440,12 @@
                           ]
                         },
                         "generatedKept": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "histories": {
                           "type": "array",
                           "items": {
                             "type": "string"

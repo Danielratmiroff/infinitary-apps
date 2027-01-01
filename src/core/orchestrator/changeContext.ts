@@ -19,7 +19,8 @@ import {
 } from "@shared/workingBranch";
 import { seatTool } from "../axi/appToolWords";
 import type { Batches } from "../batches/batches";
-import { fixBase } from "../batches/combine";
+import { recordedVersions } from "../batches/branchVersions";
+import { fixBase, keptHistories } from "../batches/combine";
 import { declarationOf, heldVersions } from "../batches/line";
 import {
   type Forge,
@@ -36,6 +37,7 @@ import { currentChange, openedByTask, storyNumberOf } from "../storage/changePro
 import type { TaskRecord } from "../storage/taskRecords";
 import type { TaskService } from "../tasks/taskService";
 import { checkoutOf, git, REMOTE_TIMEOUT_MS } from "../workspace/git";
+import { mergedHistories } from "../workspace/mergedHistories";
 import type { RepoRegistry } from "../workspace/repoRegistry";
 import type { WorkspaceService } from "../workspace/workspaceService";
 import type { ChangePresentations } from "./changePresentations";
@@ -55,12 +57,15 @@ import { mergesInOwnBatch } from "./workShape";
  */
 const REQUEST_HEAD_REF = "refs/infinitary/request-head/";
 
+/** Beside it, the branch that pull request goes onto as `requestHistories` last read it. */
+const REQUEST_BASE_REF = "refs/infinitary/request-base/";
+
 /**
  * The ref each kind of host keeps in the project's own repository at a
  * numbered change's newest version, which git fetches from there whichever
  * repository the change comes from, a contributor's fork included; null
- * where the host keeps none git can fetch. Only `reviewHeadHome` reads it,
- * so it is this file's record keyed by kind (docs/forge.md, "What each kind
+ * where the host keeps none git can fetch. Only `reviewHeadHome` and
+ * `requestHistories` read it, so it is this file's record keyed by kind (docs/forge.md, "What each kind
  * of host owns").
  */
 const REQUEST_HEAD_REFS: Readonly<Record<ChangeRequestKind, ((number: number) => string) | null>> =
@@ -625,22 +630,12 @@ export class ChangeContext {
     return dir;
   }
 
-  /** Resolves the branch's range in the project's folder, including a held repair's verified base. */
-  async validateRange(
-    task: TaskRecord | undefined,
-    branch: string,
-    forge: Forge,
-    head = branch,
-    fixOf?: string,
-    /** The branch the change goes onto when it names one, such as an open_change base. */
-    onto?: string,
-  ): Promise<string> {
-    return (await this.checkRange(task, branch, forge, head, fixOf, onto)).dir;
-  }
-
   /**
-   * `validateRange`, answering also the held version a held batch's fix was measured from
-   * (`heldBase`), so its approval can keep it with the repair.
+   * Resolves the branch's range in the project's folder, including a held repair's verified
+   * base: the held version a held batch's fix was measured from (`heldBase`), so its approval
+   * can keep it with the repair, and the other histories the change merges that the branch it
+   * goes onto lacks (`keptHistories`). A fix measured from a held version names none: the
+   * default branch it may have merged since is not in that version.
    */
   async checkRange(
     task: TaskRecord | undefined,
@@ -648,14 +643,17 @@ export class ChangeContext {
     forge: Forge,
     head = branch,
     fixOf?: string,
-    /** As `validateRange`'s: absent, the branch the task's work goes into. */
+    /**
+     * The branch the change goes onto when it names one, such as an open_change base: absent,
+     * the branch the task's work goes into.
+     */
     onto?: string,
-  ): Promise<{ dir: string; heldBase?: string; rangeBase?: string }> {
+  ): Promise<{ dir: string; heldBase?: string; rangeBase?: string; histories: string[] }> {
     const repoId = task?.repoId;
     const dir = this.projectDir(repoId, task?.repoDir);
     if (this.options.validateRange) {
       await this.options.validateRange(dir, branch, forge, head);
-      return { dir };
+      return { dir, histories: [] };
     }
     // A held batch's declared fix, on its own task's branch, names its own commits from the
     // held version the combine carries it from, never the members' it builds on; any other
@@ -689,9 +687,56 @@ export class ChangeContext {
             : `its branch no longer builds on the batch's version ${found.lost} it was verified on`
         }, so its own commits cannot be told from the work it carries. This repair stays measured from that version: ${found.unread ? "once it can be read here again, publish or approve this version again" : "build the fix again on it"}, or leave the batch to a new repair built on its current version.`,
       );
-    const base = found?.held ?? (await this.defaultRangeBase(dir, task, forge, head, onto));
+    if (found?.held) return { dir, rangeBase: found.held, heldBase: found.held, histories: [] };
+    const { base, tip } = await this.defaultRange(dir, task, forge, head, onto);
+    const batch = repoId ? this.batches?.record(repoId) : undefined;
+    const versions = batch ? recordedVersions(batch) : [];
+    return { dir, rangeBase: base, histories: await keptHistories(dir, head, [tip], versions) };
+  }
 
-    return { dir, rangeBase: base, ...(found?.held ? { heldBase: found.held } : {}) };
+  /**
+   * The other histories (`mergedHistories`) a pull request read by its number merges, from its
+   * commits and the branch it goes onto fetched where the project lives: its branch may be a
+   * contributor's own, and nothing brought its version here. Throws, for the merge to be tried
+   * again, when they cannot be read, since a squash sent without knowing could drop one.
+   * Empty for a fork's pull request on a host that keeps it under no ref git can fetch.
+   */
+  async requestHistories(
+    dir: string,
+    forge: Forge,
+    request: Pick<ForgeChange, "number" | "headSha" | "branch" | "base">,
+    fork: boolean,
+  ): Promise<string[]> {
+    const { number } = request;
+    const kind = changeRequestKind(forge.kind);
+    if (this.options.validateRange || !kind || number === undefined) return [];
+    const ref =
+      REQUEST_HEAD_REFS[kind]?.(number) ?? (fork ? undefined : `refs/heads/${request.branch}`);
+    if (!ref) return [];
+    const onto = request.base ?? (await forge.defaultBranch());
+    const base = `${REQUEST_BASE_REF}${number}`;
+    try {
+      await git(
+        dir,
+        [
+          "fetch",
+          "--quiet",
+          "--no-tags",
+          "origin",
+          `+${ref}:${REQUEST_HEAD_REF}${number}`,
+          `+refs/heads/${onto}:${base}`,
+        ],
+        { env: { GIT_TERMINAL_PROMPT: "0" }, timeoutMs: REMOTE_TIMEOUT_MS },
+      );
+      return await mergedHistories(dir, request.headSha, [base]);
+    } catch {
+      // Git's own words may carry the project's address and its sign-in.
+      throw new ForgeError(
+        "transient",
+        `the commits of ${numberLabel(forge, number)} could not be read from where the project lives, which decides whether it goes in as a merge commit, so nothing was sent; merge again`,
+        true,
+      );
+    }
   }
 
   /**
@@ -724,26 +769,29 @@ export class ChangeContext {
     into: string,
     commit: string,
   ): Promise<string | undefined> {
-    return this.defaultRangeBase(dir, task, forge, commit, into).catch((caught: unknown) => {
-      // `git merge-base` ends with 1 for a commit that shares no history with the branch.
-      if ((caught as { code?: unknown }).code === 1) return undefined;
-      throw caught;
-    });
+    return this.defaultRange(dir, task, forge, commit, into).then(
+      ({ base }) => base,
+      (caught: unknown) => {
+        // `git merge-base` ends with 1 for a commit that shares no history with the branch.
+        if ((caught as { code?: unknown }).code === 1) return undefined;
+        throw caught;
+      },
+    );
   }
 
   /**
    * Where a change's commit range starts: its merge base with the branch it
    * goes onto - the branch it names (`onto`), else the task's own, else the
    * project's working branch, else the host default. Read the name and tip
-   * together, and only reuse a cached ref at that exact tip.
+   * together, and only reuse a cached ref at that exact tip, answered beside it.
    */
-  private async defaultRangeBase(
+  private async defaultRange(
     dir: string,
     task: TaskRecord | undefined,
     forge: Forge,
     head: string,
     onto?: string,
-  ): Promise<string> {
+  ): Promise<{ base: string; tip: string }> {
     const registry = task?.repoId ? this.options.repos.get(task.repoId) : undefined;
     const origin = task && registry ? publicationRepo(task, registry).origin : undefined;
     const trackedTip = (tracked: string) =>
@@ -751,8 +799,8 @@ export class ChangeContext {
     const work = onto?.trim() || branchWorkGoesInto(task, registry);
     if (!origin || !task) {
       const name = work || (await forge.defaultBranch());
-      const cached = await trackedTip(`refs/remotes/origin/${name}`);
-      return git(dir, ["merge-base", head, cached || name]);
+      const tip = (await trackedTip(`refs/remotes/origin/${name}`)) || name;
+      return { base: await git(dir, ["merge-base", head, tip]), tip };
     }
     // A pinned route can outlive the registry address. Keep it out of the checkout's
     // settings and give its cache a separate ref; origin/main belongs to the checkout.
@@ -840,7 +888,7 @@ export class ChangeContext {
             : "The approved project's default branch changed during the refresh. Try again.",
         );
     }
-    return git(dir, ["merge-base", head, tip]);
+    return { base: await git(dir, ["merge-base", head, tip]), tip };
   }
 }
 

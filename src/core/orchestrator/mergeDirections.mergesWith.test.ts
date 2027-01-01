@@ -1,6 +1,6 @@
 import type { DecisionAnswer, DecisionQuestion, DecisionState } from "@shared/decisions";
 import type { RepoDelivery } from "@shared/repos";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { fakeCrewmate, setup } from "../../../tests/helpers/crewHarness";
 import { readingsNone } from "../../../tests/helpers/mergeReadings";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
@@ -20,6 +20,12 @@ import { MergeDirections } from "./mergeDirections";
  */
 
 const HEAD = "5d41402abc4b2a76b9719d911017c592ae0b7d21";
+/** A version that merges another history the branch it goes onto lacks. */
+const SYNC = "9f1d3c27b6a84e05d2c7f8a1b3e4d5c6f7a8b9c0";
+vi.mock("../workspace/mergedHistories", () => ({
+  mergedHistories: async (_dir: string, head: string, without: readonly string[]) =>
+    head === SYNC && without[0] === "refs/remotes/origin/HEAD" ? ["b2e6d0c9"] : [],
+}));
 const notMine: MergeDirection = {
   id: "d-not-mine",
   text: "Don't merge with my GitHub account.",
@@ -34,6 +40,7 @@ async function toldFor(
   delivery: RepoDelivery,
   login?: string,
   origin = "https://github.com/octo/meter.git",
+  head = HEAD,
 ): Promise<string> {
   const h = setup(fakeCrewmate());
   const project = seedProject(h.db, {
@@ -83,7 +90,7 @@ async function toldFor(
     repoId: project.id,
     branch: "inf/export-format",
   });
-  h.tasks.delivery.recordChangeEvidence(task.id, { headSha: HEAD });
+  h.tasks.delivery.recordChangeEvidence(task.id, { headSha: head });
   const record = h.tasks.get(task.id);
   if (!record) throw new Error("No task export-format");
   await merge.offer(record, undefined, {
@@ -119,6 +126,16 @@ it("says how the change would go in, on its own and with the project's other app
   expect(batched).toContain("each as one commit of its own, by a rebase merge or a merge commit");
   expect(batched).toContain("never a squash");
   expect(batched).not.toContain("It makes a squash merge");
+});
+
+// docs/forge.md, "A change that merges another history": a direction about merge commits is judged
+// on the merge the click sends for such a change, which is no squash.
+it("says a change that merges another branch's history goes in as a merge commit", async () => {
+  const told = await toldFor("direct-pr", "mlopez-dev", undefined, SYNC);
+  expect(told).toContain("take this merge as a merge commit");
+  expect(told).not.toContain("It makes a squash merge");
+  const batched = await toldFor("queue-pr", "mlopez-dev", undefined, SYNC);
+  expect(batched).toContain("each as one commit of its own");
 });
 
 // docs/forge.md: a plain Git host has no change requests, so the app holds no

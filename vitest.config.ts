@@ -432,6 +432,9 @@ const isolatedUnit = [
   "src/core/orchestrator/firstmateAgent.summaryPoint.test.ts",
   "src/core/orchestrator/firstmateOwnTurns.bounded.test.ts",
   "src/core/orchestrator/firstmateRefusedModel.test.ts",
+  // Stands in for the commits' own reading by mocking ../workspace/mergedHistories, which a
+  // shared worker may already hold through changeContext.ts's other importers.
+  "src/core/orchestrator/mergeDirections.mergesWith.test.ts",
 ];
 
 // The in-memory cohorts share one group, so one count: a worker per core but

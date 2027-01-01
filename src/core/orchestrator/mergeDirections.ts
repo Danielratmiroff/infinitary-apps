@@ -39,6 +39,7 @@ import {
   type MergeReceipt,
 } from "../storage/decisionStore";
 import type { DirectionApproval, MergeAuthorization, TaskRecord } from "../storage/taskRecords";
+import { mergedHistories } from "../workspace/mergedHistories";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import { MergeQuestionReads, type MergeReadsAhead } from "./mergeQuestionReads";
 import { reviewCoversHead } from "./reviewCarry";
@@ -367,6 +368,24 @@ export class MergeDirections {
     return hasChangeRequests(kind) && name
       ? { host: name, login: this.input.mergingLogin?.(project) ?? null, batched }
       : { pushedTo: name };
+  }
+
+  /**
+   * `mergesWith` for a change that goes in alone, saying when it merges another history, from the
+   * project's folder, where its story's publishing brought the change and the branch it goes onto.
+   * A reading that fails leaves the facts as they are: the click reads the commits again itself.
+   */
+  private async keepingHistory(
+    mergesWith: MergingSignIn | null,
+    project: RepoView | undefined,
+    head: string,
+    branch: string | undefined,
+  ): Promise<MergingSignIn | null> {
+    if (!project || !mergesWith || !("host" in mergesWith) || mergesWith.batched) return mergesWith;
+    const histories = await mergedHistories(project.path, head, [
+      `refs/remotes/origin/${branch ?? "HEAD"}`,
+    ]).catch(() => []);
+    return histories.length ? { ...mergesWith, keepsHistory: true } : mergesWith;
   }
 
   private facts(record: TaskRecord, head: string, repo: string, own: boolean) {
@@ -809,7 +828,8 @@ export class MergeDirections {
           .fileStats(record.id, t.head, branch, batchBases);
         if (!files || controller.signal.aborted) return fallback;
         const { risk, ...card } = offeredCard;
-        const input = { ...facts, card, files, ...(risk ? { risk } : {}) };
+        const mergesWith = await this.keepingHistory(facts.mergesWith, project, t.head, branch);
+        const input = { ...facts, mergesWith, card, files, ...(risk ? { risk } : {}) };
         // Compare the actual question inputs, never the random fence around the card.
         stateSha = sha(input);
         return (

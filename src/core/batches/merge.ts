@@ -2,6 +2,7 @@ import {
   type BatchMember,
   type BatchRecord,
   creditTrailer,
+  isMergeMember,
   type MergeWays,
   mergeWayFor,
   mergingAt,
@@ -248,15 +249,12 @@ export class BatchMerges {
     // The read keeps the allowed merges on the saved record; this pass's copy carries them too.
     let record = ways ? { ...followed, ways } : followed;
     const way = ways
-      ? mergeWayFor(
-          ways,
-          open.members.length,
-          open.members.some((member) => member.fork !== undefined),
-        )
+      ? mergeWayFor(ways, open.members.length, open.members.some(isMergeMember))
       : undefined;
-    // An outside pull request goes in only as a merge commit: once the project stops allowing
-    // one, the combine leaves it out and its kept approval merges it alone, while the rest go on.
-    if (!way && ways && !ways.merge && open.members.some((member) => member.fork !== undefined))
+    // A change that is itself a merge goes in only with a merge commit: once the project stops
+    // allowing one, the combine leaves an outside pull request out, whose kept approval merges it
+    // alone, and writes the others' commits without the history they merge, while the rest go on.
+    if (!way && ways && !ways.merge && open.members.some(isMergeMember))
       return this.host.recombine(repo, this.host.save(repo.id, record), "none");
     if (!way) {
       const held = hold(record, {

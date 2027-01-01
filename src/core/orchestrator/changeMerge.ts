@@ -510,8 +510,8 @@ export class ChangeMerge {
           : undefined;
       const repo =
         elsewhere ?? (record?.repoId ? this.options.repos.get(record.repoId) : undefined);
-      const dir = own
-        ? await this.context.validateRange(
+      const range = own
+        ? await this.context.checkRange(
             record,
             change.branch,
             forge,
@@ -519,7 +519,8 @@ export class ChangeMerge {
             undefined,
             change.base,
           )
-        : (repo?.path ?? record?.repoDir ?? "");
+        : undefined;
+      const dir = range?.dir ?? repo?.path ?? record?.repoDir ?? "";
 
       const fresh = this.options.tasks.get(taskId) ?? record;
       if (fresh && !fork) {
@@ -617,7 +618,18 @@ export class ChangeMerge {
         if (lined) return lined;
       }
       // The merge the project allows, read where it lives before anything is sent.
-      const way = await wayToSend(forge, publishedChange);
+      const way = await wayToSend(
+        forge,
+        publishedChange,
+        async () =>
+          range?.histories ??
+          (await this.context.requestHistories(
+            dir,
+            forge,
+            { ...change, base: fork?.base ?? change.base },
+            fork !== undefined,
+          )),
+      );
       const held = guard?.held?.();
       if (held) return guidanceOutcome(held);
       send = await sendMerge(forge, publishedChange, publishedChange.headSha, way, {

@@ -59,7 +59,10 @@ export async function onGitHub(
   shape?: Pick<WorkShape, "delivery_ask" | "into">,
   prepareContribution?: (taskId: string) => Promise<string | undefined>,
   batches?: () => Batches | undefined,
-  theirs?: Pick<ChangeDeliveryOptions, "forgeAccounts" | "theirStories">,
+  theirs?: Pick<ChangeDeliveryOptions, "forgeAccounts" | "theirStories"> & {
+    /** As `setup` takes it: git reads the change's own commits. */
+    realRange?: boolean;
+  },
 ) {
   const forge = new FakeForge();
   const harness = setup({

@@ -24,7 +24,7 @@ import {
   isTransientForgeFailure,
   whichIs,
 } from "../forge";
-import { wayToSend } from "../forge/mergeWays";
+import { mergedHistoryWords, wayToSend } from "../forge/mergeWays";
 import { readPipelineAttestation } from "../forge/pipelineAttestation";
 import { type MergeSend, sendMerge } from "../forge/sendMerge";
 import { mergeResult } from "../storage/mergeReceipt";
@@ -189,6 +189,7 @@ export class MergeReviews {
     );
     this.context.select(record, review, pull.url ?? null);
     const checks = await this.checks.run(taskId, "crewmate");
+    const history = await this.historyWords(located.dir, forge, review);
     const where = forge.place ?? "where the project lives";
     return [
       checks.text,
@@ -213,6 +214,7 @@ export class MergeReviews {
               : []),
           ]
         : []),
+      ...(history ? [history] : []),
       "This request grants no approval and does not itself merge anything. With autonomy off, only the captain's merge button authorizes execution.",
       absentChecks
         ? "Absence evidence stored for this version. A merge offer expresses the crew's judgment; this evidence grants no merge permission."
@@ -220,6 +222,21 @@ export class MergeReviews {
           ? "No absence declaration stored for this version; none is needed while the project is recorded as running no checks."
           : "No absence declaration stored. An empty hosted reading alone does not establish that checks are absent.",
     ].join("\n");
+  }
+
+  /**
+   * What a review's answer says of another history its pull request merges (`mergedHistoryWords`).
+   * Nothing while its commits cannot be read: the click reads them again and sends nothing then.
+   */
+  private async historyWords(
+    dir: string,
+    forge: Forge,
+    review: MergeReview,
+  ): Promise<string | undefined> {
+    const histories = await this.context
+      .requestHistories(dir, forge, review, isForkReview(review))
+      .catch(() => []);
+    return mergedHistoryWords(forge, histories, review.skips !== undefined);
   }
 
   /**
@@ -304,6 +321,7 @@ export class MergeReviews {
     );
     this.context.select(record, review, pull.url ?? null);
     const checks = await this.checks.run(taskId, "crewmate");
+    const history = await this.historyWords(located.dir, forge, review);
     const where = forge.place ?? "GitHub";
     // With no rule to skip, skipState has refused a pull request held
     // otherwise, so its failed checks are all that hold it.
@@ -329,6 +347,7 @@ export class MergeReviews {
           : // i18n-exempt: served to the crewmate as check_change's answer
             `Only these failed checks hold it, which an ordinary merge waits on: ${failedChecks.join(", ")}.`
         : "No terminal check failures were reported.",
+      ...(history ? [history] : []),
       "The merge card names this review; the app names each rule and failed check on the card. Only the captain's click on that card sends it, once, at this version; the who-merges setting and every other path never do. A new version needs a new review.",
     ].join("\n");
   }
@@ -1071,7 +1090,11 @@ export class MergeReviews {
         if (lined) return lined;
       }
       // The merge the project allows, read where it lives before anything is sent.
-      const way = await wayToSend(forge, change);
+      const way = await wayToSend(forge, change, async () =>
+        "said" in located
+          ? []
+          : this.context.requestHistories(located.dir, forge, candidate, isForkReview(review)),
+      );
       send = await sendMerge(forge, change, candidate.headSha, way, {
         prepare: (sent) =>
           atDispatch(forge, guard, () => guard?.beforeDispatch(candidate.headSha), sent),

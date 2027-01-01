@@ -13,6 +13,7 @@ import { heldIn, nearestAncestor } from "../workspace/ancestry";
 import { resolveCommitName } from "../workspace/commitName";
 import { generatedPaths, git, REMOTE_TIMEOUT_MS } from "../workspace/git";
 import { matchRewritten } from "../workspace/landedRange";
+import { mergedHistories } from "../workspace/mergedHistories";
 import type { BatchBranchVersion } from "./branchVersions";
 import { commitSubject } from "./commitWords";
 import { droppedWork } from "./droppedWork";
@@ -295,6 +296,16 @@ export async function combine(input: CombineInput): Promise<Combined> {
       waiting: [...waiting],
       refs: new Map(refs),
     });
+  // None where the project allows no merge commit: the merge it takes would leave them out.
+  const historiesOf = (change: BatchChange, builtOn: readonly (string | undefined)[]) =>
+    input.mergeCommits === false
+      ? []
+      : keptHistories(
+          repoDir,
+          change.head,
+          [head, defaultTip ?? base, ...builtOn],
+          input.versions ?? [],
+        );
   for (let change of input.changes) {
     if (input.enough?.(members.length)) break;
     reached();
@@ -570,16 +581,19 @@ export async function combine(input: CombineInput): Promise<Combined> {
         leftOut.push({ change, ...landed, reason: dropped, clash: true, holdsVersion: true });
         continue;
       }
+      const verified = [onBatch.head, candidateParent];
+      const histories = await historiesOf(change, verified);
       const credit = await changeCredit(
         input.repoDir,
         base,
         change.head,
-        [onBatch.head, candidateParent],
+        [...verified, ...histories],
         work.earlier,
       );
-      head = await commit(input.repoDir, own.tree, head, change, input.at, credit);
+      const carried = { ...withoutKept(change), ...(histories.length ? { histories } : {}) };
+      head = await commit(input.repoDir, own.tree, head, carried, input.at, credit);
       members.push({
-        ...withoutKept(change),
+        ...carried,
         commit: head,
         ...(credit ? { credit } : {}),
         ...keptOf(own, work),
@@ -713,16 +727,19 @@ export async function combine(input: CombineInput): Promise<Combined> {
       });
       continue;
     }
+    const verified = [stackFrom ?? builtOn, on?.head, stackedOn];
+    const histories = await historiesOf(change, verified);
     const credit = await changeCredit(
       input.repoDir,
       base,
       change.head,
-      [stackFrom ?? builtOn, on?.head, stackedOn],
+      [...verified, ...histories],
       work?.earlier,
     );
-    head = await commit(input.repoDir, settled.tree, head, change, input.at, credit);
+    const carried = { ...withoutKept(change), ...(histories.length ? { histories } : {}) };
+    head = await commit(input.repoDir, settled.tree, head, carried, input.at, credit);
     members.push({
-      ...withoutKept(change),
+      ...carried,
       commit: head,
       ...(stackFrom ? { appliedParent: builtOn } : {}),
       ...(credit ? { credit } : {}),
@@ -753,12 +770,37 @@ export async function combine(input: CombineInput): Promise<Combined> {
   return { base, head, members, leftOut, ...(waiting.length ? { waiting } : {}) };
 }
 
-/** A change as this combine carries it: the generated files an earlier combine kept are read again. */
-function withoutKept<T extends BatchChange & { generatedKept?: string[] }>(
+/**
+ * A change as this combine carries it: the generated files and the histories an earlier combine
+ * kept are read again.
+ */
+function withoutKept<T extends BatchChange & Pick<BatchMember, "generatedKept" | "histories">>(
   change: T,
-): Omit<T, "generatedKept"> {
-  const { generatedKept: _kept, ...rest } = change;
+): Omit<T, "generatedKept" | "histories"> {
+  const { generatedKept: _kept, histories: _merged, ...rest } = change;
   return rest;
+}
+
+/**
+ * The other histories (`mergedHistories`) a change's commit keeps. A batch or practice version the
+ * change was rebuilt on is none of them: it holds other changes, whose commits the batch writes.
+ */
+export async function keptHistories(
+  repoDir: string,
+  head: string,
+  without: readonly (string | undefined)[],
+  versions: readonly BatchBranchVersion[],
+): Promise<string[]> {
+  const kept: string[] = [];
+  const held: string[] = [];
+  // A version this clone cannot read is in no history it holds, and git refuses to leave it out.
+  for (const tip of new Set(without)) if (tip && (await readable(repoDir, tip))) held.push(tip);
+  for (const history of await mergedHistories(repoDir, head, held)) {
+    let rebuilt = false;
+    for (const version of versions) rebuilt ||= await contains(repoDir, history, version.head);
+    if (!rebuilt) kept.push(history);
+  }
+  return kept;
 }
 
 function keptOf(settled: Settled, work?: OwnWork): { generatedKept?: string[] } {
@@ -1304,13 +1346,14 @@ export async function outsideMerge(
  * One commit for a change: under its credited author with a `Co-authored-by`
  * line for each other person who wrote its commits (`changeCredit`), or,
  * where none of its commits can be credited, under the name its own last
- * commit carries.
+ * commit carries. Each other history it merges is a further parent, so git
+ * still holds those commits once the batch merges.
  */
 export async function commit(
   repoDir: string,
   tree: string,
   parent: string,
-  change: BatchChange,
+  change: BatchChange & Pick<BatchMember, "histories">,
   at: number,
   credit: BatchCredit | undefined,
   committedAt = at,
@@ -1322,7 +1365,8 @@ export async function commit(
   const words = withCredit(change.body, creditTrailer(credit));
   const subject = commitSubject(change);
   const message = words ? `${subject}\n\n${words}\n` : subject;
-  return git(repoDir, ["commit-tree", tree, "-p", parent, "-m", message], {
+  const parents = [parent, ...(change.histories ?? [])].flatMap((commit) => ["-p", commit]);
+  return git(repoDir, ["commit-tree", tree, ...parents, "-m", message], {
     env: {
       GIT_AUTHOR_NAME: name,
       GIT_AUTHOR_EMAIL: email,

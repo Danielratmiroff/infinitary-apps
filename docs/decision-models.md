@@ -396,7 +396,7 @@ The listed uses are:
   that the app merges there through the sign-in the person gave it,
   the account that sign-in shows where the app knows it,
   that this may be the person's own account,
-  and the ways of merging it may use, so a ban on one account or one way of merging is judged on facts.
+  and the ways of merging it may use, a merge commit for a change that merges another history (`keepingHistory`), so a ban on one account or one way of merging is judged on facts.
   On a plain Git host,
   where the app holds no sign-in,
   it says instead that the app pushes the change's own commits with git as a fast-forward,

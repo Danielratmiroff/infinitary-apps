@@ -26,13 +26,15 @@ export type MergeDirection = Pick<
 /**
  * How a merge where the project lives is made. On a host with change requests
  * the app's own sign-in makes it: `login` is null while the app holds none it
- * can name, and `batched` when the change goes in with the project's other
- * approved changes, which picks another way of merging. On any other host the
+ * can name, `batched` when the change goes in with the project's other
+ * approved changes, which picks another way of merging, and `keepsHistory` when
+ * it merges another history and goes in alone, which picks a merge commit
+ * (docs/forge.md, "A change that merges another history"). On any other host the
  * app only pushes with git, to the host `pushedTo` names; null is a repository
  * at a folder path.
  */
 export type MergingSignIn =
-  | { host: string; login: string | null; batched?: boolean }
+  | { host: string; login: string | null; batched?: boolean; keepsHistory?: boolean }
   | { pushedTo: string | null };
 export type MergeFacts = {
   card: { title: string; text: string };
@@ -209,14 +211,17 @@ function mergeMadeWith(signIn: MergingSignIn | null): string {
       : // i18n-exempt: a fact served to the decision model
         `The app merges by pushing the change with git from the project's own copy to ${signIn.pushedTo}. It holds no sign-in of its own there: git uses whatever sign-in the person's computer has for ${signIn.pushedTo}, which may be the person's own account; the app does not know which account that is. ${way}`;
   }
-  const { host, login, batched } = signIn;
+  const { host, login, batched, keepsHistory } = signIn;
   // i18n-exempt: a fact served to the decision model
   const account = login ? `the account ${JSON.stringify(login)}` : "an account it cannot name now";
   const way = batched
     ? // i18n-exempt: a fact served to the decision model
       "It puts the change in with the project's other approved changes, each as one commit of its own, by a rebase merge or a merge commit. Which of the two is not known yet, so it may be either, and never a squash."
-    : // i18n-exempt: a fact served to the decision model
-      "It makes a squash merge. Only in a project whose settings allow none does it make a rebase merge, or else a merge commit, so take this merge as a squash.";
+    : keepsHistory
+      ? // i18n-exempt: a fact served to the decision model
+        "The change merges another branch's history, which the branch it goes onto lacks, so it makes a merge commit that keeps that history. Only in a project whose settings allow no merge commit does it make a squash merge instead, or else a rebase merge, so take this merge as a merge commit."
+      : // i18n-exempt: a fact served to the decision model
+        "It makes a squash merge. Only in a project whose settings allow none does it make a rebase merge, or else a merge commit, so take this merge as a squash.";
   // i18n-exempt: a fact served to the decision model
   return `The app merges on ${host} through its own sign-in there, the one the person gave it, for ${account}. ${host} shows that account as the one that merged. It may be the person's own account or one they keep for the app; which of the two is not known. ${way}`;
 }

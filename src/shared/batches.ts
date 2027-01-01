@@ -160,8 +160,22 @@ export const batchMemberSchema = batchChangeSchema.extend({
    * clash only in generated files"). Absent when there were none.
    */
   generatedKept: z.array(z.string()).optional(),
+  /**
+   * The newest commit of each other history the change merges, which its commit keeps as a
+   * further parent (docs/forge.md, "A change that merges another history"). Absent when there
+   * were none, or while the project allows no merge commit.
+   */
+  histories: z.array(z.string()).optional(),
 });
 export type BatchMember = z.infer<typeof batchMemberSchema>;
+
+/**
+ * Whether a change's commit in the batch is itself a merge: an outside pull request's, or one
+ * that keeps another history. Only a merge commit carries it into the default branch whole.
+ */
+export function isMergeMember(member: Pick<BatchMember, "fork" | "histories">): boolean {
+  return member.fork !== undefined || Boolean(member.histories?.length);
+}
 
 /**
  * Why a batch holds: its checks failed, the project allows no merge that
@@ -1386,11 +1400,11 @@ export const SQUASH_ONLY_WORDS =
   "Batched pull requests are not offered for this project: it allows only squash merges, and a batch keeps one commit for each change.";
 
 /**
- * The merge a batch takes, from what the host allows. A batch holding an
- * outside pull request (`outside`) merges with a merge commit alone, a batch
- * of one included: a squash or a rebase would write new commits in place of
- * its author's, and the host would not read that pull request merged. Any
- * other batch keeps the commits the app wrote, with their credit: a rebase
+ * The merge a batch takes, from what the host allows. A batch holding a
+ * change that is itself a merge (`merges`, `isMergeMember`) merges with a merge
+ * commit alone, a batch of one included: a squash or a rebase would write new
+ * commits in place of an outside pull request's, which the host would not read
+ * merged, and leave out the history another change merges. Any other batch keeps the commits the app wrote, with their credit: a rebase
  * merge where allowed, a merge commit otherwise. A batch of one takes a squash
  * only where nothing else is allowed, since a squash lets the host pick its
  * author (docs/forge.md, "Credit on a batch's commit"). Undefined when no
@@ -1399,9 +1413,9 @@ export const SQUASH_ONLY_WORDS =
 export function mergeWayFor(
   ways: MergeWays,
   members: number,
-  outside = false,
+  merges = false,
 ): MergeWay | undefined {
-  if (outside) return ways.merge ? "merge" : undefined;
+  if (merges) return ways.merge ? "merge" : undefined;
   if (ways.rebase) return "rebase";
   if (ways.merge) return "merge";
   if (members === 1 && ways.squash) return "squash";
