@@ -281,37 +281,22 @@ export async function planStartBranches(
   input: { changes?: PlanChange[]; careful?: string[] },
 ): Promise<PlanBranches | { refused: string }> {
   const resolution = planResolution(host, planId);
-  const asked = {
+  const ready = plannedStart(planReads(host), planId, {
     ...input,
     changes: input.changes ?? [],
     answers: planAnswers(host, planId, resolution),
     ...(resolution?.buildSettings ? { settings: resolution.buildSettings } : {}),
-  };
-  const ready = plannedStart(planReads(host), planId, asked);
-  if ("refused" in ready) return ready;
-  // A story's last task has its branch checked as the sub-task it takes it from.
-  const branches = await checkPlanBranches(
-    host.options,
-    planId,
-    ready.resolved.parts.filter((part) => !ready.stories?.branch.has(part.id)),
-    { declared: ready.chain.parts },
-  );
-  if ("refused" in branches) return branches;
-  // Read again with the checked branches: a part naming its project's own
-  // branch joins the story of the parts that name none.
-  const grouped = plannedStart(planReads(host), planId, { ...asked, branches });
-  if ("refused" in grouped) return grouped;
-  if (!grouped.stories) return branches;
-  const all = new Map(branches);
-  for (const [lastId, from] of grouped.stories.takes) {
-    const checked = branches.get(from);
-    if (checked) all.set(lastId, checked);
-  }
-  const refused = await makeStoryBranches(host.options, planId, grouped.stories, {
-    parts: grouped.resolved.parts,
-    branches: all,
   });
-  return refused ? { refused } : all;
+  if ("refused" in ready) return ready;
+  const branches = await checkPlanBranches(host.options, planId, ready.resolved.parts, {
+    declared: ready.chain.parts,
+  });
+  if ("refused" in branches || !ready.stories) return branches;
+  const refused = await makeStoryBranches(host.options, planId, ready.stories, {
+    parts: ready.resolved.parts,
+    branches,
+  });
+  return refused ? { refused } : branches;
 }
 
 /**
@@ -417,7 +402,7 @@ export function startApprovedPlan(
 }
 
 /** The approval's picks as start_plan answers them, so the first mate sets none again by hand. */
-function pressedWords(host: PlanStartHost, settings: PressedBuildSettings): string {
+function pressedWords(host: PlanStartHost, settings: PressedBuildSettings): string | undefined {
   const { machines, router } = host.options;
   const picks = [
     ...(settings.computer
@@ -443,6 +428,7 @@ function pressedWords(host: PlanStartHost, settings: PressedBuildSettings): stri
         [settings.merging === "own" ? "merges on its own" : "asks before merging"]
       : []),
   ];
+  if (!picks.length) return undefined;
   // i18n-exempt: served to the first mate's tool, never shown to a person
   return `The captain's button set every build this filed, already on each: ${picks.join(", ")}. A build your changes set apart keeps its own.`;
 }

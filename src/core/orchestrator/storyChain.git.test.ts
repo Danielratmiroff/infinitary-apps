@@ -63,6 +63,9 @@ it("runs a plan's sub-tasks locally and starts the one request's task from their
     Promise.race([prompt(text, ...rest), new Promise<void>((end) => turns.push({ text, end }))]);
   h.supervisor.cardActions.act(h.plan.id, "build");
   await tick();
+  // Saved without the name, so the approval's menu, the start and the card group alike.
+  const saved = h.tasks.get(h.taskId)?.delivery?.requiredActionOffer?.chain?.parts;
+  expect(saved?.find((each) => each.id === "label")).not.toHaveProperty("into");
   const branches = await planStartBranches(h.supervisor.planStarts(), h.taskId, {});
   if ("refused" in branches) throw new Error(branches.refused);
   const started = h.supervisor.startPlan(h.taskId, { branches });

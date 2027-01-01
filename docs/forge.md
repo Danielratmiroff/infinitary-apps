@@ -194,7 +194,8 @@ A captain's step stays on the part the plan puts it on.
 A need from outside the story on a sub-task, and "ask before merging" or careful review said about one, move to the last task;
 work that needs the story on the project's branch itself belongs after the story's request.
 Stories that would wait on each other are refused.
-A story's sub-tasks run on the computer where the first mate lives, which holds the feature branch.
+A story's sub-tasks run on the computer where the first mate lives, which holds the feature branch;
+`start_plan` refuses another computer named for a sub-task, and files the last task there whatever was picked.
 Every other task of the project stays as filed.
 A new request waits for the person's click in `open_change`,
 in the task's own project and in another one alike (`src/core/orchestrator/storyOpening.ts`);

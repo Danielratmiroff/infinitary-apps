@@ -41,9 +41,15 @@ export class BuildMenus {
     if (!action || !hasBuildMenu(action) || !plan || TaskService.isClosed(plan) || !parts.length)
       return { ok: false, reason: "no-menu" };
     const repos = this.reposOf(plan, parts);
-    // A story's local feature branch is on the home computer, so its builds have no other.
-    const computers = this.makesStory(plan, parts) ? [] : this.computers(repos);
-    const places = picked && computers.includes(picked) ? [picked] : this.places(repos, computers);
+    // A story's local feature branch is on the home computer, so its builds have no
+    // other, and the home's sign-ins decide which models can take them.
+    const story = this.makesStory(plan, parts);
+    const computers = story ? [] : this.computers(repos);
+    const places = story
+      ? [RUNS_ON_THIS_MAC]
+      : picked && computers.includes(picked)
+        ? [picked]
+        : this.places(repos, computers);
     return {
       ok: true,
       computers: computers.map((id) => ({

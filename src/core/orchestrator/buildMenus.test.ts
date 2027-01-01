@@ -133,6 +133,40 @@ describe("the settings menu on a plan's approval", () => {
     expect("refused" in started && started.refused).toContain("so it cannot run elsewhere");
   });
 
+  it("lists the home's models for a story in a project that runs on another computer", async () => {
+    const second = { ...BUILD, id: "meter-reset", title: "Reset the meter's reading" };
+    const h = await planUp([BUILD, second], { machines }, (h) => {
+      h.repos.configure("meter", { storyRequests: true });
+      h.repos.setRunsOn("meter", MINI);
+    });
+    const menu = await h.supervisor.cardActions.buildMenus.read(h.plan.id, "build", null, HOME);
+    // Grok is spent at home, where the story builds, and serves on the other computer.
+    expect(menu.ok && menu.models).toContainEqual(
+      expect.objectContaining({ key: "xai/grok-5-heavy", miss: "spent" }),
+    );
+  });
+
+  // The choice turned on after the approval, so its button had offered another computer, since removed.
+  it("files a story approved with another computer once its sub-tasks say as usual", async () => {
+    const second = { ...BUILD, id: "meter-reset", title: "Reset the meter's reading" };
+    const h = await planUp([BUILD, second]);
+    h.supervisor.cardActions.act(h.plan.id, "build", "chrome", {
+      answers: [],
+      buildSettings: { computer: "device-gone" },
+    });
+    await tick();
+    h.repos.configure("meter", { storyRequests: true });
+    const started = h.supervisor.startPlan(h.taskId, {
+      changes: [
+        { id: "meter-page", runs_on: null },
+        { id: "meter-reset", runs_on: null },
+      ],
+    });
+    if ("refused" in started) throw new Error(started.refused);
+    expect(started.filed.map((entry) => entry.id)).toContain("story");
+    expect(started.pressed).toBeUndefined();
+  });
+
   it("lists the computers that take the project's work and each placed model once, strongest first, a spent one with why", async () => {
     const h = await planUp([BUILD, ANSWER]);
     const { buildMenus } = h.supervisor.cardActions;

@@ -27,7 +27,6 @@ const plan = (
       repoOf: (each) => each.repo ?? "meter",
       oneRequest: (repo) => repo !== "notes",
       planKey: "INA-7",
-      intoOf: (each) => each.into,
       title: "Correct the meter",
       careful: extra.careful ?? [],
       changes: (extra.asks ?? []).map((id) => ({ id, autonomy: false })),

@@ -753,8 +753,6 @@ export type PlanStartInput = {
   answers: readonly CardAnswer[];
   /** What the approval's press set for every build (`CardResolution.buildSettings`). */
   settings?: PressedBuildSettings;
-  /** The parts' branches as checked where their projects live, once they are (`checkPlanBranches`). */
-  branches?: PlanBranches;
 };
 
 /**
@@ -792,7 +790,6 @@ export function plannedStart(
     repoOf: (part) => partRepoId(deps.repos, part, plan.repoId ?? undefined),
     oneRequest: (repoId) => deps.repos.get(repoId)?.storyRequests === true,
     planKey: plan.key,
-    intoOf: (part) => (input.branches?.has(part.id) ? partInto(input.branches, part) : part.into),
     title: plan.title,
     careful: input.careful ? [...input.careful] : carefulFromAnswers(chain, input.answers),
     changes: input.changes,
@@ -844,8 +841,9 @@ export function plannedStart(
   const settings: PlannedStart["settings"] = new Map();
   for (const part of partsInOrder(resolved.parts)) {
     const own = settingsOfPart(part, merges(part), input.settings, changes);
+    // A story's last task runs where its feature branch is (`storyShape`), whatever was picked.
     let computer =
-      own.computer === undefined
+      own.computer === undefined || stories.branch.has(part.id)
         ? undefined
         : deps.computer(
             // i18n-exempt: served only to the model that declared or files the chain
@@ -878,8 +876,10 @@ export function plannedStart(
 export function startPlan(
   deps: StartPlanDeps,
   planId: string,
-  /** With `branches` checked and made: a part whose branch is not there is refused. */
-  input: PlanStartInput,
+  input: PlanStartInput & {
+    /** Each named branch as checked and made; a part whose branch is not here is refused. */
+    branches?: PlanBranches;
+  },
 ): StartedPlan | { refused: string } {
   const { tasks } = deps;
   const ready = plannedStart(deps, planId, input);
@@ -1023,7 +1023,14 @@ export function startPlan(
           tasks: {},
           changes: [...input.changes],
           parts: resolved.parts,
-          ...(input.settings ? { settings: input.settings } : {}),
+          // A story's builds are on the home computer, so a computer picked for all is not said.
+          ...(input.settings
+            ? {
+                settings: ready.stories?.branch.size
+                  ? { ...input.settings, computer: undefined }
+                  : input.settings,
+              }
+            : {}),
         };
         tasks.delivery.declareRequiredActions(
           planId,

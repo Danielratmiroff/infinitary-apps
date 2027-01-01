@@ -65,6 +65,7 @@ import type { CardRefusal, CompletionOffer, TaskRecord } from "../storage/taskRe
 import { keptYeses } from "../tasks/alreadyAllowed";
 import { recordValidation as checkValidationTransition } from "../tasks/liveValidation";
 import type { PlanBranches } from "../tasks/planChain";
+import { unnameOwnBranches } from "../tasks/storyParts";
 import { TaskService } from "../tasks/taskService";
 import { followBase } from "./baseFollow";
 import { CardBrowserActions } from "./cardBrowserActions";
@@ -875,9 +876,11 @@ export class CrewmateCards {
       return checkPlanBranches(this.options, task.id, input.planParts ?? []).then((checked) => {
         if ("refused" in checked)
           throw new CardRefusedError(`Card refused: ${checked.refused}`, "shape", checked.refused);
+        const oneRequest = (repoId: string) =>
+          this.options.repos.get(repoId)?.storyRequests === true;
         return this.addCrewmateCard(
           task,
-          input,
+          { ...input, planParts: unnameOwnBranches(input.planParts ?? [], checked, oneRequest) },
           checkedHead,
           presentationChecked,
           drawnShare,
