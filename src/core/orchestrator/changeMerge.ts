@@ -618,17 +618,15 @@ export class ChangeMerge {
         if (lined) return lined;
       }
       // The merge the project allows, read where it lives before anything is sent.
-      const way = await wayToSend(
-        forge,
-        publishedChange,
-        async () =>
-          range?.histories ??
-          (await this.context.requestHistories(
-            dir,
-            forge,
-            { ...change, base: fork?.base ?? change.base },
-            fork !== undefined,
-          )),
+      const way = await wayToSend(forge, publishedChange, async () =>
+        range
+          ? (range.histories ?? [])
+          : this.context.requestHistories(
+              dir,
+              forge,
+              { ...change, base: fork?.base ?? change.base },
+              fork !== undefined,
+            ),
       );
       const held = guard?.held?.();
       if (held) return guidanceOutcome(held);

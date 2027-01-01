@@ -1015,7 +1015,7 @@ export class ChangePublication {
           : undefined;
       const history = contributesUpstream(current.delivery?.contribution)
         ? undefined
-        : await mergedHistoryWords(forge, range.histories);
+        : await mergedHistoryWords(forge, range.histories ?? []);
       if (batchRoute) {
         if (input.around) return BATCH_OPEN_WORDS.around;
         const before = this.options.tasks.delivery.changePresentation(taskId, branch)?.completion;

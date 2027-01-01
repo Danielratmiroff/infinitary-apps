@@ -635,8 +635,8 @@ export class ChangeContext {
    * Resolves the branch's range in the project's folder, including a held repair's verified
    * base: the held version a held batch's fix was measured from (`heldBase`), so its approval
    * can keep it with the repair, and the other histories the change merges that the branch it
-   * goes onto lacks (`keptHistories`). A fix measured from a held version names none: the
-   * default branch it may have merged since is not in that version.
+   * goes onto lacks (`keptHistories`), absent for none. A fix measured from a held version names
+   * none: the default branch it may have merged since is not in that version.
    */
   async checkRange(
     task: TaskRecord | undefined,
@@ -649,12 +649,12 @@ export class ChangeContext {
      * the branch the task's work goes into.
      */
     onto?: string,
-  ): Promise<{ dir: string; heldBase?: string; rangeBase?: string; histories: string[] }> {
+  ): Promise<{ dir: string; heldBase?: string; rangeBase?: string; histories?: string[] }> {
     const repoId = task?.repoId;
     const dir = this.projectDir(repoId, task?.repoDir);
     if (this.options.validateRange) {
       await this.options.validateRange(dir, branch, forge, head);
-      return { dir, histories: [] };
+      return { dir };
     }
     // A held batch's declared fix, on its own task's branch, names its own commits from the
     // held version the combine carries it from, never the members' it builds on; any other
@@ -688,11 +688,12 @@ export class ChangeContext {
             : `its branch no longer builds on the batch's version ${found.lost} it was verified on`
         }, so its own commits cannot be told from the work it carries. This repair stays measured from that version: ${found.unread ? "once it can be read here again, publish or approve this version again" : "build the fix again on it"}, or leave the batch to a new repair built on its current version.`,
       );
-    if (found?.held) return { dir, rangeBase: found.held, heldBase: found.held, histories: [] };
+    if (found?.held) return { dir, rangeBase: found.held, heldBase: found.held };
     const { base, tip } = await this.defaultRange(dir, task, forge, head, onto);
     const batch = repoId ? this.batches?.record(repoId) : undefined;
     const versions = batch ? recordedVersions(batch) : [];
-    return { dir, rangeBase: base, histories: await keptHistories(dir, head, [tip], versions) };
+    const histories = await keptHistories(dir, head, [tip], versions);
+    return { dir, rangeBase: base, ...(histories.length ? { histories } : {}) };
   }
 
   /**
