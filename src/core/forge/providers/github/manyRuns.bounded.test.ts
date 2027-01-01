@@ -336,10 +336,11 @@ describe("a log of a finished job already listed", () => {
     };
   }
 
-  it("is the log the ordinary reads give, in every order of reads, sign-ins and reruns", async () => {
+  // One case for each first event: all 1,296 orders in one case neared the time limit on GitHub's hosted machines.
+  it.each(EVENTS)("is the log the ordinary reads give, in every order from %s", async (first) => {
     const orders = (length: number): string[][] =>
       length === 0 ? [[]] : orders(length - 1).flatMap((rest) => EVENTS.map((e) => [...rest, e]));
-    for (const order of orders(4)) {
+    for (const order of orders(3).map((rest) => [first, ...rest])) {
       const w = world();
       const ids = { runId: [FIRST, SECOND] };
       for (const event of order) {
