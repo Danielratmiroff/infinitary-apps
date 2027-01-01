@@ -19,7 +19,7 @@ GitHub's Mac has 3 processors and 7 GB of memory, less than the phone Macs the c
 At those limits its app build and its package tests were ended while they were still compiling.
 So on that Mac alone:
 
-- the app is built in a step of its own before any simulator starts, even when the request is one job;
+- each job builds the app for itself, in a step of its own before any simulator starts;
 - `INFINITARY_PHONE_LIMITS_TIMES` makes each limit in `scripts/phone-deadlines.ts` and `scripts/phone-simulator.ts` six times as long, and the steps' own limits are longer too;
 - a step selects the Xcode `scripts/phone-pin.json` names, since the image's default moves on with each new Xcode;
 - a step fetches the pinned iOS 27.0 simulator again, since image `20261216.0451` [hangs the one it came with](https://github.com/actions/runner-images/issues/15609).
@@ -28,6 +28,6 @@ So on that Mac alone:
 
 GitHub cancels a job it finds no Mac for after 15 to 25 minutes, with no runner, no step and the annotation "The job was not acquired by Runner of type hosted even after multiple attempts" ([actions/runner-images#15616](https://github.com/actions/runner-images/issues/15616)).
 No test ran, so rerun the run's failed jobs until one is placed.
-Ask for several parts and both devices in one request: up to 20 recorded minutes ride one job, so one Mac serves them all.
+Each job builds and runs on its own, so the ones GitHub placed keep their results while the others are asked for again.
 
 `tests/phone-ci.test.ts` holds where a fork's job runs and what it does first, and `tests/phone-deadlines.test.ts` that one setting lengthens every limit.

@@ -787,16 +787,17 @@ jobs:
       # uses a shared build only when it was made from this very version, from a checkout with no changes, with the same
       # Xcode, simulator SDK and chip, and its archive is whole (scripts/phone-build.ts); otherwise it builds, as before.
       # Sharing is only a saving: a failed upload or download leaves every job to build for itself.
-      # A request dealt into one job shares nothing: its job builds in its gate as before. A fork's job on GitHub's Mac
-      # builds here even alone, since its 7 GB hold the compiler or a booted simulator at full speed, not both.
+      # A request dealt into one job shares nothing: its job builds in its gate as before. Every job of a
+      # fork's check builds here for itself: GitHub's Mac holds the compiler or a booted simulator in its 7 GB, not both,
+      # and GitHub may give the check's first job no Mac at all.
       - name: Build the app once for this check's jobs
-        if: ${{ steps.scope.outputs.gate == 'true' && matrix.passes && matrix.key == 'job-1' && (strategy.job-total > 1 || needs.request.outputs.hosted_mac == 'true') }}
+        if: ${{ steps.scope.outputs.gate == 'true' && matrix.passes && (needs.request.outputs.hosted_mac == 'true' || matrix.key == 'job-1' && strategy.job-total > 1) }}
         timeout-minutes: ${{ needs.request.outputs.hosted_mac == 'true' && 75 || 12 }}
         run: node scripts/phone-build.ts --out "$RUNNER_TEMP/phone-build" --evidence "$RUNNER_TEMP/phone"
         env:
           INFINITARY_PHONE_PACKAGE_CACHE: ${{ runner.temp }}/swift-packages
       - name: Share the build with this check's other jobs
-        if: ${{ steps.scope.outputs.gate == 'true' && matrix.passes && matrix.key == 'job-1' && strategy.job-total > 1 }}
+        if: ${{ needs.request.outputs.hosted_mac != 'true' && steps.scope.outputs.gate == 'true' && matrix.passes && matrix.key == 'job-1' && strategy.job-total > 1 }}
         continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -807,7 +808,7 @@ jobs:
           compression-level: 1
       # A pattern that matches nothing downloads nothing and passes, so a job that starts first builds for itself.
       - name: Fetch the build this check's first job shared
-        if: ${{ steps.scope.outputs.gate == 'true' && matrix.passes && matrix.key != 'job-1' }}
+        if: ${{ needs.request.outputs.hosted_mac != 'true' && steps.scope.outputs.gate == 'true' && matrix.passes && matrix.key != 'job-1' }}
         continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
