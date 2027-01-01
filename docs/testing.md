@@ -1818,6 +1818,7 @@ none lost and none doubled.
 The phone release's call, which names no device, is dealt the same way as a request of every part on every device, so its jobs of at most 20 recorded minutes run side by side on the phone Macs (INF-7079's fix 5).
 A call that names a device, and a wait-clock or tool request, keep one job of the device they name, or of every device, matrix device `every`, whose gate runs every device's lanes from one build (INF-4241 piece 8).
 Each runs the disposable `scripts/test-phone.ts` gate for its devices only on the required `MAC_QUEUES.phone` queue, on its `phone_small` queue for a request the chooser dealt into one or two jobs, on the twin of either that a request's priority names ("A check's place in line"), and on its `release_phone` queue for the phone release's jobs ("Each Mac job's kind and size"), without an override or a fallback to another label.
+A fork that names no queues takes GitHub's Mac (`docs/testing/fork-phone-check.md`).
 When the job fails, or a run on request records, it keeps native result bundles, logs, published-client results and connection readings in the `phone-results` artifact.
 The same command logs also live in the smaller `phone-logs` artifact, independently of the result bundles.
 Each part's live simulator log lives in `phone-simulator-logs`, never in `phone-logs`, which keeps `phone-logs` within the app's 64 MiB artifact download.
@@ -1974,6 +1975,7 @@ Neither route starts a release, TestFlight or App Store step.
 Complete branch selections and requests with edited-part passes stop at the first failed part; other proper-subset requests and main keep full discovery.
 Inside the gate a failed Swift package test no longer skips the simulator tests (`scripts/phone-checks.ts`); every failure is reported and fails the job.
 Every request uses `MAC_QUEUES.phone`, currently `mini-mac-phone`, or `MAC_QUEUES.phone_small` once the chooser dealt it into one or two jobs, or that queue's twin for the priority the request names, and the phone release's call `MAC_QUEUES.release_phone` before any; no `mac_runner` input, `PHONE_VIRTUAL_MAC` switch or generic-Mac variable can redirect it.
+Only a fork without those queues asks GitHub's Mac instead (`docs/testing/fork-phone-check.md`).
 Do not use local mini borrows for phone proof.
 The same-source unsigned call from `ios-release.yml` passes its resolved `source_commit` and no device; the `request` job checks out that source and deals every device's parts without repeats into jobs, as a request of every part is dealt, and each job takes its own phone Mac (INF-7079's fix 5, which replaced INF-4241 piece 8's one build on one phone Mac); every job must succeed before host signing starts.
 Each job names its key, a dealt job's number (`job-1`, `job-2` and so on) or a call's device, or every device, in each artifact (`phone-logs-job-2`, `phone-results-every` and so on), and keeps each device's evidence under its device's folder; a gate that ran every part of a device writes that device's `part-times.json` there, and the job of every device one `part-times.json` with every device's times, so a dealt job, which runs only some parts, usually writes none, the phone release's dealt jobs included.
@@ -3282,7 +3284,7 @@ the alpha's full check:
 every one of their Mac lanes but the thirteenth desktop group runs on GitHub's Macs,
 in the groups "E2E scheduling and launch diagnostics" names,
 and leaves the project's compute Macs to that group and phone checks,
-which fail on GitHub's Mac (its simulator prewarm and short UI parts took several times their recorded time there).
+which fail on GitHub's Mac at the project's limits (its simulator prewarm and short UI parts took several times their recorded time there; a fork's check takes longer ones, `docs/testing/fork-phone-check.md`).
 That group runs where their `project_mac_runner` input names:
 the batch's `release_split` kind,
 then `split`,
