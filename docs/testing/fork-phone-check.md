@@ -7,11 +7,12 @@ A fork that names its own queues in `MAC_QUEUES` keeps them, and the project's o
 Request it for the parts you need, on your branch's pushed version:
 
 ```sh
-gh workflow run phone.yml --ref <branch> -f parts="rest join-activity" -f recording=true
+gh workflow run phone.yml --ref <branch> -f parts="rest join-activity"
 ```
 
 With no `device`, short parts of the iPhone and the iPad share one job, so one Mac from GitHub is enough for both.
-`recording=true` keeps each journey's clips at real speed beside its pictures and logs ("The phone check on request" in `docs/testing.md`).
+Adding `-f recording=true` keeps each journey's clips at real speed beside its pictures and logs ("The phone check on request" in `docs/testing.md`).
+Recording takes about a third of that Mac's pace from the journey it films, so ask for the clips in a request of their own and judge the check by the one without.
 Once it ends, a second request with `evidence_run=<the run's id>` exports the Home pictures and clips into the small `native-scene-evidence` artifact.
 
 ## What GitHub's Mac needs
@@ -24,6 +25,8 @@ So on that Mac alone:
 - `INFINITARY_PHONE_MAC_SLOWDOWN` in `phone.yml` makes each limit in `scripts/phone-deadlines.ts` and `scripts/phone-simulator.ts` six times as long,
   and the steps' own limits are longer too,
   so raise it there when that Mac still ends a command that was working;
+- the same number makes the Swift package's tests run one at a time, since all at once each waited behind the others past its own 20 seconds,
+  and makes the checks that count what Home draws wait six seconds, not one, for it to come to rest;
 - a step selects the Xcode `scripts/phone-pin.json` names, since the image's default moves on with each new Xcode;
 - a step fetches the pinned iOS 27.0 simulator again, since image `20261216.0451` [hangs the one it came with](https://github.com/actions/runner-images/issues/15609).
 
