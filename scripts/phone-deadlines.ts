@@ -7,22 +7,27 @@ import { writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { budgetTimer, type DeadlineTimer } from "../tests/helpers/budgets.ts";
 
+/** How many times longer every limit here and in scripts/phone-simulator.ts is. They were measured on the project's phone
+ * Macs. GitHub's free Mac, which a fork's check takes, has 3 processors and 7 GB: it was still compiling when the build
+ * and the package tests reached theirs. phone.yml names the number for it (docs/testing/fork-phone-check.md). */
+export const PHONE_LIMITS_TIMES = Number(process.env.INFINITARY_PHONE_LIMITS_TIMES || 1);
+
 /** A simulator-control command or any other small one: `simctl`, `plutil`, `ps`, `sample`. The longest such command the
  * 3-hour check's own evidence shows (a photo import, about 106 seconds between its logs) doubled and rounded up. */
-export const PHONE_COMMAND_BUDGET_MS = 4 * 60_000;
+export const PHONE_COMMAND_BUDGET_MS = 4 * 60_000 * PHONE_LIMITS_TIMES;
 /** Building the app for testing, measured at 2.0 to 2.4 minutes on the phone Macs. */
-export const PHONE_BUILD_BUDGET_MS = 10 * 60_000;
+export const PHONE_BUILD_BUDGET_MS = 10 * 60_000 * PHONE_LIMITS_TIMES;
 /** The phone's Swift package tests, measured at 0.7 to 1.1 minutes on the phone Macs. */
-export const PHONE_PACKAGE_TESTS_BUDGET_MS = 5 * 60_000;
+export const PHONE_PACKAGE_TESTS_BUDGET_MS = 5 * 60_000 * PHONE_LIMITS_TIMES;
 /** The least a part is given, however short its recorded time: its app's start and its own test home. */
-export const PHONE_PART_BUDGET_FLOOR_MS = 3 * 60_000;
+export const PHONE_PART_BUDGET_FLOOR_MS = 3 * 60_000 * PHONE_LIMITS_TIMES;
 /** INF-12060: what a part's `xcodebuild` has left once every test it selected has ended. On the phone Macs it printed
  * its last line 0.3 to 0.8 seconds after a passed test ended (twelve iPhone parts, run 48717586309) and 6.1 seconds
  * after a failed one (run 48669516378): after a failure in an async test XCTest exits its test program with code 75, and
  * xcodebuild starts that program once more before it can finish. On a simulator whose screen froze, that start never
  * returns, and the part waited eight more minutes for its own deadline. A minute is about ten times the longest
  * wrap-up seen. */
-export const PHONE_WRAP_UP_BUDGET_MS = 60_000;
+export const PHONE_WRAP_UP_BUDGET_MS = 60_000 * PHONE_LIMITS_TIMES;
 
 /** INF-5387's plan, piece 2, and INF-5546: the recorded minutes (`scripts/phone-part-times.json`) one job of a manual
  * request holds at most, each device past its first counted as `PHONE_DEVICE_START_MS` (`phoneJobMs`). The recorded
@@ -62,7 +67,7 @@ export function recordedPartMs(part: string, times: ReadonlyMap<string, number> 
 /** A part's deadline: twice its recorded time (`scripts/phone-part-times.json`, `recordedPartMs`), and at least the
  * floor. XCTest's per-test allowance is this too. */
 export function phonePartBudget(part: string, times: ReadonlyMap<string, number> | undefined): number {
-  return Math.max(2 * recordedPartMs(part, times), PHONE_PART_BUDGET_FLOOR_MS);
+  return Math.max(2 * recordedPartMs(part, times) * PHONE_LIMITS_TIMES, PHONE_PART_BUDGET_FLOOR_MS);
 }
 
 /** The deadline of one command `run` starts, unless its caller names its own, as a part's test does. */
