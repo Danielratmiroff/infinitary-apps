@@ -126,6 +126,7 @@ function filesForHome<File extends { kind?: unknown }>(
 const STORY_SECTIONS = contractChange("story-sections");
 /** A story's map packed with brotli (`story-map-packing.md`). */
 const STORY_MAP_PACKING = contractChange("story-map-packing");
+const STORY_FULL_DESCRIPTION = contractChange("story-full-description");
 const STORY_SQUASH_TEXT = contractChange("story-squash-text");
 /** A story marked as written in the short form (`short-story.md`). */
 const SHORT_STORY = contractChange("short-story");
@@ -172,6 +173,9 @@ function olderHomeStoryRefusal(
   story: StagedChangePresentation | undefined,
   homeChanges: readonly string[] | null,
 ): string | undefined {
+  if (story?.fullDescription !== undefined && !listsChange(homeChanges, STORY_FULL_DESCRIPTION))
+    // i18n-exempt: compatibility refusal served only to the crewmate
+    return `Refused: ${HOME.the} must be updated before it can publish a full GitLab description without the story. Nothing was sent.`;
   if (story?.squash && !listsChange(homeChanges, STORY_SQUASH_TEXT))
     // i18n-exempt: compatibility refusal served only to the crewmate
     return `Refused: ${HOME.the} must be updated before it can keep the story’s squash message. Nothing was sent.`;
