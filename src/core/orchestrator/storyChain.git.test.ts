@@ -48,6 +48,9 @@ it("runs a plan's sub-tasks locally and starts the one request's task from their
     },
     async (h) => {
       const { repo } = await h.repos.setup({ kind: "init", name: "meter" });
+      // A CI machine has no git identity of its own.
+      await git(repo.path, ["config", "user.name", "Test"]);
+      await git(repo.path, ["config", "user.email", "test@localhost"]);
       await git(repo.path, ["init", "--bare", "--initial-branch=main", origin]);
       await git(repo.path, ["remote", "add", "origin", origin]);
       await git(repo.path, ["push", "origin", "HEAD:main"]);

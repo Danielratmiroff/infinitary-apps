@@ -24,6 +24,9 @@ async function readyTask(storyRequests: boolean, elsewhere?: FakeForge) {
   h.repos.configure(task.repoId, { storyRequests });
   const branch = task.branch;
   const dir = task.repoDir;
+  // A CI machine has no git identity of its own.
+  await git(dir, ["config", "user.name", "Test"]);
+  await git(dir, ["config", "user.email", "test@localhost"]);
   await git(dir, ["commit", "--allow-empty", "-m", "chore: start"]);
   await git(dir, ["branch", branch]);
   forge.opened = { ...forge.opened, headSha: await git(dir, ["rev-parse", branch]) };
