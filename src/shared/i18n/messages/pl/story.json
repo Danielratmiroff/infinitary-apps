@@ -1,5 +1,7 @@
 {
+  "storyIntoBranch": "do lokalnej gałęzi funkcji historii {branch}",
+  "storyNeedMerged": "część {part} jest scalona z {branch}",
   "storyRequestsChoice": "jeden pull request na historyjkę",
-  "storyRequestsDescription": "Podzadania zostają lokalnie. Po Twoim kliknięciu otwiera się jeden pull request dla całej historyjki.",
+  "storyRequestsDescription": "Podzadania są scalane w jedną lokalną gałąź funkcji. Po Twoim kliknięciu otwiera się jeden pull request dla całej historii.",
   "storyRequestsTitle": "Jeden pull request na historyjkę"
 }

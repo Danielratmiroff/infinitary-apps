@@ -1,5 +1,7 @@
 {
+  "storyIntoBranch": "en la rama de funcionalidad local de la historia {branch}",
+  "storyNeedMerged": "la parte {part} está fusionada en {branch}",
   "storyRequestsChoice": "una solicitud de incorporación de cambios por historia",
-  "storyRequestsDescription": "Las subtareas se quedan en local. Tras tu clic se abre una sola solicitud de incorporación de cambios para toda la historia.",
+  "storyRequestsDescription": "Las subtareas se fusionan en una sola rama de funcionalidad local. Tras su clic se abre una pull request para toda la historia.",
   "storyRequestsTitle": "Una solicitud de incorporación de cambios por historia"
 }

@@ -30,7 +30,7 @@ import type { CrewSupervisorOptions, FirstmateHooks } from "./crewSupervisorOpti
 import type { TaskIntake } from "./intake";
 import { carefulAskRefusal } from "./planPartsStrip";
 import { planUnfiledWake } from "./startWakes";
-import { checkPlanBranches } from "./taskInto";
+import { checkPlanBranches, makeStoryBranches } from "./taskInto";
 import type { TaskPlacement } from "./taskPlacement";
 import { choiceOrigin } from "./turnOrigins";
 
@@ -288,9 +288,15 @@ export async function planStartBranches(
     ...(resolution?.buildSettings ? { settings: resolution.buildSettings } : {}),
   });
   if ("refused" in ready) return ready;
-  return checkPlanBranches(host.options, planId, ready.resolved.parts, {
+  const branches = await checkPlanBranches(host.options, planId, ready.resolved.parts, {
     declared: ready.chain.parts,
   });
+  if ("refused" in branches || !ready.stories) return branches;
+  const refused = await makeStoryBranches(host.options, planId, ready.stories, {
+    parts: ready.resolved.parts,
+    branches,
+  });
+  return refused ? { refused } : branches;
 }
 
 /**

@@ -1,34 +1,27 @@
 import { isAnswerPart, type PlanChange, type PlanPart } from "@shared/planParts";
+import { RUNS_ON_THIS_MAC } from "@shared/repos";
 import { appTool } from "../axi/appToolWords";
 
-/** What a story's sub-task or its last task is filed with, beside its kind. */
+/** What a story's part is filed with, beside its kind. */
 export type StoryShape = {
-  internal_step?: true;
   delivery_ask?: "local-only";
-  branch_from?: string;
-  merge_from?: string[];
+  into?: string;
+  runs_on_ask?: string;
 };
 
 /**
- * `local`: each sub-task's id to its last task's. `last`: each last task's id to the
- * parts it combines. `from`: each sub-task's id to the sub-tasks its work starts from.
+ * `local`: each sub-task's id to its last task's. `reads`: each answer part the
+ * sub-tasks wait on, to that id. `branch`: each last task's id to the story's
+ * local feature branch.
  */
 export type Stories = {
   local: Map<string, string>;
-  last: Map<string, string[]>;
-  from: Map<string, string[]>;
+  reads: Map<string, string>;
+  branch: Map<string, string>;
 };
 
-type Waiting = ReadonlyMap<string, { needs: readonly { on: string }[] }>;
-
-const freeId = (taken: ReadonlySet<string>) => {
-  let id = "story";
-  for (let n = 2; taken.has(id); n += 1) id = `story-${n}`;
-  return id;
-};
-
-/** Every part and step `from` waits on, through any number of needs. */
-function neededBy(byId: Waiting, from: Iterable<string>): Set<string> {
+/** Every part `from` waits on, through any number of needs. */
+function neededBy(byId: ReadonlyMap<string, PlanPart>, from: Iterable<string>): Set<string> {
   const found = new Set<string>();
   const next = [...from];
   for (let id = next.pop(); id !== undefined; id = next.pop())
@@ -53,116 +46,92 @@ export function storyPlace(
 }
 
 /**
- * The sub-tasks of one story whose commits `id` builds on: the nearest ones,
- * reached through research and the captain's steps, which commit nothing.
+ * The plan's stories, by place: two or more change parts sharing one, with the
+ * id the last task is filed under and the local feature branch. start_plan and
+ * the plan card both read them here, so the card names the branch that is made.
  */
-function sourcesOf(
-  graph: Waiting,
-  byId: ReadonlyMap<string, PlanPart>,
-  story: ReadonlySet<string>,
-  id: string,
-): string[] {
-  const found = new Set<string>();
-  const seen = new Set<string>();
-  const walk = (at: string) => {
-    for (const { on } of graph.get(at)?.needs ?? []) {
-      if (seen.has(on)) continue;
-      seen.add(on);
-      const part = byId.get(on);
-      if (story.has(on)) found.add(on);
-      else if (!part || isAnswerPart(part)) walk(on);
-    }
-  };
-  walk(id);
-  return [...found];
+export function storyGroups(
+  plan: { parts: readonly PlanPart[]; steps?: readonly { id: string }[] },
+  planKey: string,
+  placeOf: (part: PlanPart) => string | undefined,
+): Map<string, { id: string; branch: string; parts: PlanPart[] }> {
+  const places = new Map<string, PlanPart[]>();
+  for (const part of plan.parts) {
+    const place = placeOf(part);
+    if (place !== undefined) places.set(place, [...(places.get(place) ?? []), part]);
+  }
+  const taken = new Set([...plan.parts, ...(plan.steps ?? [])].map((each) => each.id));
+  const stories = new Map<string, { id: string; branch: string; parts: PlanPart[] }>();
+  for (const [place, parts] of places) {
+    if (parts.length < 2) continue;
+    let id = "story";
+    for (let n = 2; taken.has(id); n += 1) id = `story-${n}`;
+    taken.add(id);
+    const branch = `feat/story-${planKey.toLowerCase()}${id.slice("story".length)}`;
+    stories.set(place, { id, branch, parts });
+  }
+  return stories;
 }
 
 /**
  * A plan where its project opens one request per story: two or more change
- * parts of one project going into one branch stay local, and one last part
- * carries them all into the one request.
+ * parts of one project going into one branch merge into a local feature branch,
+ * and one last part carries that branch into the one request.
  */
 export function withStories(
   plan: {
     parts: readonly PlanPart[];
-    stepNeeds: Readonly<Record<string, string[]>>;
     steps?: readonly { id: string }[];
   },
   input: {
     repoOf: (part: PlanPart) => string | undefined;
     oneRequest: (repoId: string) => boolean;
+    planKey: string;
     title: string;
     careful: readonly string[];
     changes: readonly PlanChange[];
   },
 ) {
-  const stories: Stories = { local: new Map(), last: new Map(), from: new Map() };
-  const groups = new Map<string, PlanPart[]>();
-  for (const part of plan.parts) {
-    const place = storyPlace(part, input.repoOf(part), part.into, input.oneRequest);
-    if (place === undefined) continue;
-    groups.set(place, [...(groups.get(place) ?? []), part]);
-  }
-  const taken = new Set([...plan.parts, ...(plan.steps ?? [])].map((each) => each.id));
+  const stories: Stories = { local: new Map(), reads: new Map(), branch: new Map() };
+  const groups = storyGroups(plan, input.planKey, (part) =>
+    storyPlace(part, input.repoOf(part), part.into, input.oneRequest),
+  );
   const byId = new Map(plan.parts.map((part) => [part.id, part]));
-  const graph: Waiting = new Map<string, { needs: readonly { on: string }[] }>([
-    ...byId,
-    ...Object.entries(plan.stepNeeds).map(
-      ([step, on]) => [step, { needs: on.map((each) => ({ on: each })) }] as const,
-    ),
-  ]);
   const lasts: PlanPart[] = [];
-  /**
-   * By last id, the research and steps its sub-tasks wait on: they wait on a
-   * sub-task, not on the request, which cannot open before those sub-tasks.
-   */
-  const inside = new Map<string, Set<string>>();
-  for (const group of groups.values()) {
-    if (group.length < 2) continue;
-    const id = freeId(taken);
-    taken.add(id);
-    const ids = new Set(group.map((part) => part.id));
-    const needed = neededBy(graph, ids);
-    const leaves = group.filter((part) => !needed.has(part.id)).map((part) => part.id);
-    for (const part of ids) {
-      stories.local.set(part, id);
-      stories.from.set(part, sourcesOf(graph, byId, ids, part));
+  for (const { id, branch, parts: group } of groups.values()) {
+    const ids = group.map((part) => part.id);
+    stories.branch.set(id, branch);
+    for (const part of ids) stories.local.set(part, id);
+    for (const on of neededBy(byId, ids)) {
+      const part = byId.get(on);
+      if (part && isAnswerPart(part)) stories.reads.set(on, id);
     }
-    stories.last.set(id, leaves);
-    inside.set(
-      id,
-      new Set(
-        [...needed].filter((on) => {
-          const part = byId.get(on);
-          return part ? isAnswerPart(part) : Object.hasOwn(plan.stepNeeds, on);
-        }),
-      ),
-    );
     const [first] = group as [PlanPart, ...PlanPart[]];
     const into = group.find((part) => part.into_new) ?? first;
     lasts.push({
       id,
       title: input.title.slice(0, 64),
-      goal: `Combine the sub-tasks ${[...ids].join(", ")} on one branch, naming each commit by what it changes, never by a task key. Rebase it onto the branch the request goes into with git rebase --no-keep-empty, which drops the empty "keep work" commits left by closing the sub-tasks. Run the project's checks on the whole and offer it as one request. This project opens one request per story, on the captain's click: before you push anything, call ${appTool("open_change")}, which holds and names the card to show; push and open only after that click.`,
+      goal: `Take the story's finished sub-tasks (${ids.join(", ")}) from the local feature branch ${branch}: first merge it into your branch. Run the project's checks on the whole, naming each commit by what it changes, never by a task key, and rebase it onto the branch the request goes into. Offer it as one request. This project opens one request per story, on the captain's click: before you push anything, call ${appTool("open_change")}, which holds and names the card to show; push and open only after that click.`,
       kind: "implement",
       ...(first.repo ? { repo: first.repo } : {}),
       ...(into.into ? { into: into.into } : {}),
       ...(into.into_new ? { into_new: true as const } : {}),
-      needs: leaves.map((on) => ({ on, moment: "approved" as const })),
+      needs: ids.map((on) => ({ on, moment: "merged" as const })),
     });
   }
   const last = (id: string) => stories.local.get(id) ?? id;
-  // A sub-task never merges by itself: outside its story, a need on it is a need on the last task.
+  // Inside a story a wait on a sub-task is met by its merge into the feature
+  // branch; outside it, only the request carries that work, so it waits on the last task.
   const moved = plan.parts.map((part) => {
-    const mine = stories.local.get(part.id);
+    const mine = stories.local.get(part.id) ?? stories.reads.get(part.id);
     const needs = new Map<string, PlanPart["needs"][number]>();
     for (const need of part.needs) {
       const theirs = stories.local.get(need.on);
       const next =
-        theirs === undefined || inside.get(theirs)?.has(part.id)
+        theirs === undefined
           ? need
           : theirs === mine
-            ? { on: need.on, moment: "approved" as const }
+            ? { ...need, moment: "merged" as const }
             : { ...need, on: theirs };
       if (needs.get(next.on)?.moment !== "merged") needs.set(next.on, next);
     }
@@ -179,14 +148,8 @@ export function withStories(
   return {
     stories,
     parts,
-    stepNeeds: Object.fromEntries(
-      Object.entries(plan.stepNeeds).map(([step, on]) => [
-        step,
-        [...new Set(on.map((each) => (inside.get(last(each))?.has(step) ? each : last(each))))],
-      ]),
-    ),
     careful: [...new Set(input.careful.map(last))],
-    // "Ask me before merging" said about a sub-task holds the one merge its work reaches.
+    // "Ask me before merging" said about a sub-task also holds the merge that reaches the project's branch.
     changes: [
       ...input.changes,
       ...input.changes.flatMap((change) =>
@@ -198,34 +161,35 @@ export function withStories(
   };
 }
 
-/** The filing shape of a story's part; nothing for any other part. */
-export function storyShape(
-  stories: Stories,
-  part: PlanPart,
-  keyOf: (id: string) => string,
-): StoryShape {
-  const lastOf = stories.last.get(part.id);
+/**
+ * The filing shape of a story's part; nothing for any other part. The feature
+ * branch exists on the first mate's computer only, so the story runs there.
+ */
+export function storyShape(stories: Stories, part: PlanPart): StoryShape {
   const mine = stories.local.get(part.id);
-  if (!lastOf && !mine) return {};
-  const from = (lastOf ?? stories.from.get(part.id) ?? []).map(keyOf);
-  return {
-    ...(mine ? { internal_step: true as const, delivery_ask: "local-only" as const } : {}),
-    ...(from.length === 1 ? { branch_from: from[0] } : from.length > 1 ? { merge_from: from } : {}),
-  };
+  const branch = stories.branch.get(mine ?? stories.reads.get(part.id) ?? "");
+  if (branch)
+    return {
+      ...(mine ? { delivery_ask: "local-only" as const } : {}),
+      into: branch,
+      runs_on_ask: RUNS_ON_THIS_MAC,
+    };
+  return stories.branch.has(part.id) ? { runs_on_ask: RUNS_ON_THIS_MAC } : {};
 }
 
-/** What a sub-task is told beside its goal: its local delivery would else show a merge card. */
+/** What a sub-task is told beside its goal, for the words of its merge card. */
 export function storyConstraints(
   stories: Stories,
   part: PlanPart,
   title: string,
 ): { kind: "free"; text: string }[] {
-  if (!stories.local.has(part.id)) return [];
+  const branch = stories.branch.get(stories.local.get(part.id) ?? "");
+  if (!branch) return [];
   return [
     {
       kind: "free",
       // i18n-exempt: served only to the crewmate and first mate
-      text: `This is a sub-task of one story, "${title.slice(0, 64)}": commit on your branch, push nothing and show no merge card. When the work is committed, report it and pass needs_firstmate: close this task with settle_task done, why carried_on, carried_by the story's last task.`,
+      text: `This is a sub-task of one story, "${title.slice(0, 64)}": its merge goes into the story's local feature branch ${branch}, not the project's main branch, and nothing is pushed. Say so on your merge card.`,
     },
   ];
 }

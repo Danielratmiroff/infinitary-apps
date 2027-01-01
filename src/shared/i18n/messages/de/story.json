@@ -1,5 +1,7 @@
 {
+  "storyIntoBranch": "in den lokalen Feature-Branch der Story {branch}",
+  "storyNeedMerged": "Teil {part} ist in {branch} zusammengeführt",
   "storyRequestsChoice": "ein Pull Request pro Story",
-  "storyRequestsDescription": "Teilaufgaben bleiben lokal. Nach deinem Klick wird ein Pull Request für die ganze Story geöffnet.",
+  "storyRequestsDescription": "Teilaufgaben werden in einen lokalen Feature-Branch zusammengeführt. Nach Ihrem Klick wird ein Pull Request für die ganze Story geöffnet.",
   "storyRequestsTitle": "Ein Pull Request pro Story"
 }

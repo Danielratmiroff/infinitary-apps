@@ -783,13 +783,14 @@ export function plannedStart(
   const story = withStories(asked, {
     repoOf: (part) => partRepoId(deps.repos, part, plan.repoId ?? undefined),
     oneRequest: (repoId) => deps.repos.get(repoId)?.storyRequests === true,
+    planKey: plan.key,
     title: plan.title,
     careful: input.careful ? [...input.careful] : carefulFromAnswers(chain, input.answers),
     changes: input.changes,
   });
   if (story.refused !== undefined) return { refused: story.refused };
   const { stories, careful, changes } = story;
-  const resolved = { ...asked, parts: story.parts, stepNeeds: story.stepNeeds };
+  const resolved = { ...asked, parts: story.parts };
   const merges = (part: PlanPart) =>
     partPolicies(deps.repos, part, plan.repoId ?? undefined) !== null;
   const unmerged = resolved.parts.find(
@@ -826,7 +827,7 @@ export function plannedStart(
     if (untagged) return { refused: untagged };
   }
   const unknownCareful = careful.find(
-    (id) => !stories.last.has(id) && !chain.parts.some((part) => part.id === id),
+    (id) => !stories.branch.has(id) && !chain.parts.some((part) => part.id === id),
   );
   if (unknownCareful)
     // i18n-exempt: served only to the model that declared or files the chain
@@ -988,13 +989,12 @@ export function startPlan(
               basis: planId,
               // A part saved before kinds were asked for builds.
               kind: part.kind ?? "implement",
-              ...(ready.stories
-                ? storyShape(ready.stories, part, (id) => filed.get(id)?.key as string)
-                : {}),
               ...(merged.length ? { needs_merge: merged } : {}),
               ...(part.moment === "tag" ? sideEffectTagShape(part) : {}),
               ...(into ? { into } : {}),
               ...(computer ? { runs_on_ask: computer } : {}),
+              // Last: a sub-task's feature branch and computer replace the part's own.
+              ...(ready.stories ? storyShape(ready.stories, part) : {}),
               ...(settings.model ? { override_model_id: settings.model } : {}),
               ...(settings.autonomy === undefined ? {} : { autonomy_ask: settings.autonomy }),
             },

@@ -1,5 +1,7 @@
 {
+  "storyIntoBranch": "into the story's local feature branch {branch}",
+  "storyNeedMerged": "part {part} is merged into {branch}",
   "storyRequestsChoice": "one pull request per story",
-  "storyRequestsDescription": "Sub-tasks stay local. One pull request opens for the whole story, after your click.",
+  "storyRequestsDescription": "Sub-tasks merge into one local feature branch. One pull request opens for the whole story, after your click.",
   "storyRequestsTitle": "One pull request per story"
 }

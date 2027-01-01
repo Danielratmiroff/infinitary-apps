@@ -33,7 +33,7 @@ export function storyOpeningHold(
     "Held the request until the captain opens it.",
   );
   // i18n-exempt: served to the crewmate in open_change's answer
-  return `This project opens one request per story, on the captain's click. Nothing was opened. If this task is one sub-task of a story, commit, push nothing and report it with needs_firstmate, so one last task combines the sub-tasks. Otherwise show the finished work on a card whose yes action carries allows.gate ${key}, then open it again after that click.`;
+  return `This project opens one request per story, on the captain's click. Nothing was opened. Show the finished work on a card whose yes action carries allows.gate ${key}, then open it again after that click.`;
 }
 
 /** Use up the yes once its request is open, so a later request on this branch asks again. */

@@ -233,6 +233,16 @@ describe("the working copies a computer that runs work keeps", () => {
 
       await copies.prepare("t-story", { origin: at }, undefined, undefined, branch ?? undefined);
       expect(await copies.storyRequestsAt("github.com", "acme/atlas")).toBe(false);
+
+      // The copy is already here, so only its note changes.
+      await copies.prepare(
+        "t-story",
+        { origin: at, storyRequests: true },
+        undefined,
+        undefined,
+        branch ?? undefined,
+      );
+      expect(await copies.storyRequestsAt("github.com", "acme/atlas")).toBe(true);
     } finally {
       if (before === undefined) delete process.env.GIT_CONFIG_GLOBAL;
       else process.env.GIT_CONFIG_GLOBAL = before;

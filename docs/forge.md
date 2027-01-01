@@ -185,11 +185,16 @@ Evidence: `changeRebuild.test.ts` (the move and its reading, the repository's ma
 
 A third choice beside pull requests and local merge, saved as the delivery `direct-pr` plus one flag per project (`docs/saved-data/story-requests.md`).
 When an approved plan has two or more change parts going into one branch of such a project,
-`withStories` (`src/core/tasks/storyParts.ts`) files each as a local-only sub-task and adds one last task that starts from their commits;
-research waiting on a sub-task still reads that sub-task,
-a captain's step between two sub-tasks keeps holding the later one,
-every other need from outside the story, and "ask before merging" or careful review said about a sub-task, move to the last task,
-and stories that would wait on each other are refused.
+the plan's start makes one local feature branch for them, `feat/story-<plan key>`, from that branch, and pushes nothing (`makeStoryBranches`, `src/core/orchestrator/taskInto.ts`).
+`withStories` (`src/core/tasks/storyParts.ts`) files each part as a local-only sub-task that merges into the feature branch,
+so its merge card follows the project's ask-before-merging setting and names that branch,
+and adds one last task that merges the feature branch into its own, checks the whole and offers the one request.
+A wait inside the story is met by that local merge.
+A captain's step stays on the part the plan puts it on.
+A need from outside the story on a sub-task, and "ask before merging" or careful review said about one, move to the last task;
+work that needs the story on the project's branch itself belongs after the story's request.
+Stories that would wait on each other are refused.
+A story's sub-tasks run on the computer where the first mate lives, which holds the feature branch.
 Every other task of the project stays as filed.
 A new request waits for the person's click in `open_change`,
 in the task's own project and in another one alike (`src/core/orchestrator/storyOpening.ts`);

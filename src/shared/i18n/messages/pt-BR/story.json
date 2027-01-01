@@ -1,5 +1,7 @@
 {
+  "storyIntoBranch": "no branch de funcionalidade local da história {branch}",
+  "storyNeedMerged": "a parte {part} está mesclada em {branch}",
   "storyRequestsChoice": "uma solicitação de pull por história",
-  "storyRequestsDescription": "As subtarefas ficam locais. Depois do seu clique, uma única solicitação de pull é aberta para a história inteira.",
+  "storyRequestsDescription": "As subtarefas são mescladas em um único branch de funcionalidade local. Um pull request é aberto para a história inteira, após o seu clique.",
   "storyRequestsTitle": "Uma solicitação de pull por história"
 }
