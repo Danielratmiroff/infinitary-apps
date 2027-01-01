@@ -312,7 +312,11 @@ jobs:
       - name: Count the parts of the tests a change reaches
         id: reach-parts
         if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
-        run: node scripts/unit-repeats.ts --reach --base "${UPSTREAM_VERSION:-$CHANGE_BASE}" --later-parts
+        run: node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --later-parts
+        # A fork's sync counts from upstream's version, as the jobs that run
+        # the parts do; the other steps here read the fork's own records.
+        env:
+          CHANGE_BASE: ${{ steps.base.outputs.upstream || env.CHANGE_BASE }}
       - run: pnpm typecheck
         if: ${{ steps.base.outputs.batch == '' }}
       - run: pnpm check
@@ -1166,6 +1170,7 @@ jobs:
         if: ${{ steps.base.outputs.batch == '' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          UPSTREAM_VERSION: ${{ steps.base.outputs.upstream }}
         run: node scripts/journey-status.ts branch --base "$CHANGE_BASE"
       # The selected test files windows.yml's tests job runs, whose Windows
       # cases skip on Linux, for windows-tests. Here, in the short job, so

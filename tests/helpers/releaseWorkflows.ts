@@ -434,7 +434,15 @@ export function ciJobs(
               steps: { ...steps, ...counts },
               ...contexts,
             }) === true)
-            ? [interpolated(step, { github, ...contexts })]
+            ? [
+                interpolated(step, {
+                  github,
+                  steps: { ...steps, ...counts },
+                  // The base step writes it, so a run line keeps its name.
+                  env: { CHANGE_BASE: '"$CHANGE_BASE"' },
+                  ...contexts,
+                }),
+              ]
             : [],
         ),
       };

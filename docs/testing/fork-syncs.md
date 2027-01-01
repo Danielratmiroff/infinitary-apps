@@ -33,7 +33,9 @@ the jobs that choose tests and journeys read it as `CHANGE_BASE`,
 and the journeys request repeats only the journeys edited since it.
 The code checks keep `CHANGE_BASE` where the branch left the fork's `main`,
 since the release notes, the migration order and `pnpm check` read the fork's own records,
-and take only their count of test parts from the version, as `UPSTREAM_VERSION`.
+and take only their count of test parts from the version, the step's `upstream` output.
+A pull request's checkout holds two commits,
+so the step fetches upstream's version alone and links it to the merge commit there (`git replace --graft`).
 
 When GitHub gives no answer in three tries the step fails with an `Upstream version unread` error, so the check is run again:
 a job that fell back to `main` would split the tests into other parts than the rest and leave some unrun.

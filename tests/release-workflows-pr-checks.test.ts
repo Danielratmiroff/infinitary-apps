@@ -238,7 +238,7 @@ describe("local packaging identity (electron-builder.dev.yml)", () => {
       expect(step.if, step.name ?? step.uses).toBe("${{ steps.count.outputs.run == 'true' }}");
     const count = gate.find((step) => step.id === "reach-parts");
     expect(count?.run).toBe(
-      'node scripts/unit-repeats.ts --reach --base "${UPSTREAM_VERSION:-$CHANGE_BASE}" --later-parts',
+      'node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --later-parts',
     );
     expect(ci.jobs["code-checks"]?.steps).toContain(count);
     // INF-10224's weekly audit: the status that holds a branch until its journeys pass.
