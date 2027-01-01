@@ -32,6 +32,7 @@ import {
   repoSetupSpecSchema,
   repoViewSchema,
 } from "../repos";
+import { storyPickSaved } from "../storyRequests";
 import { takeBackRequestSchema, takeBackResultSchema } from "../takeBack";
 import { dropTaskReviewSchema, taskLifecycleOpSchema } from "../taskLifecycleOps";
 import { moveAnswerSchema, moveOptionsSchema } from "../tasks";
@@ -424,7 +425,7 @@ export const talkChannels = {
     effect: "change",
     surface: "core",
     reach: "views",
-    request: z.tuple([z.string().min(1), repoPolicyPatchSchema]),
+    request: z.tuple([z.string().min(1), z.preprocess(storyPickSaved, repoPolicyPatchSchema)]),
     response: repoViewSchema,
   },
   // Which of the project's files name its batch branch name in use, read before Settings saves

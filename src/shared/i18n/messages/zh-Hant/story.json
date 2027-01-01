@@ -2,6 +2,6 @@
   "storyIntoBranch": "合併到此故事的本機功能分支 {branch}",
   "storyNeedMerged": "第 {part} 部分已合併到 {branch}",
   "storyRequestsChoice": "每個故事一個 pull request",
-  "storyRequestsDescription": "子任務合併到一個本機功能分支。您點擊後，會為整個故事開啟一個提取要求。",
+  "storyRequestsDescription": "子任務合併到一個本機功能分支。在你點擊後，為整個故事開啟一個 pull request。",
   "storyRequestsTitle": "每個故事一個 pull request"
 }

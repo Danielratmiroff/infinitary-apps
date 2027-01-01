@@ -6,6 +6,7 @@
 import { expect, it } from "vitest";
 import { freshDatabase } from "../../../tests/helpers/database";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
+import { parseInvokeRequest } from "../../shared/ipc";
 import { projectSettingsRead } from "../../shared/projectSettingsRead";
 import type { CoreServices } from "../coreServices";
 import { repoHandlers } from "../dispatcher/repoHandlers";
@@ -41,8 +42,11 @@ it("saves the value a phone sends as the delivery, and drops the choice on its n
     broadcastEvent: () => {},
     projectContributions: { clearPushAddress: async () => {} },
   } as unknown as CoreServices)["inf:repos:configure"];
-  // The native pickers know no switch: they send what was picked as the delivery.
-  const pick = (delivery: string) => configure(repo.id, { delivery: delivery as "direct-pr" });
+  // The native pickers know no switch: they send what was picked as the delivery,
+  // and every request is read against the contract before its handler runs.
+  const send = async (changes: object) =>
+    configure(...parseInvokeRequest("inf:repos:configure", [repo.id, changes]));
+  const pick = (delivery: string) => send({ delivery });
 
   await pick("story-pr");
   expect(repos.get(repo.id)).toMatchObject({ delivery: "direct-pr", storyRequests: true });
@@ -54,7 +58,7 @@ it("saves the value a phone sends as the delivery, and drops the choice on its n
   await pick("direct-pr");
   expect(repos.get(repo.id)?.storyRequests).toBe(false);
 
-  await expect(configure(repo.id, { delivery: "local-only", storyRequests: true })).rejects.toThrow(
+  await expect(send({ delivery: "local-only", storyRequests: true })).rejects.toThrow(
     "storyRequests needs delivery direct-pr",
   );
 });

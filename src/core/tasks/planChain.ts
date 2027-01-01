@@ -21,7 +21,13 @@ import { zodRefusal } from "@shared/zodRefusal";
 import type { SpawnIntent } from "../orchestrator/intentBrief";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
 import { isWorkWait } from "./sideEffectMoment";
-import { type Stories, storyConstraints, storyShape, withStories } from "./storyParts";
+import {
+  type Stories,
+  storyConstraints,
+  storyRefusal,
+  storyShape,
+  withStories,
+} from "./storyParts";
 import { TaskGraphRefusal } from "./taskGraph";
 import type { TaskService } from "./taskService";
 
@@ -747,6 +753,8 @@ export type PlanStartInput = {
   answers: readonly CardAnswer[];
   /** What the approval's press set for every build (`CardResolution.buildSettings`). */
   settings?: PressedBuildSettings;
+  /** The parts' branches as checked where their projects live, once they are (`checkPlanBranches`). */
+  branches?: PlanBranches;
 };
 
 /**
@@ -784,6 +792,7 @@ export function plannedStart(
     repoOf: (part) => partRepoId(deps.repos, part, plan.repoId ?? undefined),
     oneRequest: (repoId) => deps.repos.get(repoId)?.storyRequests === true,
     planKey: plan.key,
+    intoOf: (part) => (input.branches?.has(part.id) ? partInto(input.branches, part) : part.into),
     title: plan.title,
     careful: input.careful ? [...input.careful] : carefulFromAnswers(chain, input.answers),
     changes: input.changes,
@@ -835,7 +844,7 @@ export function plannedStart(
   const settings: PlannedStart["settings"] = new Map();
   for (const part of partsInOrder(resolved.parts)) {
     const own = settingsOfPart(part, merges(part), input.settings, changes);
-    const computer =
+    let computer =
       own.computer === undefined
         ? undefined
         : deps.computer(
@@ -844,6 +853,8 @@ export function plannedStart(
             partRepoId(deps.repos, part, plan.repoId ?? undefined),
             own.computer,
           );
+    const away = computer && "id" in computer && storyRefusal(stories, part, computer.id);
+    if (away) computer = { refused: away };
     if (computer && "refused" in computer)
       // i18n-exempt: served only to the model that declared or files the chain
       return {
@@ -867,10 +878,8 @@ export function plannedStart(
 export function startPlan(
   deps: StartPlanDeps,
   planId: string,
-  input: PlanStartInput & {
-    /** Each named branch as checked and made; a part whose branch is not here is refused. */
-    branches?: PlanBranches;
-  },
+  /** With `branches` checked and made: a part whose branch is not there is refused. */
+  input: PlanStartInput,
 ): StartedPlan | { refused: string } {
   const { tasks } = deps;
   const ready = plannedStart(deps, planId, input);

@@ -1,7 +1,7 @@
 {
-  "storyIntoBranch": "vào nhánh tính năng cục bộ của câu chuyện {branch}",
+  "storyIntoBranch": "vào nhánh tính năng cục bộ của story {branch}",
   "storyNeedMerged": "phần {part} đã được hợp nhất vào {branch}",
   "storyRequestsChoice": "một pull request cho mỗi story",
-  "storyRequestsDescription": "Các tác vụ con được hợp nhất vào một nhánh tính năng cục bộ. Sau khi bạn nhấp, một pull request được mở cho toàn bộ câu chuyện.",
+  "storyRequestsDescription": "Các tác vụ con được hợp nhất vào một nhánh tính năng cục bộ. Sau khi bạn bấm, một pull request được mở cho cả story.",
   "storyRequestsTitle": "Một pull request cho mỗi story"
 }

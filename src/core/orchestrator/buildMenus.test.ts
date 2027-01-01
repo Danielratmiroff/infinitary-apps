@@ -116,6 +116,23 @@ const LOOK = {
 const PICKS: BuildSettings = { computer: "this-mac", priority: "urgent", merging: "own" };
 
 describe("the settings menu on a plan's approval", () => {
+  // The captain's third delivery choice keeps a story's feature branch "locally".
+  it("offers a story's builds no other computer, and refuses one named when they are filed", async () => {
+    const second = { ...BUILD, id: "meter-reset", title: "Reset the meter's reading" };
+    const h = await planUp([BUILD, second], { machines }, (h) => {
+      h.repos.configure("meter", { storyRequests: true });
+    });
+    const menu = await h.supervisor.cardActions.buildMenus.read(h.plan.id, "build", null, HOME);
+    expect(menu.ok && menu.computers).toEqual([]);
+
+    h.supervisor.cardActions.act(h.plan.id, "build");
+    await tick();
+    const started = h.supervisor.startPlan(h.taskId, {
+      changes: [{ id: "meter-reset", runs_on: MINI }],
+    });
+    expect("refused" in started && started.refused).toContain("so it cannot run elsewhere");
+  });
+
   it("lists the computers that take the project's work and each placed model once, strongest first, a spent one with why", async () => {
     const h = await planUp([BUILD, ANSWER]);
     const { buildMenus } = h.supervisor.cardActions;

@@ -12,12 +12,14 @@ export type StoryShape = {
 /**
  * `local`: each sub-task's id to its last task's. `reads`: each answer part the
  * sub-tasks wait on, to that id. `branch`: each last task's id to the story's
- * local feature branch.
+ * local feature branch. `takes`: each last task's id to the sub-task whose
+ * checked branch it goes into.
  */
 export type Stories = {
   local: Map<string, string>;
   reads: Map<string, string>;
   branch: Map<string, string>;
+  takes: Map<string, string>;
 };
 
 /** Every part `from` waits on, through any number of needs. */
@@ -87,14 +89,21 @@ export function withStories(
     repoOf: (part: PlanPart) => string | undefined;
     oneRequest: (repoId: string) => boolean;
     planKey: string;
+    /** The branch a part goes into; undefined for its project's own, however the part names it. */
+    intoOf: (part: PlanPart) => string | undefined;
     title: string;
     careful: readonly string[];
     changes: readonly PlanChange[];
   },
 ) {
-  const stories: Stories = { local: new Map(), reads: new Map(), branch: new Map() };
+  const stories: Stories = {
+    local: new Map(),
+    reads: new Map(),
+    branch: new Map(),
+    takes: new Map(),
+  };
   const groups = storyGroups(plan, input.planKey, (part) =>
-    storyPlace(part, input.repoOf(part), part.into, input.oneRequest),
+    storyPlace(part, input.repoOf(part), input.intoOf(part), input.oneRequest),
   );
   const byId = new Map(plan.parts.map((part) => [part.id, part]));
   const lasts: PlanPart[] = [];
@@ -108,14 +117,15 @@ export function withStories(
     }
     const [first] = group as [PlanPart, ...PlanPart[]];
     const into = group.find((part) => part.into_new) ?? first;
+    stories.takes.set(id, into.id);
     lasts.push({
       id,
       title: input.title.slice(0, 64),
       goal: `Take the story's finished sub-tasks (${ids.join(", ")}) from the local feature branch ${branch}: first merge it into your branch. Run the project's checks on the whole, naming each commit by what it changes, never by a task key, and rebase it onto the branch the request goes into. Offer it as one request. This project opens one request per story, on the captain's click: before you push anything, call ${appTool("open_change")}, which holds and names the card to show; push and open only after that click.`,
       kind: "implement",
       ...(first.repo ? { repo: first.repo } : {}),
-      ...(into.into ? { into: into.into } : {}),
-      ...(into.into_new ? { into_new: true as const } : {}),
+      ...(input.intoOf(into) ? { into: into.into } : {}),
+      ...(input.intoOf(into) && into.into_new ? { into_new: true as const } : {}),
       needs: ids.map((on) => ({ on, moment: "merged" as const })),
     });
   }
@@ -159,6 +169,22 @@ export function withStories(
       ),
     ],
   };
+}
+
+/**
+ * Why a story's part cannot be filed on the computer named for it, or
+ * undefined: its sub-tasks, the research they read and its last task run where
+ * the story's local feature branch is.
+ */
+export function storyRefusal(
+  stories: Stories,
+  part: Pick<PlanPart, "id">,
+  computer: string,
+): string | undefined {
+  const inStory = [stories.local, stories.reads, stories.branch].some((each) => each.has(part.id));
+  if (!inStory || computer === RUNS_ON_THIS_MAC) return undefined;
+  // i18n-exempt: served only to the model that declared or files the chain
+  return `Part ${part.id} belongs to a story, whose local feature branch is on the computer you live on, so it cannot run elsewhere.`;
 }
 
 /**

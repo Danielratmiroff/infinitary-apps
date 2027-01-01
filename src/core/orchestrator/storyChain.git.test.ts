@@ -40,7 +40,8 @@ it("runs a plan's sub-tasks locally and starts the one request's task from their
   const h = await plannerWithPlanCard(
     {
       parts: [
-        part("label", "Label the meter"),
+        // Naming the project's own branch leaves a part in the story of those that name none.
+        { ...part("label", "Label the meter"), into: "main" },
         part("dial", "Relabel the dial", [{ on: "label" }]),
         part("gauge", "Correct the gauge"),
       ],
@@ -86,6 +87,10 @@ it("runs a plan's sub-tasks locally and starts the one request's task from their
     await git(worktreeDir, ["add", "-A"]);
     await git(worktreeDir, ["commit", "-m", `feat: ${id}`]);
     const commit = await git(worktreeDir, ["rev-parse", "HEAD"]);
+    // The story's branch is the folder's alone, so the start refreshes nothing and says so of nothing.
+    const notes = JSON.stringify(h.tasks.timeline(idOf(id)));
+    expect(notes).toContain(`starting from ${feature}`);
+    expect(notes).not.toContain("could not be refreshed");
     h.specs
       .find((spec) => spec.cwd === worktreeDir)
       ?.onCard?.({

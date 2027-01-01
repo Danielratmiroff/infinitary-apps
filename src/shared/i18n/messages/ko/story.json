@@ -2,6 +2,6 @@
   "storyIntoBranch": "스토리의 로컬 기능 브랜치 {branch}(으)로",
   "storyNeedMerged": "{part}번 부분이 {branch}에 병합됨",
   "storyRequestsChoice": "스토리당 끌어오기 요청 하나",
-  "storyRequestsDescription": "하위 작업은 하나의 로컬 기능 브랜치에 병합됩니다. 클릭하면 스토리 전체에 대한 풀 리퀘스트 하나가 열립니다.",
+  "storyRequestsDescription": "하위 작업은 하나의 로컬 기능 브랜치에 병합됩니다. 클릭하면 스토리 전체에 대한 끌어오기 요청 하나가 열립니다.",
   "storyRequestsTitle": "스토리당 끌어오기 요청 하나"
 }

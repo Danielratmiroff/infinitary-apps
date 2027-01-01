@@ -251,6 +251,7 @@ Les détails de la tâche nomment cette branche, et chaque carte de fusion nomme
 - **demandes de tirage** : chaque changement est proposé en demande de tirage sur GitHub, GitLab ou Bitbucket.
 - **demandes de tirage groupées** : vos changements approuvés sont réunis en une seule demande de tirage groupée, un commit pour chaque changement, et fusionnés une fois ses vérifications réussies.
 - **une demande de tirage par story** : les sous-tâches d’un plan approuvé restent sur votre ordinateur, et une seule demande de tirage pour toutes est ouverte après votre clic.
+  Chaque sous-tâche est fusionnée dans une seule branche de fonctionnalité locale, après vous avoir consulté quand le projet le fait avant de fusionner, et cette branche reste dans le dossier du projet après la fusion de la demande de tirage.
   Une tâche sans sous-tâches attend le même clic.
 - **fusion locale** : le changement est fusionné dans le projet sur l’ordinateur où vit votre second, sans demande de tirage.
 

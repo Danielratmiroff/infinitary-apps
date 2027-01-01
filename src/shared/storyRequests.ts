@@ -40,9 +40,13 @@ export function deliveryPatch(pick: DeliveryPick): RepoPolicyPatch {
   return pick === "story-pr" ? { delivery: "direct-pr", storyRequests: true } : { delivery: pick };
 }
 
-/** The native apps send the picked value itself as the delivery. */
-export function storyPickSaved(changes: RepoPolicyPatch): RepoPolicyPatch {
-  return (changes.delivery as DeliveryPick | undefined) === "story-pr"
-    ? { ...changes, ...deliveryPatch("story-pr") }
+/**
+ * The native apps send the picked value itself as the delivery, which the
+ * patch's schema refuses, so the request turns it into the saved pair before
+ * that schema reads it.
+ */
+export function storyPickSaved(changes: unknown): unknown {
+  return (changes as { delivery?: unknown } | undefined)?.delivery === "story-pr"
+    ? { ...(changes as object), ...deliveryPatch("story-pr") }
     : changes;
 }

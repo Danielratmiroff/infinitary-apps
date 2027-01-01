@@ -2,6 +2,6 @@
   "storyIntoBranch": "ストーリーのローカル機能ブランチ {branch} へ",
   "storyNeedMerged": "パート {part} が {branch} にマージ済み",
   "storyRequestsChoice": "ストーリーごとに1件のプルリクエスト",
-  "storyRequestsDescription": "サブタスクは1つのローカル機能ブランチにマージされます。クリック後、ストーリー全体のプルリクエストが1つ開きます。",
+  "storyRequestsDescription": "サブタスクは1つのローカル機能ブランチにマージされます。あなたがクリックすると、ストーリー全体で1件のプルリクエストが開きます。",
   "storyRequestsTitle": "ストーリーごとに1件のプルリクエスト"
 }

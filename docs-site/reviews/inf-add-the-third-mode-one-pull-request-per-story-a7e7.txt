@@ -9,3 +9,14 @@ reviewed ru/projects.md #how-changes-reach-your-project read=bfc612ebb2bb3901 li
 reviewed vi/projects.md #how-changes-reach-your-project read=bfc612ebb2bb3901 lines=cd8df7b4,3fbaf82d
 reviewed zh-hans/projects.md #how-changes-reach-your-project read=bfc612ebb2bb3901 lines=cd8df7b4,3fbaf82d
 reviewed zh-hant/projects.md #how-changes-reach-your-project read=bfc612ebb2bb3901 lines=cd8df7b4,3fbaf82d
+reviewed ar/projects.md #how-changes-reach-your-project read=d0a106b1bc2175b9 lines=cd8df7b4,9bd190ec,3fbaf82d
+reviewed de/projects.md #how-changes-reach-your-project read=d0a106b1bc2175b9 lines=cd8df7b4,9bd190ec,3fbaf82d
+reviewed es/projects.md #how-changes-reach-your-project read=d0a106b1bc2175b9 lines=cd8df7b4,9bd190ec,3fbaf82d
+reviewed fr/projects.md #how-changes-reach-your-project read=d0a106b1bc2175b9 lines=cd8df7b4,9bd190ec,3fbaf82d
+reviewed ja/projects.md #how-changes-reach-your-project read=d0a106b1bc2175b9 lines=cd8df7b4,9bd190ec,3fbaf82d
+reviewed ko/projects.md #how-changes-reach-your-project read=d0a106b1bc2175b9 lines=cd8df7b4,9bd190ec,3fbaf82d
+reviewed pt-br/projects.md #how-changes-reach-your-project read=d0a106b1bc2175b9 lines=cd8df7b4,9bd190ec,3fbaf82d
+reviewed ru/projects.md #how-changes-reach-your-project read=d0a106b1bc2175b9 lines=cd8df7b4,9bd190ec,3fbaf82d
+reviewed vi/projects.md #how-changes-reach-your-project read=d0a106b1bc2175b9 lines=cd8df7b4,9bd190ec,3fbaf82d
+reviewed zh-hans/projects.md #how-changes-reach-your-project read=d0a106b1bc2175b9 lines=cd8df7b4,9bd190ec,3fbaf82d
+reviewed zh-hant/projects.md #how-changes-reach-your-project read=d0a106b1bc2175b9 lines=cd8df7b4,9bd190ec,3fbaf82d

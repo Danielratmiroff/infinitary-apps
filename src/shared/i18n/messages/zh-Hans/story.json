@@ -2,6 +2,6 @@
   "storyIntoBranch": "合并到该故事的本地功能分支 {branch}",
   "storyNeedMerged": "第 {part} 部分已合并到 {branch}",
   "storyRequestsChoice": "每个故事一个拉取请求",
-  "storyRequestsDescription": "子任务合并到一个本地功能分支。您点击后，会为整个故事打开一个拉取请求。",
+  "storyRequestsDescription": "子任务合并到一个本地功能分支。在你点击后，为整个故事打开一个拉取请求。",
   "storyRequestsTitle": "每个故事一个拉取请求"
 }

@@ -281,22 +281,37 @@ export async function planStartBranches(
   input: { changes?: PlanChange[]; careful?: string[] },
 ): Promise<PlanBranches | { refused: string }> {
   const resolution = planResolution(host, planId);
-  const ready = plannedStart(planReads(host), planId, {
+  const asked = {
     ...input,
     changes: input.changes ?? [],
     answers: planAnswers(host, planId, resolution),
     ...(resolution?.buildSettings ? { settings: resolution.buildSettings } : {}),
-  });
+  };
+  const ready = plannedStart(planReads(host), planId, asked);
   if ("refused" in ready) return ready;
-  const branches = await checkPlanBranches(host.options, planId, ready.resolved.parts, {
-    declared: ready.chain.parts,
+  // A story's last task has its branch checked as the sub-task it takes it from.
+  const branches = await checkPlanBranches(
+    host.options,
+    planId,
+    ready.resolved.parts.filter((part) => !ready.stories?.branch.has(part.id)),
+    { declared: ready.chain.parts },
+  );
+  if ("refused" in branches) return branches;
+  // Read again with the checked branches: a part naming its project's own
+  // branch joins the story of the parts that name none.
+  const grouped = plannedStart(planReads(host), planId, { ...asked, branches });
+  if ("refused" in grouped) return grouped;
+  if (!grouped.stories) return branches;
+  const all = new Map(branches);
+  for (const [lastId, from] of grouped.stories.takes) {
+    const checked = branches.get(from);
+    if (checked) all.set(lastId, checked);
+  }
+  const refused = await makeStoryBranches(host.options, planId, grouped.stories, {
+    parts: grouped.resolved.parts,
+    branches: all,
   });
-  if ("refused" in branches || !ready.stories) return branches;
-  const refused = await makeStoryBranches(host.options, planId, ready.stories, {
-    parts: ready.resolved.parts,
-    branches,
-  });
-  return refused ? { refused } : branches;
+  return refused ? { refused } : all;
 }
 
 /**
