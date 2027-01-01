@@ -650,10 +650,13 @@ describe("the native gate on an affected request", () => {
     expect(exported(false, {})).toBe("mini-mac");
     // The gate refuses any Xcode but the pinned one, and GitHub's default moves on.
     const selects = (hosted_mac: string) =>
-      holds(condition(workflow.jobs[NATIVE_JOB].steps.find((step: Step) => step.name === SELECT_XCODE)), {
-        needs: { request: { outputs: { hosted_mac } } },
-        steps: { scope: { outputs: { gate: "true" } } },
-      });
+      holds(
+        condition(workflow.jobs[NATIVE_JOB].steps.find((step: Step) => step.name === SELECT_XCODE)),
+        {
+          needs: { request: { outputs: { hosted_mac } } },
+          steps: { scope: { outputs: { gate: "true" } } },
+        },
+      );
     expect([selects("true"), selects("false")]).toEqual([true, false]);
   });
   // GitHub's Mac was still compiling when the project's limits ended the app build and the package tests, with a booted
@@ -663,16 +666,18 @@ describe("the native gate on an affected request", () => {
     const build = steps.find((step) => step.name === BUILD_ONCE)!;
     const gate = steps.find(isGate)!;
     expect(steps.indexOf(build)).toBeLessThan(steps.indexOf(gate));
-    const job = (hosted_mac: string) => {
+    const job = (hosted_mac: string, key = "job-1", jobs = 1) => {
       const contexts = {
-        matrix: { key: "job-1", passes: [{ device: "iphone", part: "rest", round: 1 }] },
-        strategy: { "job-total": 1 },
+        matrix: { key, passes: [{ device: "iphone", part: "rest", round: 1 }] },
+        strategy: { "job-total": jobs },
         needs: { request: { outputs: { hosted_mac } } },
         steps: { scope: { outputs: { gate: "true" } } },
       };
       const read = (value: unknown) => workflowValue(String(value), contexts);
       return {
-        builds: holds(condition(build), contexts),
+        builds: SHARED_BUILD_STEPS.filter((name) =>
+          holds(condition(steps.find((step) => step.name === name)!), contexts),
+        ),
         usesBuild: read(gate.env?.PHONE_SHARED),
         times: read(gate.env?.INFINITARY_PHONE_LIMITS_TIMES),
         inside:
@@ -680,8 +685,19 @@ describe("the native gate on an affected request", () => {
           Number(read(workflow.jobs[NATIVE_JOB]["timeout-minutes"])),
       };
     };
-    expect(job("true")).toEqual({ builds: true, usesBuild: true, times: "6", inside: true });
-    expect(job("false")).toMatchObject({ builds: false, usesBuild: false, times: "1" });
+    // Each job builds for itself: GitHub may give the check's first job no Mac.
+    for (const [key, jobs] of [
+      ["job-1", 1],
+      ["job-1", 2],
+      ["job-2", 2],
+    ] as const)
+      expect(job("true", key, jobs)).toEqual({
+        builds: [BUILD_ONCE],
+        usesBuild: true,
+        times: "6",
+        inside: true,
+      });
+    expect(job("false")).toMatchObject({ builds: [], usesBuild: false, times: "1" });
   });
   it("never starts or deletes a fixed clone, failed checks included (INF-2202)", () => {
     for (const mode of [OFF, IN_TURN, TOGETHER])
