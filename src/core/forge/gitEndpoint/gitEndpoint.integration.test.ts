@@ -763,6 +763,16 @@ describe("a push that asks the host to open a merge request", () => {
     },
   );
 
+  it.each([
+    { name: "a plain push", args: ["push", "origin", OWNED] },
+    { name: "another push option", args: ["push", "-o", "ci.skip", "origin", OWNED] },
+  ])("lets $name reach the host where the project opens one request per story", async (push) => {
+    oneRequest = true;
+    const run = prepare(`${push.name} with the choice on`, "endpoint");
+    expect((await inClient(run, push.args)).code).toBe(0);
+    expect(host.seen.some((e) => e.url.endsWith("/git-receive-pack"))).toBe(true);
+  });
+
   it("reaches the host where the project has the choice off", async () => {
     const run = prepare("asks for a merge request, off", "endpoint");
     expect((await inClient(run, asking("merge_request.create"))).code).toBe(0);

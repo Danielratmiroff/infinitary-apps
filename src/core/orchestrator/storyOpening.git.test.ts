@@ -12,7 +12,7 @@ const input = { title: "feat: ship the story", body: "One request." };
 
 /** `elsewhere` is the forge of a second project, which the task may open a change in. */
 async function readyTask(storyRequests: boolean, elsewhere?: FakeForge) {
-  const forge = new FakeForge({ kind: "git" });
+  const forge = new FakeForge();
   forge.change = null;
   const h = setup({
     forge,
@@ -26,7 +26,7 @@ async function readyTask(storyRequests: boolean, elsewhere?: FakeForge) {
   const dir = task.repoDir;
   await git(dir, ["commit", "--allow-empty", "-m", "chore: start"]);
   await git(dir, ["branch", branch]);
-  forge.opened = { headSha: await git(dir, ["rev-parse", branch]), url: null };
+  forge.opened = { ...forge.opened, headSha: await git(dir, ["rev-parse", branch]) };
   const click = () =>
     h.tasks.delivery.recordAllowance(task.id, {
       words: 'Open the request, on the card "Ready"',
@@ -48,10 +48,12 @@ it("holds a new request until the captain's click, which opens that one request"
   });
 
   click();
-  await service.publication.open(task.id, input);
+  expect(await service.publication.open(task.id, input)).toContain("Opened pull request #42");
+  expect(forge.bases).toEqual(["main"]);
+  // The click was for that request: once it is closed, another on the branch needs its own.
+  forge.change = null;
+  expect(await service.publication.open(task.id, input)).toContain("Nothing was opened");
   expect(forge.drafts).toHaveLength(1);
-  // The click was for that request: it is used up.
-  expect(tasks.gateAllowances.find(task.id, `open-request:${branch}`)).toBeUndefined();
 });
 
 it("uses up the click when the retry finds the request the lost answer opened", async () => {
