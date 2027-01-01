@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { LimitUse } from "./near-limit.ts";
-import { PHONE_DEVICE_START_MS, PHONE_JOB_BUDGET_MS, recordedPartMs } from "./phone-deadlines.ts";
+import { PHONE_DEVICE_START_MS, PHONE_JOB_BUDGET_MS, PHONE_MAC_SLOWDOWN, recordedPartMs } from "./phone-deadlines.ts";
 import type { PhoneHinge } from "./phone-hinge.ts";
 
 // INF-662 piece 1: the phone check builds once and gives each device's tests their own
@@ -42,6 +42,7 @@ export function partPlanEdits(plan: Record<string, unknown>, { home, budgets, si
       [key, home],
       // Xcode does not inherit the launcher's environment into its test targets.
       [`${target}.EnvironmentVariables.INFINITARY_PERF_BUDGETS`, budgets ? "1" : "0"],
+      [`${target}.EnvironmentVariables.INFINITARY_PHONE_MAC_SLOWDOWN`, String(PHONE_MAC_SLOWDOWN)],
       // Only a run that asks for it lets the sample part visit the public privacy policy page.
       [`${target}.EnvironmentVariables.INFINITARY_PHONE_SITE_VISIT`, siteVisit ? "1" : "0"],
       [`${target}.SystemAttachmentLifetime`, "keepNever"],
@@ -425,6 +426,13 @@ export function packageTestFilter(suites: readonly string[]): string[] {
   if (!suites.length || suites.some((suite) => !/^\w+\/\w+$/.test(suite)))
     throw new Error(`Package tests are named as target/suite: ${suites.join(", ")}`);
   return ["--filter", suites.map((suite) => `^${suite.replace("/", "\\.")}/`).join("|")];
+}
+
+/** How `swift test` runs the package's tests on a Mac slower than the phone Macs: one at a time. All at once, GitHub's
+ * free Mac kept each one waiting for the others: ten tests reached their own 20 seconds before the answer they wait for
+ * had its turn, in a run of 58 seconds (run 53157766362). */
+export function packageTestPace(slowdown = PHONE_MAC_SLOWDOWN): string[] {
+  return slowdown > 1 ? ["--no-parallel"] : [];
 }
 
 /** Whether `swift test` started each named package suite: a Swift Testing suite's "Suite <name> started." line, or an
