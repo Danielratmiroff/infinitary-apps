@@ -164,6 +164,7 @@ export function startHomeTaskProtocol({
       snapshot: () => late.cardStack?.cards.taskSnapshot() ?? [],
       forTask: (taskId, extraIds, evidence) =>
         taskCardRowsWithHolds(cardStore, taskId, extraIds, evidence),
+      answeredCardOf: (taskId) => late.cardStack?.cards.answeredCardOf(taskId),
       observationsForTask: (taskId) => cardStore.observationsForTaskParts(taskId),
     },
     beforePush: () => late.cardStack?.cards.flushBroadcast(),
@@ -185,12 +186,7 @@ export function startHomeTaskProtocol({
     // What a crewmate did, from its kept session.
     actions: (record) => crewActions.of(record),
     said: (record) => crewActions.said(record),
-    transcript: {
-      of: (record, events, closed, served) => crewTranscripts.of(record, events, closed, served),
-      result: (record, ref) => crewTranscripts.result(record, ref),
-      picture: (record, ref) => crewTranscripts.picture(record, ref),
-      tail: (transcript, base) => crewTranscripts.tail(transcript, base),
-    },
+    transcript: crewTranscripts,
     // And where a task runs, which the crew supervisor decides.
     cost: (record) => late.cost?.(record),
     time: (record, events, evidence) => {

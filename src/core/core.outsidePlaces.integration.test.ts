@@ -6,7 +6,7 @@ import { ANTIGRAVITY_PROVIDER_ID } from "@shared/antigravity";
 import { GOOGLE_DATA_KEPT, mcpOwnAppReturn, NOTICE_ACCEPTED } from "@shared/integrations";
 import { fencedAnswer, GOOGLE_DATA_FENCE } from "@shared/outsideData";
 import { X_DATA_FENCE, X_MCP_ADDRESS } from "@shared/x";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, type MockInstance, vi } from "vitest";
 import {
   seedAccountAuth,
   seedAccountRegistry,
@@ -46,12 +46,33 @@ import { LIVE_PLACES, type LivePlaceId } from "./integrations/livePlaces";
 import { appPathsFor, crewmateTempDir } from "./paths";
 import { catalogRefreshesSettled } from "./pi/modelRuntime";
 import { serveAnswerFiles } from "./session/answerFiles";
+import type { ModelSession } from "./session/session";
 import type { BoundTool } from "./session/tools";
 import { forkChildProcess } from "./sql/forkChildProcess";
 import { InboxStore } from "./storage/inboxStore";
 import { KEPT_LABELS } from "./storage/outsideDataScrub";
 import { seedTask } from "./tasks/seedTask";
 
+/** Every conversation the core opened, for the ending to wait on. */
+const opened = vi.hoisted((): Promise<ModelSession>[] => []);
+vi.mock("./session/homeSessionFactories", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./session/homeSessionFactories")>();
+  return {
+    ...actual,
+    startHomeSessionFactories: (...from: Parameters<typeof actual.startHomeSessionFactories>) => {
+      const factories = actual.startHomeSessionFactories(...from);
+      for (const factory of Object.values(factories)) {
+        const { open } = factory;
+        factory.open = (spec) => {
+          const session = open(spec);
+          opened.push(session);
+          return session;
+        };
+      }
+      return factories;
+    },
+  };
+});
 vi.mock("./utilityQos", async (importOriginal) =>
   (await import("../../tests/helpers/unclampedQos")).unclampedQos(importOriginal),
 );
@@ -125,7 +146,7 @@ const word = (flow: Flow, round: number) => `zq${flow}${round}`;
 /** What a script searches by, which never holds the planted word. */
 const about = (flow: Flow, round: number) => `about-${flow}${round}`;
 
-const use = (name: string, action: string, input: Record<string, unknown>): ScriptedCall =>
+const toolUse = (name: string, action: string, input: Record<string, unknown>): ScriptedCall =>
   ({
     name: "use_integration",
     args: { name, action, input, reason: "The person asked." },
@@ -212,6 +233,7 @@ describe("the live places that keep Google and X content", () => {
   let google: GoogleStandIn;
   let x: XStandIn;
   let mock: MockProviderServer;
+  let sweeps: MockInstance<Core["services"]["savedOutsideData"]["sweep"]> | undefined;
   const saved = { ...process.env };
 
   beforeAll(async () => {
@@ -325,6 +347,7 @@ describe("the live places that keep Google and X content", () => {
         authentication: { available: async () => true, confirm: async () => true },
       },
     });
+    sweeps = vi.spyOn(core.services.savedOutsideData, "sweep");
   }, 180_000);
 
   afterAll(async () => {
@@ -334,6 +357,10 @@ describe("the live places that keep Google and X content", () => {
     await core?.services.workspace.poolSettled();
     await core?.services.workspace.deletionsSettled();
     await catalogRefreshesSettled();
+    // The core's stop waits for neither a sweep under way nor a Claude client's exit
+    // (`QUIT_SETTLE_MS`), and what either saves after it would make the removed folder again.
+    await Promise.allSettled(sweeps?.mock.results.map(({ value }) => value) ?? []);
+    await Promise.allSettled(opened.map(async (session) => (await session).closed()));
     await mock?.close();
     await google?.close();
     await x?.close();
@@ -481,9 +508,9 @@ describe("the live places that keep Google and X content", () => {
 
     x.notes.post = { text: `A post that says ${of("fmpost")}.` };
     await say(`Read these for me, round ${round}`, [
-      use("google", ...search("fmmail")),
-      use("X", "get_posts_by_id", { id: `186900000000000000${round}` }),
-      use("google", ...search("fmlong", 50)),
+      toolUse("google", ...search("fmmail")),
+      toolUse("X", "get_posts_by_id", { id: `186900000000000000${round}` }),
+      toolUse("google", ...search("fmlong", 50)),
     ]);
 
     x.notes.post = {
@@ -515,7 +542,7 @@ describe("the live places that keep Google and X content", () => {
 
     google.knobs.quoting = `It named ${of("fmerror")}.`;
     await say(`Open this one, round ${round}`, [
-      use("google", "read_message", { id: `18f000000000000${round}` }),
+      toolUse("google", "read_message", { id: `18f000000000000${round}` }),
     ]);
     google.knobs.quoting = `It named ${of("error")}.`;
     x.notes.postRefusal = `Not allowed: the post says ${of("xerror")}.`;
@@ -531,7 +558,7 @@ describe("the live places that keep Google and X content", () => {
       sh(call("google", "send_message", send)),
     ]);
     google.knobs.quoting = `The thread it answers says ${of("fmquestion")}.`;
-    await say(`Send it, round ${round}`, [use("google", "send_message", send)]);
+    await say(`Send it, round ${round}`, [toolUse("google", "send_message", send)]);
     await pointAt(of("question"), "reply");
     await pointAt(of("fmquestion"), "draft");
 

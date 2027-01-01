@@ -1,11 +1,13 @@
 import * as m from "@shared/i18n/messages.generated";
-import type { ListedRefusal, ListedRow } from "@shared/listings";
+import type { ListedAdds, ListedRow } from "@shared/listings";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { readCardsAgain } from "../app/cardsReadAgain";
 import { useShellStore } from "../app/store";
 import { Button } from "../design/core/Button";
 import { changesOff, changesOffWords, isView } from "../devices/viewWords";
 import { updateAdded } from "./AddedItemRow";
+import { refusalWords } from "./communityWords";
+import { addsWords } from "./listedAddsWords";
 import { PolicyLockedValue } from "./policyLock";
 import { SettingError } from "./settingRows";
 import { useFocusThroughSave } from "./useFocusThroughSave";
@@ -99,6 +101,20 @@ export function useListedStands(
   return { control, error: error ? <SettingError error={error} /> : null, box };
 }
 
+/** How often an item was added, beside how it stands. */
+export function ListedSide({ adds, children }: { adds?: ListedAdds; children: ReactNode }) {
+  return (
+    <div className="fm-shared-side">
+      {adds && (
+        <span className="fm-shared-adds" data-shared-adds="">
+          {addsWords(adds)}
+        </span>
+      )}
+      <span className="fm-shared-stands">{children}</span>
+    </div>
+  );
+}
+
 /** Settings covers the stage, so the card this press put up comes forward, read again when its push is still on its way. */
 async function bringForward(cardId: string): Promise<void> {
   const shell = useShellStore.getState;
@@ -106,27 +122,4 @@ async function bringForward(cardId: string): Promise<void> {
   if (shell().focusCard(cardId)) return;
   await readCardsAgain(shell);
   shell().focusCard(cardId);
-}
-
-/** Why an item is not shown or added, in the window's words. */
-export function refusalWords(why: ListedRefusal): string {
-  switch (why) {
-    case "out-of-reach":
-      return m.communityOutOfReachNever();
-    case "unreadable":
-      return m.communityUnreadable();
-    case "unlisted":
-    case "withdrawn":
-      return m.communityWhyGone();
-    case "moved":
-      return m.communityWhyMoved();
-    case "blocked":
-      return m.settingsPolicyBlocked();
-    case "unfetched":
-      return m.communityWhyUnfetched();
-    case "taken":
-      return m.communityWhyTaken();
-    case "unusable":
-      return m.communityWhyUnusable();
-  }
 }

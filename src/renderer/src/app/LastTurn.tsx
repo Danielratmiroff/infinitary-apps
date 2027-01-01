@@ -40,6 +40,7 @@ import { useCardMaximized } from "./stage/cardMaximized";
 import { conversationOnScreen } from "./stage/viewColumns";
 import { useShellStore } from "./store";
 import { type ShownRound, shownStrip, stripRoundHeight, type TurnRound } from "./strip";
+import { TryAgain } from "./TryAgain";
 import { TurnWords } from "./TurnWords";
 import { replyText, revertControlFor, revertibleFor } from "./takeBack";
 import { useReadOut } from "./turnReadOut";
@@ -106,19 +107,30 @@ const MARK_LIGHT = "M0.55 7.19A6.45 6.45 0 0 1 7 0.55";
  * the message writes them (`firstmate_writing`), or the reply line.
  */
 type Mate =
-  | { kind: "working" }
+  /** `stopping`: the captain interrupted the turn, which has not ended yet. */
+  | { kind: "working"; stopping?: true }
   /** Words so far; on a call's turn `arriving` says whether more come. */
   | { kind: "writing"; text: string; arriving?: boolean }
-  | { kind: "reply"; text: string; problem: boolean };
+  /** `tryAgain` is the message an interrupt set aside. */
+  | { kind: "reply"; text: string; problem: boolean; tryAgain?: string };
 
 function mateOf(
   busy: boolean,
   round: LastRound,
   writing: { askId: string; text: string } | null,
+  stopping: boolean,
 ): Mate | null {
   if (round.reply)
-    return { kind: "reply", text: replyText(round.reply), problem: round.reply.problem === true };
+    return {
+      kind: "reply",
+      text: replyText(round.reply),
+      problem: round.reply.problem === true,
+      ...(round.reply.interrupted && round.askId && !round.takenBack
+        ? { tryAgain: round.askId }
+        : {}),
+    };
   if (!busy) return null;
+  if (stopping) return { kind: "working", stopping };
   return writing && round.askId !== undefined && writing.askId === round.askId
     ? { kind: "writing", text: writing.text }
     : { kind: "working" };
@@ -130,13 +142,14 @@ function turnMate(
   live: DrawnTurn | undefined,
   busy: boolean,
   writing: { askId: string; text: string } | null,
+  stopping: boolean,
 ): Mate | null {
-  if (!live || round.reply) return mateOf(busy, round, writing);
+  if (!live || round.reply) return mateOf(busy, round, writing, stopping);
   const line = turnLine(live);
   if (line?.kind === "answer") return { kind: "reply", text: line.text, problem: false };
   if (line?.kind === "said") return { kind: "writing", text: line.text, arriving: line.arriving };
   if (line?.kind !== "working") return null;
-  const mate = mateOf(true, round, writing);
+  const mate = mateOf(true, round, writing, stopping);
   return mate?.kind === "writing" ? { ...mate, arriving: true } : mate;
 }
 
@@ -197,7 +210,7 @@ function RevertControl({ onRevert }: { onRevert: () => void }) {
 function mateKey(mate: Mate | null): string {
   if (mate === null) return "";
   if (mate.kind === "reply") return `reply:${mate.problem}:${mate.text}`;
-  return mate.kind;
+  return mate.kind === "working" && mate.stopping ? "stopping" : mate.kind;
 }
 
 /**
@@ -313,6 +326,7 @@ function MateLine({
   older,
   opens,
   turn,
+  away,
 }: {
   target: Mate | null;
   /** The Firstmate works: the mark spins beside the working words or the reply. */
@@ -323,6 +337,8 @@ function MateLine({
   opens: ConversationEntry | null | undefined;
   /** The turn of a call the line belongs to, whose words are read out once as they settle. */
   turn?: string | undefined;
+  /** The round is on its way out, and nothing in it can be pressed. */
+  away: boolean;
 }) {
   const [shown, setShown] = useState<Mate | null>(target);
   const [leaving, setLeaving] = useState(false);
@@ -366,7 +382,10 @@ function MateLine({
   if (target?.kind === "writing") lastWriting.current = target;
   const soFar = shown?.kind === "writing" ? (lastWriting.current ?? shown) : null;
   const writing = soFar?.text ?? null;
-  const mateWords = reply ? reply.text : (writing ?? m.shellLastTurnWorking());
+  const stopping = shown?.kind === "working" && shown.stopping === true;
+  const mateWords = reply
+    ? reply.text
+    : (writing ?? (stopping ? m.shellInterrupting() : m.shellLastTurnWorking()));
   // A reply that follows its own words so far keeps their place, with no
   // second rise: it stays one reply.
   const wrote = useRef(false);
@@ -377,7 +396,9 @@ function MateLine({
       ? "writing"
       : reply
         ? `reply:${reply.text}`
-        : "working";
+        : stopping
+          ? "stopping"
+          : "working";
   const arriving = soFar?.arriving === true;
   const readOut = useReadOut(
     `${turn}:mate`,
@@ -426,6 +447,7 @@ function MateLine({
                   )}
                 </span>
               </Bubble>
+              {reply?.tryAgain && !leaving && !away ? <TryAgain askId={reply.tryAgain} /> : null}
             </span>
           </>
         )}
@@ -490,7 +512,7 @@ function CardName({
       </span>
     );
   return (
-    <button {...rest} {...button} className="card-name" data-last-turn-card={card.id}>
+    <button {...rest} {...button} type="button" className="card-name" data-last-turn-card={card.id}>
       {glyph}
       {words}
     </button>
@@ -549,6 +571,7 @@ export function LastTurnRound({
   onRevert?: () => void;
 }) {
   const writing = useShellStore((s) => s.firstmateWriting);
+  const stopping = useShellStore((s) => s.firstmateTurn?.stopping === true);
   const spoken = useMemo(
     () => (live && !round.takenBack ? turnWords(live.turn) : null),
     [live, round.takenBack],
@@ -645,12 +668,13 @@ export function LastTurnRound({
       ) : null}
       {act ? null : (
         <MateLine
-          target={turnMate(round, live, busy && !older, writing)}
+          target={turnMate(round, live, busy && !older, writing, stopping)}
           busy={(busy && !older) || working}
           turn={turn}
           announce={announce && !older}
           older={older}
           opens={opens}
+          away={leaving || fading}
         />
       )}
     </div>
