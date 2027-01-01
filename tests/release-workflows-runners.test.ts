@@ -267,7 +267,7 @@ describe("each Mac job's kind", () => {
       "journeys",
       "mini-mac-any",
     ],
-    ["phone.yml", "scene-evidence", {}, "light", "mini-mac-any"],
+    ["phone.yml", "scene-evidence", { github: {} }, "light", "mini-mac-any"],
     ["ios-release.yml", "testflight", {}, "testflight", "mini-mac-real"],
     ["mac-installer.yml", "build", { inputs: {} }, "build", "mini-mac-virtual"],
     ["mac-installer.yml", "installed", {}, "light", "mini-mac-virtual"],

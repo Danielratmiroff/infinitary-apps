@@ -656,6 +656,33 @@ describe("the native gate on an affected request", () => {
       });
     expect([selects("true"), selects("false")]).toEqual([true, false]);
   });
+  // GitHub's Mac was still compiling when the project's limits ended the app build and the package tests, with a booted
+  // simulator taking its memory (docs/testing/fork-phone-check.md).
+  it("builds before any simulator starts and lengthens the gate's limits on GitHub's Mac alone", () => {
+    const steps = workflow.jobs[NATIVE_JOB].steps as Step[];
+    const build = steps.find((step) => step.name === BUILD_ONCE)!;
+    const gate = steps.find(isGate)!;
+    expect(steps.indexOf(build)).toBeLessThan(steps.indexOf(gate));
+    const job = (hosted_mac: string) => {
+      const contexts = {
+        matrix: { key: "job-1", passes: [{ device: "iphone", part: "rest", round: 1 }] },
+        strategy: { "job-total": 1 },
+        needs: { request: { outputs: { hosted_mac } } },
+        steps: { scope: { outputs: { gate: "true" } } },
+      };
+      const read = (value: unknown) => workflowValue(String(value), contexts);
+      return {
+        builds: holds(condition(build), contexts),
+        usesBuild: read(gate.env?.PHONE_SHARED),
+        times: read(gate.env?.INFINITARY_PHONE_LIMITS_TIMES),
+        inside:
+          Number(read(build["timeout-minutes"])) + Number(read(gate["timeout-minutes"])) <
+          Number(read(workflow.jobs[NATIVE_JOB]["timeout-minutes"])),
+      };
+    };
+    expect(job("true")).toEqual({ builds: true, usesBuild: true, times: "6", inside: true });
+    expect(job("false")).toMatchObject({ builds: false, usesBuild: false, times: "1" });
+  });
   it("never starts or deletes a fixed clone, failed checks included (INF-2202)", () => {
     for (const mode of [OFF, IN_TURN, TOGETHER])
       for (const failed of [false, true]) {
