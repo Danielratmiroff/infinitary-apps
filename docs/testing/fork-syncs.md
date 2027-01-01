@@ -13,7 +13,8 @@ What differs from that version is what the fork adds to upstream,
 its earlier changes and the branch's own repairs alike,
 so each of them is checked again over upstream's new code.
 A test or journey that only upstream edited, and that none of the fork's files reach, is not selected, since upstream's own batch run passed it at that version.
-The typecheck, `pnpm check`, the browser tests, the build and the critical path run whole as on any branch.
+The typecheck and `pnpm check` read the whole branch.
+The browser tests, the build and the critical path run when the fork's own files call for them, as on any branch.
 
 The trade: a test only upstream edited that fails on the fork's machines alone shows after the merge,
 in the fork's check of its `main`,
