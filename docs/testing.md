@@ -2048,7 +2048,11 @@ It is a plain `git fetch` of those refs, the same step in each job, since `actio
 The journey chooser and Mac selected journeys, every Linux source journey part, and the Android chooser use the same narrow ref set with the requested version in place of the pushed commit.
 They also fetch a named comparison base if that first fetch does not hold it, leaving an unreadable base to the selector's own refusal or fallback.
 The Linux source jobs still check that a branch holds a manually requested version before checking it out, and wait and retry if GitHub refuses the token.
-A pull request fetches two commits, never asks for earlier batch versions or practice versions, since a fork's commits could carry one, and so always starts at its merge commit's base parent.
+A pull request fetches two commits,
+never asks for earlier batch versions or practice versions,
+since a fork's commits could carry one,
+and so starts at its merge commit's base parent,
+except in a fork that it brings upstream into (`docs/testing/fork-syncs.md`).
 Each push of a task's branch starts `ci.yml`: one named `inf/...`, as the built-in naming runbook names a task's branch, or `fm/task-*`, as every task branch was named before (`docs/architecture.md`, "A task's branch").
 So a task's change is checked with no pull request of its own, which is how a change reaches a batch (INF-3759's plan, piece 3; "The swept batch").
 A branch under another name is checked by its pull request, or by a request by hand, as a diagnostic branch is (below).

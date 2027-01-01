@@ -238,6 +238,10 @@ jobs:
           from: ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'origin/main' }}
           size-headroom: true
           main-files: true
+          # The release notes, migration order and pnpm check's word and page
+          # checks read the fork's own records since main
+          # (docs/testing/fork-syncs.md).
+          keep-main: true
       # A stand-in differs from the base's exactly when a job, need, condition
       # or output of its source workflow changed (docs/testing/job-order.md); `pnpm check` below refuses one not regenerated.
       # It runs on a branch built on a batch's version too, measured from that
@@ -312,7 +316,7 @@ jobs:
       - name: Count the parts of the tests a change reaches
         id: reach-parts
         if: ${{ (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
-        run: node scripts/unit-repeats.ts --reach --base "$CHANGE_BASE" --later-parts
+        run: node scripts/unit-repeats.ts --reach --base "${UPSTREAM_VERSION:-$CHANGE_BASE}" --later-parts
       - run: pnpm typecheck
         if: ${{ steps.base.outputs.batch == '' }}
       - run: pnpm check
@@ -1101,6 +1105,9 @@ jobs:
       journeys-platforms: ${{ steps.journeys.outputs.platforms }}
       journeys-mac-once: ${{ steps.journeys.outputs.mac-once }}
       journeys-base: ${{ steps.journeys.outputs.base }}
+      # Where its edited journeys, which run three rounds, are counted from: a
+      # fork's sync repeats none that upstream alone edited.
+      journeys-repeat-base: ${{ steps.base.outputs.upstream || 'origin/main' }}
       # The choose-journeys action's placement, which journeys.yml runs in
       # place of its chooser.
       journeys-placement: ${{ steps.place.outputs.placement }}
@@ -1181,6 +1188,7 @@ jobs:
           platforms: ${{ steps.journeys.outputs.platforms }}
           every-on-mac: ${{ steps.journeys.outputs.mac-once }}
           base: ${{ steps.journeys.outputs.base }}
+          repeat-base: ${{ steps.base.outputs.upstream || 'origin/main' }}
           hosted-timings: ${{ !vars.LINUX_RUNNER && !fromJSON(vars.LINUX_QUEUES || '{}').journeys }}
 
   # The journeys the change's chooser lists, run beside the branch check's
@@ -1210,6 +1218,7 @@ jobs:
       files: ${{ needs.journeys-list.outputs.journeys-files }}
       platforms: ${{ needs.journeys-list.outputs.journeys-platforms }}
       mac_once: ${{ needs.journeys-list.outputs.journeys-mac-once == 'true' }}
+      base: ${{ needs.journeys-list.outputs.journeys-repeat-base }}
       change_base: ${{ needs.journeys-list.outputs.journeys-base }}
       placement: ${{ needs.journeys-list.outputs.journeys-placement }}
 
