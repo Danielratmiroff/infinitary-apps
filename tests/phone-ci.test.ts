@@ -199,13 +199,15 @@ const TAILSCALE_BUILD_STEPS = [
 ];
 // Outside request #1382: the browser part's Google Chrome, which a phone Mac starts without.
 const CHROME_STEP = "Install Google Chrome for the browser part";
-// Only a fork's job selects an Xcode: the project's phone Macs hold the pinned one alone.
+// Only a fork's job selects an Xcode and fetches a simulator: the project's phone Macs hold the pinned ones alone.
 const SELECT_XCODE = "Select the pinned Xcode on GitHub's Mac";
+const FETCH_SIMULATOR = "Fetch the pinned iOS simulator again on GitHub's Mac";
 // The steps a plain branch request skips when neither the tailscale nor the browser part is selected.
 const SKIPPED_STEPS: string[] = [
   ...TAILSCALE_BUILD_STEPS,
   CHROME_STEP,
   SELECT_XCODE,
+  FETCH_SIMULATOR,
 ];
 const names = (steps: Step[]) => steps.map((step) => step.name ?? step.uses ?? "");
 const isGate = (step: Step) => step.name === BOTH;
@@ -508,7 +510,7 @@ describe("the native gate on an affected request", () => {
     for (const job of FULL_JOBS)
       expect(limits(job, { "job-total": FULL_JOBS.length })).toEqual([
         30,
-        job.key === "job-1" ? 34 + build["timeout-minutes"] : 34,
+        job.key === "job-1" ? 34 + Number(workflowValue(String(build["timeout-minutes"]), {})) : 34,
       ]);
     // A check dealt into one job builds in its gate, so its job keeps 34.
     expect(limits({ ...FULL_JOBS[0], key: "job-1" })).toEqual([30, 34]);

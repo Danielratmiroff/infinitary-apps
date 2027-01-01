@@ -600,7 +600,7 @@ jobs:
     # minutes more, 46, and its gate's 30 still ends inside it. An undealt job keeps its limit for setup, checks, cleanup
     # and evidence upload: 165 minutes for the ordinary pass, and 90 more for each of the two edited-part passes, which
     # ran as jobs of 165 minutes each before INF-2582. The device gate has its own limit.
-    timeout-minutes: ${{ needs.request.outputs.hosted_mac == 'true' && 180 || matrix.passes && (matrix.key == 'job-1' && strategy.job-total > 1 && 46 || 34) || 345 }}
+    timeout-minutes: ${{ needs.request.outputs.hosted_mac == 'true' && 345 || matrix.passes && (matrix.key == 'job-1' && strategy.job-total > 1 && 46 || 34) || 345 }}
     defaults:
       run:
         working-directory: Application Support/firstmate
@@ -664,6 +664,17 @@ jobs:
           version="$(node -p 'require("./scripts/phone-pin.json").xcode')"
           sudo xcode-select --switch "/Applications/Xcode_$version.app/Contents/Developer"
           xcodebuild -version
+      # Simulators of iOS 27.0 hang on image 20261216.0451, which holds a CoreSimulator newer than its simulators'
+      # installation; GitHub's fix installs them after it (actions/runner-images#15609), as this does. Once an image
+      # with that fix is out, this step only costs its three minutes and can go.
+      - name: Fetch the pinned iOS simulator again on GitHub's Mac
+        if: ${{ needs.request.outputs.hosted_mac == 'true' && steps.scope.outputs.gate == 'true' }}
+        run: |
+          build="$(node -p 'require("./scripts/phone-pin.json").devices.iphone.iosBuild')"
+          id="$(xcrun simctl runtime list -j | node -e 'const held = JSON.parse(require("node:fs").readFileSync(0, "utf8")); console.log(Object.values(held).find((each) => each.build === process.argv[1])?.identifier ?? "")' "$build")"
+          [ -z "$id" ] || xcrun simctl runtime delete "$id"
+          for _ in $(seq 60); do xcrun simctl runtime list | grep -q "$build" || break; sleep 5; done
+          xcodebuild -downloadPlatform iOS -buildVersion "$build"
       # Install directly in the placed guest, never in a nested local clone.
       - uses: ./Application Support/firstmate/.github/actions/pnpm
         if: ${{ steps.scope.outputs.gate == 'true' }}
@@ -776,10 +787,11 @@ jobs:
       # uses a shared build only when it was made from this very version, from a checkout with no changes, with the same
       # Xcode, simulator SDK and chip, and its archive is whole (scripts/phone-build.ts); otherwise it builds, as before.
       # Sharing is only a saving: a failed upload or download leaves every job to build for itself.
-      # A request dealt into one job shares nothing: its job builds in its gate as before.
+      # A request dealt into one job shares nothing: its job builds in its gate as before. A fork's job on GitHub's Mac
+      # builds here even alone, since its 7 GB hold the compiler or a booted simulator at full speed, not both.
       - name: Build the app once for this check's jobs
-        if: ${{ steps.scope.outputs.gate == 'true' && matrix.passes && matrix.key == 'job-1' && strategy.job-total > 1 }}
-        timeout-minutes: 12
+        if: ${{ steps.scope.outputs.gate == 'true' && matrix.passes && matrix.key == 'job-1' && (strategy.job-total > 1 || needs.request.outputs.hosted_mac == 'true') }}
+        timeout-minutes: ${{ needs.request.outputs.hosted_mac == 'true' && 75 || 12 }}
         run: node scripts/phone-build.ts --out "$RUNNER_TEMP/phone-build" --evidence "$RUNNER_TEMP/phone"
         env:
           INFINITARY_PHONE_PACKAGE_CACHE: ${{ runner.temp }}/swift-packages
@@ -807,7 +819,7 @@ jobs:
         # A dealt job's gate is stopped at 30 minutes, inside its job's 34, so an over-long gate fails the job and its
         # results, cleanup and evidence upload still run; an undealt job's gate keeps 90 minutes. Job 1 of a check of several
         # jobs runs its build and upload steps before its gate, so its job keeps 12 minutes more, 46 (INF-6039's plan, part 1).
-        timeout-minutes: ${{ needs.request.outputs.hosted_mac == 'true' && 150 || matrix.passes && 30 || 90 }}
+        timeout-minutes: ${{ needs.request.outputs.hosted_mac == 'true' && 240 || matrix.passes && 30 || 90 }}
         if: ${{ steps.scope.outputs.gate == 'true' }}
         run: |
           evidence="$RUNNER_TEMP/phone"
@@ -837,7 +849,8 @@ jobs:
           PHONE_PLAN: ${{ matrix.passes && toJSON(matrix.passes) || '' }}
           PHONE_PACKAGE_TESTS: ${{ matrix.packageTests && join(matrix.packageTests, ' ') || '' }}
           PHONE_FIRST_JOB: ${{ matrix.key == 'job-1' }}
-          PHONE_SHARED: ${{ strategy.job-total > 1 }}
+          PHONE_SHARED: ${{ strategy.job-total > 1 || needs.request.outputs.hosted_mac == 'true' }}
+          INFINITARY_PHONE_LIMITS_TIMES: ${{ needs.request.outputs.hosted_mac == 'true' && '6' || '1' }}
           PHONE_PASSES: ${{ runner.temp }}/phone-passes/passes.json
           INFINITARY_PHONE_WAITS_ONLY: ${{ inputs.waits && '1' || '0' }}
           INFINITARY_PHONE_TOOLS_ONLY: ${{ inputs.tools && '1' || '0' }}
