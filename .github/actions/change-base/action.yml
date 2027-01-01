@@ -7,9 +7,6 @@ inputs:
   size-headroom:
     description: Set to true to also hand later steps SIZE_BASE, the commit the size headroom measures from
     default: "false"
-  keep-main:
-    description: Set to true to leave CHANGE_BASE where a fork's sync left main, for steps that read the fork's own records
-    default: "false"
   main-files:
     description: Set to true to also download the older files later steps read where the branch left main, and main's current ones
     default: "false"
@@ -28,7 +25,6 @@ runs:
       env:
         FROM: ${{ inputs.from }}
         SIZE_HEADROOM: ${{ inputs.size-headroom }}
-        KEEP_MAIN: ${{ inputs.keep-main }}
         FORK: ${{ github.event.repository.fork }}
         MAIN_FILES: ${{ inputs.main-files }}
         EVENT: ${{ github.event_name }}
@@ -126,7 +122,10 @@ runs:
           echo "UPSTREAM_VERSION=$upstream" >> "$GITHUB_ENV"
           echo "::notice title=Measured from upstream::This branch brings in upstream's main up to $upstream, whose tests upstream's own checks ran there, so this check selects its tests and journeys by what this repository adds to that version (docs/testing/fork-syncs.md)."
         fi
-        if [ "$KEEP_MAIN" = true ]; then
+        # The code checks, which read main's files, keep the fork's own main:
+        # the release notes, the migration order and pnpm check read the
+        # fork's records since it.
+        if [ "$MAIN_FILES" = true ]; then
           echo "CHANGE_BASE=$base" >> "$GITHUB_ENV"
         else
           echo "CHANGE_BASE=${upstream:-$base}" >> "$GITHUB_ENV"
