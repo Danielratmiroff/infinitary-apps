@@ -513,6 +513,7 @@
         "!src/core/placed/macGraphics.integration.test.ts",
         "!src/core/placed/loadOwnPlace.integration.test.ts",
         "!src/core/placed/loadLostConnection.integration.test.ts",
+        "!src/core/placed/loadLostStop.integration.test.ts",
         "!src/core/placed/loadReceiptFiles.integration.test.ts",
         "!src/core/placed/loadRefusedStart.integration.test.ts",
         "!src/core/placed/loadWrapper.integration.test.ts",

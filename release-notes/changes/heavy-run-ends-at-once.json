@@ -1,0 +1,17 @@
+{
+  "entries": [
+    {
+      "id": "heavy-run-ends-at-once",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "A crewmate's finished build or test run no longer hangs while Infinitary is busy",
+      "body": "When a crewmate's build or test run ended before a busy or restarting Infinitary had heard that it started, the run could stay open for minutes after its work was done. It held its place in the computer's line while the crewmate waited for its result. A run the crewmate cancelled could also take five seconds to stop. Now a run ends as soon as its work does, and so does one the crewmate cancels.",
+      "noPicture": "No screen changes: only how soon a finished or cancelled build or test run ends.",
+      "noDocsSite": "No docs site page describes how a crewmate's heavy run ends.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}
