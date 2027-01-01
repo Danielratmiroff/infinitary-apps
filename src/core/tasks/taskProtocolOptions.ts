@@ -7,6 +7,7 @@ import type {
   CrewTranscriptTail,
 } from "@shared/crewTranscript";
 import type { FmEvent } from "@shared/events";
+import type { SecretAsk, ShownSecret } from "@shared/hiddenSecrets";
 import type { ValidationEvidence } from "@shared/liveValidation";
 import type { ModelChoice } from "@shared/modelChoice";
 import type { ModelReason } from "@shared/modelReason";
@@ -18,6 +19,7 @@ import type { PolicyRepo, TaskRunsOn } from "@shared/taskPolicies";
 import type { TaskActionLine, TaskCardRow, TaskDetail, TaskPlace, TaskView } from "@shared/tasks";
 import type { WorkPosture } from "@shared/workPosture";
 import type { CoreEventSink } from "../events";
+import type { HiddenText } from "../observe/hiddenText";
 import type { TaskEvent } from "../storage/taskEventStore";
 import type { TaskRecord } from "../storage/taskRecords";
 import type { ClosedTaskSearch, ClosedTaskSearchInput } from "../storage/taskSelection";
@@ -59,6 +61,8 @@ export type TaskProtocolOptions = {
       extraIds: readonly string[],
       evidence?: readonly CardObservation[],
     ): Parts<TaskCardRow[]>;
+    /** A task's newest answered card, closed (`CardService.answeredCardOf`). */
+    answeredCardOf?(taskId: string): string | undefined;
     /**
      * The task's card observations, oldest first: a record's read takes them once and hands
      * them to its time, timeline and Cards row, which would each read them again (#2092).
@@ -100,6 +104,15 @@ export type TaskProtocolOptions = {
     tail(transcript: CrewTranscript, base: string): CrewTranscriptTail | null;
     result(record: TaskRecord, ref: string): CrewResultText | null;
     picture(record: TaskRecord, ref: string): CrewPicture | null;
+    /** The one hidden value a press asks for, read again and kept nowhere (docs/private-details.md). */
+    secret(
+      record: TaskRecord,
+      events: readonly TaskEvent[],
+      closed: boolean,
+      servedBrief: (receipt: TaskEvent) => string,
+      ask: SecretAsk,
+      writing: HiddenText,
+    ): ShownSecret | null;
   };
   /** Deliver the focusable stack before any board shortcuts to it. */
   beforePush?: () => void;

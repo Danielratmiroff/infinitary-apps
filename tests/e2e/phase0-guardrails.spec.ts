@@ -99,6 +99,7 @@ test("keeps node globals out of the page and exposes a tamper-proof bridge", asy
   expect(probe.repoKeys.sort()).toEqual([
     "applyFileSettings",
     "batchAnswer",
+    "batchNameFiles",
     "configure",
     "folder",
     "list",
@@ -118,6 +119,7 @@ test("keeps node globals out of the page and exposes a tamper-proof bridge", asy
     "cancelHomeAt",
     "carryOn",
     "changeAddress",
+    "containerApps",
     "controlFromHere",
     "directions",
     "firstMates",
@@ -208,6 +210,7 @@ test("keeps node globals out of the page and exposes a tamper-proof bridge", asy
     "cardLinks",
     "cardOverlay",
     "cards",
+    "changes",
     "claudePolicy",
     "conversation",
     "crew",

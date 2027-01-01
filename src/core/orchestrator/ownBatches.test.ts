@@ -120,6 +120,36 @@ describe("the batches of a person's own, wired to the task record", () => {
     expect(at.members()).toEqual([PARSER.id]);
   });
 
+  // INF-20976's report: an update that changed the merge question held such a merge on what its
+  // answer never weighed, and the next pass dropped the change from the line.
+  it("keeps a merge a setting approved in line while it is asked again after an update, and drops one whose answer holds it", async () => {
+    let outdated = true;
+    const at = home(undefined, {
+      mergeDecision: () => ({
+        row: 0,
+        head: PARSER.head,
+        version: "merge15+reading11+words2",
+        stateSha: "",
+        contextSha: "",
+        choice: "ask:d:d-meter-kinds",
+        stoppedBy: "d-meter-kinds",
+      }),
+      mergeOutdated: () => outdated,
+    });
+    at.approve(PARSER, approvalOf(PARSER, { issuer: "autonomy" }));
+    at.approve(EXPORT, approvalOf(EXPORT));
+    const line = () => at.record().line.map((entry) => entry.taskId);
+    await at.pass();
+    expect(at.heard.ran).toEqual([PARSER.id]);
+    expect(line()).toEqual([PARSER.id]);
+    // What it waits for holds up no other approved change.
+    expect(at.members()).toEqual([EXPORT.id]);
+    outdated = false;
+    await at.pass();
+    expect(line()).toEqual([]);
+    expect(at.members()).toEqual([EXPORT.id]);
+  });
+
   // An outside pull request a review task approved on its saved-story card, put in line.
   function outsideApproved(at: ReturnType<typeof home>) {
     const head = "5d4c3b2a1908f7e6d5c4b3a291807f6e5d4c3b2a";
@@ -420,6 +450,39 @@ describe("the batches of a person's own, wired to the task record", () => {
     await at.pass();
     expect(at.record().open).toBeUndefined();
     expect(told()).toHaveLength(1);
+  });
+
+  // Intent: outside issue #2971: for a merged version the app does not know, "hold the batch, say
+  // so to the person and the first mate, and offer a way out". The inbox's once rule keeps it to
+  // one wake for that version.
+  it("tells the first mate once when the batch merged at a version the app does not know", async () => {
+    const at = home();
+    at.approve(PARSER);
+    at.approve(EXPORT);
+    await at.pass();
+    const { head, branch } = at.record().open as { head: string; branch: string };
+    // Someone pushes a commit of their own to the batch's branch and merges it on GitHub.
+    const merged = commitId("a commit pushed by hand");
+    at.forge.batchHead = merged;
+    await at.forge.putIn({ number: 31, branch, headSha: merged, url: null }, merged, "rebase");
+    for (let pass = 0; pass < 3; pass++) await at.pass();
+    expect(
+      at.heard.told.filter((t) => t.wake.facts.kind === "batch-merged-unknown").map((t) => t.wake),
+    ).toEqual([
+      {
+        facts: {
+          kind: "batch-merged-unknown",
+          project: { id: REPO, name: "meter" },
+          change: "#31",
+          url: "https://github.com/acme/meter/pull/31",
+          merged,
+          head,
+          members: [at.tasks.get(PARSER.id)?.key, at.tasks.get(EXPORT.id)?.key],
+        },
+        once: `batch-merged-unknown:${REPO}:${merged}`,
+      },
+    ]);
+    expect(at.record().receipts).toEqual([]);
   });
 
   // Intent: INF-17435: "A start that fails says so on the panel and in Activity, and wakes the

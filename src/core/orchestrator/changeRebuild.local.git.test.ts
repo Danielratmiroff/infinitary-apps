@@ -1,6 +1,7 @@
 import type { Card } from "@shared/cards";
 import { describe, expect, it, vi } from "vitest";
 import { fakeCrewTimersEachTest, tick } from "../../../tests/helpers/crewHarness";
+import { closedCopiesParked } from "../../../tests/helpers/crewHarnessGit";
 import { type LocalTask, localTask, TITLE } from "../../../tests/helpers/localMergeTask";
 import { LOCAL_BRANCH_WORDS } from "./changePublication";
 import { REBUILD_WORDS } from "./changeRebuild";
@@ -28,21 +29,10 @@ vi.setConfig({ testTimeout: 10_000 });
 const NEW = "inf/meter-on-newer-main";
 const evidence = "Rebuilt the meter fix on the newer main instead of rebasing the old branch.";
 
-/**
- * Waits for a landed task's close to park its working copy in the warm pool. The record reads
- * landed before the close retires the copy, and the park creates the pool's folder under the
- * harness's app folder. A case that ends sooner leaves the park running into the next file a
- * shared worker runs, where it can create that folder again after this file's scratch folders
- * are removed, and the run's temp check fails on it.
- */
+/** The landed task's working copy is back in the warm pool. */
 async function parked(lab: LocalTask): Promise<void> {
-  const workspace = lab.at.realWorkspace;
-  if (!workspace) throw new Error("The task's project has no real workspace.");
-  await vi.waitFor(() => expect(lab.at.tasks.get(lab.taskId)?.workspaceState).toBe("removed"), {
-    timeout: 4000,
-  });
-  await workspace.poolSettled();
-  expect(workspace.pooledTrees()).toHaveLength(1);
+  await closedCopiesParked(lab.at);
+  expect(lab.at.realWorkspace?.pooledTrees()).toHaveLength(1);
 }
 
 /** main gains a newer release, and the crewmate brings its work onto it on a new branch. */
@@ -127,7 +117,7 @@ describe("a task that merges locally, rebuilt on a new branch (#1119)", () => {
     const lab = await localTask();
 
     await expect(lab.emitMergeCard(1)).rejects.toThrow(
-      `This task's branch ${lab.own} has no prepared story. Prepare it with prepare_change before showing its merge card or merging.`,
+      `This task's branch ${lab.own} has no prepared story. Prepare it with infinitary-change-axi prepare before showing its merge card or merging.`,
     );
     expect(lab.at.cards().some((card) => card.title === TITLE)).toBe(false);
   });
