@@ -236,12 +236,12 @@ jobs:
         uses: ./.github/actions/change-base
         with:
           from: ${{ github.event_name == 'pull_request' && 'HEAD^1' || 'origin/main' }}
-          size-headroom: true
-          main-files: true
           # The release notes, migration order and pnpm check's word and page
           # checks read the fork's own records since main
           # (docs/testing/fork-syncs.md).
           keep-main: true
+          size-headroom: true
+          main-files: true
       # A stand-in differs from the base's exactly when a job, need, condition
       # or output of its source workflow changed (docs/testing/job-order.md); `pnpm check` below refuses one not regenerated.
       # It runs on a branch built on a batch's version too, measured from that

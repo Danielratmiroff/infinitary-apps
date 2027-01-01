@@ -21,7 +21,7 @@ import { scratchDir } from "./helpers/scratchDirs";
 
 // Each test makes two histories and runs the branch check's base step on them
 // with real git (docs/testing/fork-syncs.md).
-vi.setConfig({ testTimeout: 15_000 });
+vi.setConfig({ testTimeout: 10_000 });
 
 const FORK = "meter-fork/app";
 const UPSTREAM = "meter/app";
