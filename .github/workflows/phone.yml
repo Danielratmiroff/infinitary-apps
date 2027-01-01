@@ -521,6 +521,17 @@ jobs:
           version="$(node -p 'require("./scripts/phone-pin.json").xcode')"
           sudo xcode-select --switch "/Applications/Xcode_$version.app/Contents/Developer"
           xcodebuild -version
+          echo "image $ImageOS $ImageVersion"; sw_vers; sysctl -n hw.ncpu hw.memsize; df -h /; uptime
+          xcrun simctl runtime list -v
+      - name: Trial - fetch the pinned iOS simulator again after the newest CoreSimulator
+        if: ${{ needs.request.outputs.hosted_mac == 'true' && steps.scope.outputs.gate == 'true' }}
+        run: |
+          build="$(node -p 'require("./scripts/phone-pin.json").devices.iphone.iosBuild')"
+          id="$(xcrun simctl runtime list -j | node -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log(Object.values(r).find((x)=>x.build===process.argv[1])?.identifier??"")' "$build")"
+          [ -z "$id" ] || xcrun simctl runtime delete "$id"
+          for _ in $(seq 60); do xcrun simctl runtime list | grep -q "$build" || break; sleep 5; done
+          time xcodebuild -downloadPlatform iOS -buildVersion "$build"
+          xcrun simctl runtime list -v; df -h /; uptime
       # Install directly in the placed guest, never in a nested local clone.
       - uses: ./Application Support/firstmate/.github/actions/pnpm
         if: ${{ steps.scope.outputs.gate == 'true' }}
