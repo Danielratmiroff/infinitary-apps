@@ -14,7 +14,7 @@ import { hostWords } from "./storyHostWords";
 import { readAsset } from "./storyRetainedMedia";
 
 export function nativeAssets(story: ChangePresentation): PresentationAsset[] {
-  if (!nativePresentationMedia(story.destination)) return [];
+  if (story.fullDescription !== undefined || !nativePresentationMedia(story.destination)) return [];
   const ids = new Set(
     story.views.flatMap((view) => [...view.before, ...view.after].map((entry) => entry.asset)),
   );

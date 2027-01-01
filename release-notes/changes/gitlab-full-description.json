@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "id": "gitlab-full-description",
+      "kind": "fix",
+      "area": "crewmates",
+      "title": "GitLab merge requests can keep just the project's description",
+      "body": "When your project or runbook supplies the complete description, reviewers see only that text on GitLab. Infinitary still shows the saved story on the merge card and uses the separately written squash message, not the description.",
+      "noPicture": "No app view changes: the difference is which text GitLab receives, and the merge card keeps its existing layout.",
+      "noDocsSite": "The input is for project and runbook authors; the forge manual describes when to use it and how replacement works.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

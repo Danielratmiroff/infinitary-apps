@@ -1095,7 +1095,9 @@ export class ChangeMerge {
     // version: nothing is marked published, uploaded or refreshed, and the squash carries the
     // description's own words, not an older story's. It is read after the last wait before the
     // send, so a withdrawn override holds this merge.
-    const written = [ledger.published?.region, ledger.publication?.region];
+    const written = [ledger.published, ledger.publication].map((entry) =>
+      entry?.wholeDescription ? undefined : entry?.region,
+    );
     const squashMessage = messageWithoutPresentation(read.body ?? "", taskId, written);
     if (overridePasses(record?.delivery, "story", change.headSha))
       return { change: { ...read, squashMessage } };

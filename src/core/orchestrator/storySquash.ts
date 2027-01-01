@@ -39,7 +39,9 @@ export function publishedSquash(
 ): ForgeChange {
   const reading = squashReading(change, publicTitle);
   const approved = record.reconciledSquash;
-  const expected = [story.projectText, region].filter(Boolean).join("\n\n");
+  const expected = record.published?.wholeDescription
+    ? region
+    : [story.projectText, region].filter(Boolean).join("\n\n");
   const expectedTitle =
     record.published?.observedTitle ??
     (inComment ? undefined : (record.published?.title ?? story.title));

@@ -249,6 +249,7 @@ export class ChangePublication {
         // a recorded one that has closed is forgotten, as for any new task.
         if (
           !ledger &&
+          staged.fullDescription === undefined &&
           !(fork && isForkReview(fork)) &&
           hasChangeRequests(located.forge.kind) &&
           (await located.forge.changeFor(branch))

@@ -205211,6 +205211,10 @@
                   "projectText": {
                     "type": "string"
                   },
+                  "fullDescription": {
+                    "type": "string",
+                    "minLength": 1
+                  },
                   "assets": {
                     "type": "array",
                     "items": {
@@ -206662,6 +206666,10 @@
                       },
                       "projectText": {
                         "type": "string"
+                      },
+                      "fullDescription": {
+                        "type": "string",
+                        "minLength": 1
                       },
                       "assets": {
                         "type": "array",

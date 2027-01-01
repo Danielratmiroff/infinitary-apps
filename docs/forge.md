@@ -909,7 +909,10 @@ A GitLab project's direct-pr task delivers the way a GitHub one does: the crewma
 `GitLabForge` (`providers/gitlab/gitlabForge.ts`) reaches the project at `/projects/<encoded group/subgroup/name>`, so nested groups keep their whole path, through the same `GitLabClient` and per-host sign-in.
 
 - **Its ordinary change** is a merge request from the project's own branch onto the default branch (`POST /merge_requests`, `source_branch`, `target_branch`, `title`, `description`); a fork's merge request from a branch of the same name is never taken for it.
-  A new merge request's description is its saved story: gitlab.com confirms every selected upload first, while a self-hosted server publishes the text and retains media on the merge card ("Saved change stories" below).
+  A new merge request's description is normally its saved story:
+  gitlab.com confirms every selected upload first,
+  while a self-hosted server publishes the text and retains media on the merge card ("Saved change stories" below).
+  A project or runbook can supply the complete description instead, keeping the story and its evidence on the merge card ("A complete GitLab description" below).
   It is named `!N` with GitLab's page, and recorded on the task as `changeLabel`, `prNumber` and `prUrl` like a pull request; surfaces keep the app's word, pull request.
   Its head is the merge request's `sha`.
   Its head repository, which a merge review requires, is the project's own path when GitLab names the same `source_project_id` and `target_project_id`, and an immutable `gitlab-project:<id>` identity for a fork.
@@ -5583,6 +5586,19 @@ Another edit makes that reading stale.
 A branch or local story with no saved squash text needs a new preparation.
 Neither rendered evidence nor release footers are inferred from the description.
 A merge the override passes squashes under the description's own words around this task's story region instead, any footer included, since the story may describe an older version.
+
+### A complete GitLab description
+
+For an individual GitLab merge request, the author can supply `fullDescription` on the full story draft when the project or runbook owns all the public text.
+It replaces `projectText` and the generated story region; the app sends only the supplied Markdown and neither publishes nor uploads the story or its evidence.
+The saved story still supplies the completion card and the authored squash subject and body.
+The full description counts toward the saved story's size limit.
+The app confirms publication, including after an uncertain write, only when GitLab reads back the complete description with matching text after line-ending normalization.
+Do not put GitLab quick actions in `fullDescription`: if GitLab strips them, the write does not confirm.
+To replace a nonempty existing description that is not the last full description the app confirmed or the new text itself, show both descriptions on a card.
+After a deliberate replacement choice, pass the exact current body in `recovery.replaceRegion`; a simultaneous edit stops the replacement when the app detects it.
+`around` is for generated regions, not whole descriptions; keep `fullDescription` on each revision of a request published this way.
+If the public title or full description changes after publication, the ordinary squash reconciliation binds the commit text to the new reading without rewriting it.
 
 ### A map view
 
