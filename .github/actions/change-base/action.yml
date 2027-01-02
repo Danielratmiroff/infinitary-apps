@@ -193,9 +193,12 @@ runs:
         # asked about: it is the branch's own newest version, whichever other
         # branch pushed it too. So a pull request asks nothing: its merge
         # commit stands alone on that line, whatever a fork's commits carry.
-        size=$base
+        # A fork's sync starts at the upstream version it brings in, so it
+        # answers only for the lines it adds to upstream's files.
+        size=${upstream:-$base}
         if [ "$SIZE_HEADROOM" = true ] && [ -z "$in_batch" ]; then
-          under=$(git rev-list --first-parent --ancestry-path "$base..HEAD" | tail -n +2)
+          under=
+          [ -n "$upstream" ] || under=$(git rev-list --first-parent --ancestry-path "$base..HEAD" | tail -n +2)
           if [ -n "$under" ] && passed=$(printf '%s\n' "$under" | python3 -I "$GITHUB_ACTION_PATH/other-branches.py" --size-passed) && [ -n "$passed" ]; then
             size=${passed%% *}
             echo "::notice title=Size measured from the change below::The size headroom starts at commit $size, which branch ${passed#* } pushed and whose own check let its size through."

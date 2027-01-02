@@ -288,28 +288,25 @@ describe("a fork's branch that brings upstream in (ci.yml)", () => {
       "tests/repaired.test.ts",
     ]);
 
-    // The code checks' part count agrees with the jobs that run the parts, and the
-    // size headroom counts only the lines the fork adds to upstream's files.
-    const steps = jobs["code-checks"]?.steps ?? [];
-    const count = steps.find(({ id }) => id === "reach-parts");
-    const headroom = steps.find(({ run }) => run?.includes("--headroom"));
+    // The size headroom counts only the lines the fork adds to upstream's files.
+    expect(handed.SIZE_BASE).toBe(at.upstream);
+
+    // The code checks' part count agrees with the jobs that run the parts.
+    const count = jobs["code-checks"]?.steps.find(({ id }) => id === "reach-parts");
     const bin = scratchDir("infinitary-fork-sync-bin-");
     writeFileSync(join(bin, "node"), '#!/bin/sh\necho "$@"\n');
     chmodSync(join(bin, "node"), 0o755);
-    const counted = (base: Record<string, string>, step = count) =>
-      spawnSync("bash", ["-euc", step?.run ?? "false"], {
+    const counted = (base: Record<string, string>) =>
+      spawnSync("bash", ["-euc", count?.run ?? "false"], {
         env: {
           ...hostEnv(),
-          ...handed,
-          ...envOf(step ?? {}, { env: handed, steps: { base: { outputs: base } } }),
+          ...envOf(count ?? {}, { env: handed, steps: { base: { outputs: base } } }),
           PATH: `${bin}:${process.env.PATH}`,
         },
         encoding: "utf8",
       }).stdout;
     expect(counted(outputs)).toContain(`--base ${at.upstream} `);
     expect(counted({})).toContain(`--base ${main} `);
-    expect(counted(outputs, headroom).trim()).toMatch(new RegExp(`--base ${at.upstream}$`));
-    expect(counted({}, headroom).trim()).toMatch(new RegExp(`--base ${main}$`));
   });
 
   it("measures the fork's other branches from its main", async () => {
