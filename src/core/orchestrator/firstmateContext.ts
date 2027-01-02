@@ -684,7 +684,12 @@ export class FirstmateContext {
         scope: repo.scope || "not set",
         // What decides how its work merges, which its row in repos gives a new conversation.
         ...(compact
-          ? { delivery: repo.delivery, autonomy: repo.autonomy, rigor: repo.rigor ?? "" }
+          ? {
+              delivery: repo.delivery,
+              ...(repo.storyRequests ? { storyRequests: true } : {}),
+              autonomy: repo.autonomy,
+              rigor: repo.rigor ?? "",
+            }
           : {}),
       }));
     return compact ? oneTable(rows) : rows;
@@ -983,6 +988,7 @@ export class FirstmateContext {
               ? { delivery: "builds in place" }
               : {
                   delivery: repo.delivery,
+                  ...(repo.storyRequests ? { storyRequests: true } : {}),
                   autonomy: repo.autonomy,
                   ...(repo.rigor ? { rigor: repo.rigor } : {}),
                 }),

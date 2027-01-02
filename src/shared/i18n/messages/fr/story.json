@@ -1,0 +1,7 @@
+{
+  "storyIntoBranch": "dans la branche de fonctionnalité locale de la story {branch}",
+  "storyNeedMerged": "la partie {part} est fusionnée dans {branch}",
+  "storyRequestsChoice": "une demande de tirage par story",
+  "storyRequestsDescription": "Les sous-tâches fusionnent dans une seule branche de fonctionnalité locale. Après votre clic, une seule demande de tirage est ouverte pour toute la story.",
+  "storyRequestsTitle": "Une demande de tirage par story"
+}

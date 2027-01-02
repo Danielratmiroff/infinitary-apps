@@ -15,6 +15,7 @@ import { expectTaskProject, forgetTaskProject } from "../routing/taskProjects";
 import type { TaskRecord } from "../storage/taskRecords";
 import { effectsAwaitingClearance } from "../tasks/liveValidation";
 import { TaskService } from "../tasks/taskService";
+import { briefDelivery } from "./briefLines";
 import { briefCarriesPictures } from "./crewBrief";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
 import type { TaskIntakeHost } from "./intake";
@@ -181,7 +182,7 @@ export class IntakeReviews {
     };
     const brief = renderReviewBrief(
       intent,
-      delivery,
+      briefDelivery(delivery, builder.repoId ? this.options.repos.get(builder.repoId) : undefined),
       passedHead ? { ...facts, passedHead } : facts,
     );
     const taskId = randomUUID().slice(0, 8);

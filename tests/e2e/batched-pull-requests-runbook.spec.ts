@@ -3,6 +3,7 @@ import { offerInUse } from "../../src/core/runbooks/runbooks";
 import { openDatabase } from "../../src/core/storage/db";
 import { PROJECT_POLICY_WORDS } from "../../src/renderer/src/settings/projectsWords";
 import { BATCHED_PULL_REQUESTS_OFFER } from "../../src/shared/runbooks";
+import { deliveryPickWords } from "../../src/shared/storyRequests";
 import { PROJECT_DELIVERY_WORDS } from "../../src/shared/vocabulary";
 import { scratchDir } from "../helpers/scratchDirs";
 import { seedGitHubSignIn, seedRepo, startGitHubStub } from "./githubStub";
@@ -21,8 +22,8 @@ import { focusOn, pressKey } from "./windowKeys";
  * option."
  *
  * A project on GitHub on pull requests, served by a disposable GitHub with
- * the app's real sign-in, on a fresh install. Its page lists only a local
- * merge and pull requests and never names a batch; the captain turns
+ * the app's real sign-in, on a fresh install. Its page lists a local merge,
+ * pull requests and one pull request per story, and never names a batch; the captain turns
  * Batched pull requests on in Settings → Runbooks by keys, then picks
  * batched pull requests on the project page by keys. The runbook's Batches
  * panel arrives when it is turned on and leaves when it is turned off before
@@ -33,6 +34,7 @@ import { focusOn, pressKey } from "./windowKeys";
  * request.
  */
 const PROJECT = "meterlab";
+const STORY_CHOICE = deliveryPickWords("story-pr");
 
 test("batched pull requests appear in a project's settings only once their runbook is turned on by keys", async () => {
   test.setTimeout(120_000);
@@ -77,14 +79,14 @@ test("batched pull requests appear in a project's settings only once their runbo
       await pressKey(line, "Enter");
     };
 
-    // A fresh install: the project offers a local merge and pull requests, and no word names a batch.
+    // A fresh install: no choice and no word names a batch.
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     await openProject();
     const row = projectSettings(page, "repo-meterlab");
     /** The info mark beside Where changes go, which says what it does with or without batches. */
     const does = (batches: boolean) =>
       row.getByRole("img", { name: PROJECT_POLICY_WORDS.delivery(batches), exact: true });
-    await expect(choices()).toHaveCount(2);
+    await expect(choices()).toHaveCount(3);
     await expect(
       row.getByRole("radio", { name: PROJECT_DELIVERY_WORDS["direct-pr"], exact: true }),
     ).toBeChecked();
@@ -123,8 +125,8 @@ test("batched pull requests appear in a project's settings only once their runbo
     await onTheRail(1);
 
     await openProject();
-    await expect(choices()).toHaveCount(3);
-    await expect(choices().nth(2)).toHaveAccessibleName(PROJECT_DELIVERY_WORDS["queue-pr"]);
+    await expect(choices()).toHaveCount(4);
+    await expect(choices().nth(3)).toHaveAccessibleName(PROJECT_DELIVERY_WORDS["queue-pr"]);
     await expect(does(true)).toBeVisible();
     const pullRequests = row.getByRole("radio", {
       name: PROJECT_DELIVERY_WORDS["direct-pr"],
@@ -132,6 +134,9 @@ test("batched pull requests appear in a project's settings only once their runbo
     });
     await focusOn(pullRequests);
     await pressKey(pullRequests, "ArrowRight");
+    const perStory = row.getByRole("radio", { name: STORY_CHOICE, exact: true });
+    await expect(perStory).toBeChecked();
+    await pressKey(perStory, "ArrowRight");
     await expect(
       row.getByRole("radio", { name: PROJECT_DELIVERY_WORDS["queue-pr"], exact: true }),
     ).toBeChecked();

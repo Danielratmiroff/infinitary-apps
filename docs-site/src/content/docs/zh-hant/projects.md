@@ -250,6 +250,9 @@ Infinitary 重新啟動後會記得你的聚焦設定。
 
 - **pull request**：每個變更都會在 GitHub、GitLab 或 Bitbucket 上以 pull request 提出。
 - **批次 pull request**：你核准的變更會合成一個批次 pull request，每個變更各一個提交，並在檢查通過後合併。
+- **每個故事一個 pull request**：你核准的計畫，其子任務保留在你的電腦上，在你點擊後為全部子任務開啟一個 pull request。
+  每個子任務都合併到一個本機功能分支，專案在合併前詢問時會先問你，pull request 合併後該分支仍保留在專案資料夾中。
+  沒有子任務的任務也等待同樣的點擊。
 - **本機合併**：變更會直接合併到大副所在的電腦上的專案，不經過 pull request。
 
 只存在大副所在的電腦上的專案只提供 **本機合併**。

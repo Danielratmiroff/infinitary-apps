@@ -808,7 +808,17 @@ export class SettleFacts {
       elsewhere: Boolean(targetRepo && targetRepo !== record.repoId),
       local: !opensPullRequest(delivery) && !scoped,
     });
-    if (into) ref("into", saidMark(said("settleIntoBranch", { branch: into })));
+    // A story's sub-task says its branch is the story's, not the project's main one.
+    const subTask = repo?.storyRequests && record.shape?.delivery_ask === "local-only";
+    if (into)
+      ref(
+        "into",
+        saidMark(
+          said(subTask && record.shape?.into ? "storyIntoBranch" : "settleIntoBranch", {
+            branch: into,
+          }),
+        ),
+      );
     if (changeLabel || link) {
       const label = escapeCardText(
         `${elsewhere ? `${elsewhere} ` : ""}${changeLabel ?? (prUrl as string)}`,

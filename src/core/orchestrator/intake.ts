@@ -44,6 +44,7 @@ import { TaskGraphRefusal } from "../tasks/taskGraph";
 import { gateFacts, liveGate } from "../tasks/taskHolds";
 import type { SavedOrigin } from "../tasks/taskOrigin";
 import { TaskService } from "../tasks/taskService";
+import { briefDelivery } from "./briefLines";
 import type { CardService } from "./cardService";
 import type { InterruptSource, TaskRuntime } from "./crewRuntime";
 import type { CrewSupervisorOptions } from "./crewSupervisorOptions";
@@ -444,7 +445,10 @@ export class TaskIntake {
       const delivery =
         placement.personal || folder || shaped.deliverable !== "change"
           ? undefined
-          : placement.delivery;
+          : briefDelivery(
+              placement.delivery,
+              boundRepoId ? this.options.repos.get(boundRepoId) : undefined,
+            );
       return escalation
         ? renderEscalationBrief(
             intent,
@@ -675,7 +679,12 @@ export class TaskIntake {
     const placement = this.resolveGraphPlacement(input);
     const brief = renderIntentBrief(
       input.intent,
-      placement.folder ? undefined : placement.delivery,
+      placement.folder
+        ? undefined
+        : briefDelivery(
+            placement.delivery,
+            placement.repoId ? this.options.repos.get(placement.repoId) : undefined,
+          ),
       undefined,
       placement.folder,
     );

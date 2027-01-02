@@ -24,6 +24,7 @@ import {
   partRepoId,
   type WorkPlace,
 } from "../tasks/planChain";
+import { storyGroups, storyPlace } from "../tasks/storyParts";
 import { TaskGraph } from "../tasks/taskGraph";
 import { blockerCleared } from "../tasks/taskHolds";
 import { TaskService } from "../tasks/taskService";
@@ -87,6 +88,21 @@ export function planPartsStrip(
   });
   // Each row is numbered, so a part names another by its number.
   const named = (id: string) => ({ part: String([...byId.keys()].indexOf(id) + 1) });
+  // Two parts of one story: the earlier one merges into the story's local feature branch.
+  const storyOf = (part: PlanPart) =>
+    storyPlace(
+      part,
+      repoOf(part),
+      partInto(branches, part),
+      (repoId) => repos.get(repoId)?.storyRequests === true,
+    );
+  const key = tasks.get(planId)?.key ?? "";
+  const stories = storyGroups({ parts, steps: input.requiredActions }, key, storyOf);
+  // The branch two parts of one story share.
+  const storyInto = (a: PlanPart, b: PlanPart): string | undefined => {
+    const place = storyOf(a);
+    return place !== undefined && storyOf(b) === place ? stories.get(place)?.branch : undefined;
+  };
   const policiesOf = (part: PlanPart) =>
     partPolicies(repos, part, planRepo, partInto(branches, part));
   // What clears a wait on an existing task, read as the graph reads it.
@@ -212,6 +228,11 @@ export function planPartsStrip(
       }
       const other = byId.get(need.on);
       if (other) {
+        const shared = storyInto(other, part);
+        if (shared !== undefined) {
+          waitOn(after(partKey(other.id)));
+          return saidPart("storyNeedMerged", { ...named(other.id), branch: shared });
+        }
         if (!policiesOf(other)) {
           waitOn(after(partKey(other.id)));
           return saidPart("planNeedPartDone", named(other.id));

@@ -15,7 +15,11 @@ import { awayCopyRefFor } from "../workspace/workspaceRefs";
 import type { PlacedCopiesOptions, PlacedCopy } from "./placedCopies";
 import { type MoveCheckInput, rehearseMoveIn } from "./placedRehearsal";
 import { sendSourceFile } from "./sourceFiles";
-import { workingCopyAccount, workingCopyRunsIn } from "./workingCopyAccount";
+import {
+  workingCopyAccount,
+  workingCopyRunsIn,
+  workingCopyStoryRequests,
+} from "./workingCopyAccount";
 
 const WORKING_COPY_SHAPE = contractChange("working-copy-shape");
 
@@ -156,6 +160,7 @@ export class PlacedMoves {
                 origin,
                 ...(prepared?.pushOrigin ? { pushOrigin: prepared.pushOrigin } : {}),
                 ...account,
+                ...workingCopyStoryRequests(this.options, input.repoId),
               },
             }
           : input.repoId

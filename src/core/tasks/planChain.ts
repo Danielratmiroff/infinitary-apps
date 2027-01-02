@@ -21,6 +21,13 @@ import { zodRefusal } from "@shared/zodRefusal";
 import type { SpawnIntent } from "../orchestrator/intentBrief";
 import type { TaskGate, TaskRecord } from "../storage/taskRecords";
 import { isWorkWait } from "./sideEffectMoment";
+import {
+  type Stories,
+  storyConstraints,
+  storyRefusal,
+  storyShape,
+  withStories,
+} from "./storyParts";
 import { TaskGraphRefusal } from "./taskGraph";
 import type { TaskService } from "./taskService";
 
@@ -734,6 +741,7 @@ type PlannedStart = {
   /** Empty on a chain already filed. */
   resolved: ResolvedPlan;
   careful: string[];
+  stories?: Stories;
   /** Each part's settings and the computer they name, by part id. */
   settings: Map<string, { settings: FiledSettings; computer?: string }>;
 };
@@ -776,8 +784,19 @@ export function plannedStart(
       careful: [],
       settings: new Map(),
     };
-  const resolved = resolvePlan(chain, offer.actions, input.changes, input.answers);
-  if ("refused" in resolved) return resolved;
+  const asked = resolvePlan(chain, offer.actions, input.changes, input.answers);
+  if ("refused" in asked) return asked;
+  const story = withStories(asked, {
+    repoOf: (part) => partRepoId(deps.repos, part, plan.repoId ?? undefined),
+    oneRequest: (repoId) => deps.repos.get(repoId)?.storyRequests === true,
+    planKey: plan.key,
+    title: plan.title,
+    careful: input.careful ? [...input.careful] : carefulFromAnswers(chain, input.answers),
+    changes: input.changes,
+  });
+  if (story.refused !== undefined) return { refused: story.refused };
+  const { stories, careful, changes } = story;
+  const resolved = { ...asked, parts: story.parts };
   const merges = (part: PlanPart) =>
     partPolicies(deps.repos, part, plan.repoId ?? undefined) !== null;
   const unmerged = resolved.parts.find(
@@ -813,16 +832,18 @@ export function plannedStart(
     );
     if (untagged) return { refused: untagged };
   }
-  const careful = input.careful ? [...input.careful] : carefulFromAnswers(chain, input.answers);
-  const unknownCareful = careful.find((id) => !chain.parts.some((part) => part.id === id));
+  const unknownCareful = careful.find(
+    (id) => !stories.branch.has(id) && !chain.parts.some((part) => part.id === id),
+  );
   if (unknownCareful)
     // i18n-exempt: served only to the model that declared or files the chain
     return { refused: `careful names ${unknownCareful}, which is no part on the plan card.` };
   const settings: PlannedStart["settings"] = new Map();
   for (const part of partsInOrder(resolved.parts)) {
-    const own = settingsOfPart(part, merges(part), input.settings, input.changes);
-    const computer =
-      own.computer === undefined
+    const own = settingsOfPart(part, merges(part), input.settings, changes);
+    // A story's last task runs where its feature branch is (`storyShape`), whatever was picked.
+    let computer =
+      own.computer === undefined || stories.branch.has(part.id)
         ? undefined
         : deps.computer(
             // i18n-exempt: served only to the model that declared or files the chain
@@ -830,6 +851,8 @@ export function plannedStart(
             partRepoId(deps.repos, part, plan.repoId ?? undefined),
             own.computer,
           );
+    const away = computer && "id" in computer && storyRefusal(stories, part, computer.id);
+    if (away) computer = { refused: away };
     if (computer && "refused" in computer)
       // i18n-exempt: served only to the model that declared or files the chain
       return {
@@ -837,7 +860,7 @@ export function plannedStart(
       };
     settings.set(part.id, { settings: own, ...(computer ? { computer: computer.id } : {}) });
   }
-  return { plan, offer, chain, resolved, careful, settings };
+  return { plan, offer, chain, resolved, careful, stories, settings };
 }
 
 /**
@@ -954,6 +977,7 @@ export function startPlan(
                   // i18n-exempt: served only to the model that declared or files the chain
                   text: `Part ${part.id} of ${plan.key}'s approved plan, filed as approved. It needs: ${named.length ? named.join(", ") : `nothing, so it starts at ${startAt === undefined ? "approval" : "its start time"}`}.`,
                 },
+                ...(ready.stories ? storyConstraints(ready.stories, part, plan.title) : []),
               ],
             },
             ...(repoId ? { repoId } : {}),
@@ -978,6 +1002,8 @@ export function startPlan(
               ...(part.moment === "tag" ? sideEffectTagShape(part) : {}),
               ...(into ? { into } : {}),
               ...(computer ? { runs_on_ask: computer } : {}),
+              // Last: a sub-task's feature branch and computer replace the part's own.
+              ...(ready.stories ? storyShape(ready.stories, part) : {}),
               ...(settings.model ? { override_model_id: settings.model } : {}),
               ...(settings.autonomy === undefined ? {} : { autonomy_ask: settings.autonomy }),
             },
@@ -997,7 +1023,14 @@ export function startPlan(
           tasks: {},
           changes: [...input.changes],
           parts: resolved.parts,
-          ...(input.settings ? { settings: input.settings } : {}),
+          // A story's builds are on the home computer, so a computer picked for all is not said.
+          ...(input.settings
+            ? {
+                settings: ready.stories?.branch.size
+                  ? { ...input.settings, computer: undefined }
+                  : input.settings,
+              }
+            : {}),
         };
         tasks.delivery.declareRequiredActions(
           planId,

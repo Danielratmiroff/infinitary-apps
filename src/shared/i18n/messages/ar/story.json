@@ -1,0 +1,7 @@
+{
+  "storyIntoBranch": "إلى فرع الميزة المحلي للقصة {branch}",
+  "storyNeedMerged": "دُمج الجزء {part} في {branch}",
+  "storyRequestsChoice": "طلب سحب واحد لكل قصة",
+  "storyRequestsDescription": "تُدمج المهام الفرعية في فرع ميزة محلي واحد. بعد نقرتك يُفتح طلب سحب واحد للقصة كلها.",
+  "storyRequestsTitle": "طلب سحب واحد لكل قصة"
+}

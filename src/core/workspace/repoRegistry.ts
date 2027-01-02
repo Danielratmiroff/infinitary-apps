@@ -68,7 +68,7 @@ import { noteSave, refuseLateSave } from "../storage/changeTurns";
 import { CostLimitStore } from "../storage/costLimitStore";
 import type { AppDatabase } from "../storage/db";
 import { type ProjectRecord, ProjectStore } from "../storage/projectStore";
-import type { SettingsStore } from "../storage/settingsStore";
+import { SettingsStore } from "../storage/settingsStore";
 import { prepared } from "../storage/statements";
 import { batchBranchNameRefusal, batchBranchRefusal } from "./batchBranchCheck";
 import { branchWhereProjectLives } from "./branchWhereProjectLives";
@@ -157,6 +157,7 @@ export class RepoRegistry {
   /** Each managed repo's project (task-system D5, INF-4220): born with its first row, archived with its last. */
   private readonly projects: ProjectStore;
   private readonly costLimits: CostLimitStore;
+  private readonly flags: SettingsStore;
   private readonly accounts: RepoAccounts;
   private readonly adding: RepoSetup;
   private taskBranches: (repoId: string) => readonly string[] = () => [];
@@ -197,6 +198,7 @@ export class RepoRegistry {
   ) {
     this.projects = new ProjectStore(db);
     this.costLimits = new CostLimitStore(db);
+    this.flags = new SettingsStore(db);
     this.accounts = new RepoAccounts(db);
     this.adding = new RepoSetup(db, fleetRoot, options, this.projects, this.accounts, {
       list: () => this.list(),
@@ -407,6 +409,12 @@ export class RepoRegistry {
         ...this.savedView(row),
         ...(row.kind === "personal" ? {} : { costLimit: limit }),
         ...(offered !== undefined && row.kind !== "personal" ? { batchesOffered: offered } : {}),
+        ...(row.kind === "personal"
+          ? {}
+          : {
+              storyRequests:
+                row.delivery === "direct-pr" && this.flags.getFlag(`story-requests:${row.id}`),
+            }),
       },
       appliedFileSettingsOf(row.file_settings_json),
       this.fileSettingsWaiting.get(row.id),
@@ -684,6 +692,10 @@ export class RepoRegistry {
             ))
         )
           this.db.prepare("UPDATE repos SET contribution_json = NULL WHERE id = ?").run(id);
+        // A delivery sent without the switch turns it off, so a picker that
+        // knows only the saved deliveries leaves the choice by picking one.
+        if (changes.delivery !== undefined || changes.storyRequests !== undefined)
+          this.flags.setFlag(`story-requests:${id}`, changes.storyRequests === true);
         if (changes.costLimit !== undefined)
           this.costLimits.setLimit("project", id, changes.costLimit, Date.now());
         // Off keeps a record already there, with the task and evidence that started it.
@@ -779,6 +791,9 @@ export class RepoRegistry {
           ? "The personal workspace builds in place; its details and settings cannot change."
           : "The personal workspace builds in place; its delivery, autonomy and rigor cannot change.",
       );
+    if (changes.storyRequests && (changes.delivery ?? repo.delivery) !== "direct-pr")
+      // i18n-exempt: a tool answer served to the first mate; no picker sends this pair
+      throw new Error("storyRequests needs delivery direct-pr; pass both, or neither.");
     if (changes.workingBranch && !workingBranchSchema.safeParse(changes.workingBranch).success)
       throw new Error(m.settingsProjectsWorkingBranchInvalid());
     const batchBranch = keptBatchBranchName(changes.batchBranch ?? "");

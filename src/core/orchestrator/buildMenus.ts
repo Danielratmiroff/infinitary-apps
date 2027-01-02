@@ -12,6 +12,7 @@ import { CLOUD } from "@shared/runsIn";
 import { wordedPlace } from "@shared/signIns";
 import type { TaskRecord } from "../storage/taskRecords";
 import { partPolicies, partRepoId } from "../tasks/planChain";
+import { storyGroups, storyPlace } from "../tasks/storyParts";
 import { TaskService } from "../tasks/taskService";
 import type { CrewCore } from "./crewCore";
 
@@ -40,8 +41,15 @@ export class BuildMenus {
     if (!action || !hasBuildMenu(action) || !plan || TaskService.isClosed(plan) || !parts.length)
       return { ok: false, reason: "no-menu" };
     const repos = this.reposOf(plan, parts);
-    const computers = this.computers(repos);
-    const places = picked && computers.includes(picked) ? [picked] : this.places(repos, computers);
+    // A story's local feature branch is on the home computer, so its builds have no
+    // other, and the home's sign-ins decide which models can take them.
+    const story = this.makesStory(plan, parts);
+    const computers = story ? [] : this.computers(repos);
+    const places = story
+      ? [RUNS_ON_THIS_MAC]
+      : picked && computers.includes(picked)
+        ? [picked]
+        : this.places(repos, computers);
     return {
       ok: true,
       computers: computers.map((id) => ({
@@ -54,6 +62,18 @@ export class BuildMenus {
         (part) => partPolicies(this.core.options.repos, part, plan.repoId ?? undefined) !== null,
       ),
     };
+  }
+
+  private makesStory(plan: TaskRecord, parts: readonly PlanPart[]): boolean {
+    const { repos } = this.core.options;
+    const placeOf = (part: PlanPart) =>
+      storyPlace(
+        part,
+        partRepoId(repos, part, plan.repoId ?? undefined),
+        part.into,
+        (repoId) => repos.get(repoId)?.storyRequests === true,
+      );
+    return storyGroups({ parts }, plan.key, placeOf).size > 0;
   }
 
   /** As the filed task's Runs on names it: another user on the home computer by that user. */

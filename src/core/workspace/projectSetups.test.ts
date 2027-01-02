@@ -1497,6 +1497,7 @@ describe("the setup card's Where changes go row", () => {
     const body = cards[0]?.body ?? "";
     expect(deliveryRadios(body, SETUP_CARD_FIELDS.delivery)).toEqual([
       "direct-pr",
+      "story-pr",
       "queue-pr*",
       "local-only",
     ]);
@@ -1523,8 +1524,18 @@ describe("the setup card's Where changes go row", () => {
         setupRowToken({ kind: "clone", origin: `https://github.com/octo/${name}.git`, name }),
         SETUP_CARD_FIELDS.delivery,
       );
-    expect(deliveryRadios(body, field("alpha"))).toEqual(["direct-pr*", "queue-pr", "local-only"]);
-    expect(deliveryRadios(body, field("beta"))).toEqual(["direct-pr", "queue-pr*", "local-only"]);
+    expect(deliveryRadios(body, field("alpha"))).toEqual([
+      "direct-pr*",
+      "story-pr",
+      "queue-pr",
+      "local-only",
+    ]);
+    expect(deliveryRadios(body, field("beta"))).toEqual([
+      "direct-pr",
+      "story-pr",
+      "queue-pr*",
+      "local-only",
+    ]);
   });
 
   it.each([
@@ -1533,7 +1544,7 @@ describe("the setup card's Where changes go row", () => {
       batchesOffered: false,
       origin: undefined,
       host: undefined,
-      offered: ["direct-pr*", "local-only"],
+      offered: ["direct-pr*", "story-pr", "local-only"],
       refusal: BATCHES_OFF_REFUSAL,
     },
     {
@@ -1541,7 +1552,7 @@ describe("the setup card's Where changes go row", () => {
       batchesOffered: true,
       origin: "https://git.example.com/octo/meter.git",
       host: { kind: "git", name: "git.example.com" } as const,
-      offered: ["direct-pr*", "local-only"],
+      offered: ["direct-pr*", "story-pr", "local-only"],
       refusal: BATCH_HOST_REFUSAL,
     },
     {
@@ -1565,12 +1576,17 @@ describe("the setup card's Where changes go row", () => {
     },
   );
 
-  it("saves batched pull requests when the captain picks them on the card", async () => {
+  // The captain's third choice: saved as pull requests with one request per story.
+  it.each([
+    { picked: "queue-pr", saved: { delivery: "queue-pr" } },
+    { picked: "story-pr", saved: { storyRequests: true } },
+  ])("saves what the captain picks on the card: $picked", async ({ picked, saved }) => {
     const { setups, cards } = proposer({ batchesOffered: true });
     await setups.propose({ kind: "clone", origin: "https://github.com/octo/meter.git" });
     const card = cards[0];
     expect(deliveryRadios(card?.body ?? "", SETUP_CARD_FIELDS.delivery)).toEqual([
       "direct-pr*",
+      "story-pr",
       "queue-pr",
       "local-only",
     ]);
@@ -1601,8 +1617,8 @@ describe("the setup card's Where changes go row", () => {
       throw new Error(`unexpected ${channel}`);
     }) as CoreDispatch);
     await setups.add(effect.arg, [
-      { name: SETUP_CARD_FIELDS.delivery, values: ["queue-pr"], changed: true },
+      { name: SETUP_CARD_FIELDS.delivery, values: [picked], changed: true },
     ]);
-    expect(configured).toEqual([{ delivery: "queue-pr" }]);
+    expect(configured).toEqual([saved]);
   });
 });

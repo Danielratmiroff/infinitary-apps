@@ -55,6 +55,12 @@ function patched(repo: RepoView, patch: RepoPolicyPatch, at: number): RepoView {
     decisionCards: patch.decisionCards ?? repo.decisionCards,
     mergeNotes: patch.mergeNotes ?? repo.mergeNotes,
   };
+  // As the home saves it: a delivery sent without the switch turns it off.
+  if (
+    repo.storyRequests !== undefined &&
+    (patch.delivery !== undefined || patch.storyRequests !== undefined)
+  )
+    next.storyRequests = patch.storyRequests === true;
   if (patch.scope !== undefined) next.scope = patch.scope;
   if (patch.costLimit !== undefined) next.costLimit = patch.costLimit;
   if (patch.rigor !== undefined) next.rigor = patch.rigor;

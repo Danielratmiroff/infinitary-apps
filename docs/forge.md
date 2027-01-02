@@ -41,6 +41,7 @@ The session uses the host on its branch’s saved remote, even when the project 
 An unreadable explicit identity stops session startup instead of substituting another name; replace it or explicitly choose Git’s settings in the connection.
 Signing out or switching accounts on the same host removes the saved identity; renewing or signing in again to the same verified account keeps it, but a new sign-in invalidates outstanding editor saves.
 The choice changes neither authentication nor existing commits, running shells, batch credit or merge commits made by the host.
+An unsigned merge commit a local merge writes carries Git's saved name in the project's folder, else `Infinitary <infinitary@localhost>` (`resolveCommitName`).
 
 A crewmate session's commits carry, highest first: the connection's Commits as, Git's saved settings in the working copy, the signed-in account's private commit address, then `Infinitary <infinitary@localhost>` (`sessionCommitName`, `src/core/workspace/commitName.ts`).
 The private address is the one the host issues so a commit links to the account without its own email: `<id>+<login>@users.noreply.<host>` on GitHub and GitHub Enterprise, and `<id>-<username>@users.noreply.<host>` on GitLab, named by the account's display name, else its login (`src/core/forge/accountAddress.ts`).
@@ -180,6 +181,28 @@ A push alone moves nothing: the host cannot tell a branch the builder made from 
 So the crewmate's own reading of its change, when its working copy has another branch checked out, ends with a line naming both and the declaration; and in a project that merges in batches of the person's own, `open_change` and `show_merge_card` refuse to publish any branch other than the task's own, checked out or named with `open_change` `branch`, saying to declare the rebuild, since it would open a pull request that merges alone (`BATCH_OPEN_WORDS.undeclared`, "Batches of your own").
 Work that merges locally lands only the task's own branch (`landTaskWork`), so with another branch checked out its reading's line, `prepare_change`, `show_merge_card`, `emit_card` with its story and the local merge itself each refuse, naming both branches and the declaration, and save, show and merge nothing (`LOCAL_BRANCH_WORDS`, `src/core/orchestrator/changePublication.ts`).
 Evidence: `changeRebuild.test.ts` (the move and its reading, the repository's mark and task remote moved in a real folder with the old branch kept, the story and batch from the new branch, a closed own pull request, an undeclared branch's publication, and the refusals for a branch not checked out, the default, working and another task's branch, another task's saved branch, an open own pull request, a standing and a Careful approval, an approval recorded during the move and a move whose answer failed, each putting the mark and task remote back in a real folder, an undo that failed, and a repository that could not take the branch), `changeRebuild.review.git.test.ts` (the review names the new branch, through the supervisor on real git), `placedRebuild.test.ts` (a task on a computer that runs work, through the real home and computer: the mark moved there, moved back and moved again, the new branch brought home and opened, and the old branch kept there after the close) and `changeRebuild.local.git.test.ts` (work that merges locally, through the crewmate's tools on real git: each refusal naming both branches, the move, the story and merge card on the new branch and the click that lands it, the branch its local merge lands in refused, and a merge card with no story naming the task's branch, with no forge read).
+
+## One pull request per story
+
+A third choice beside pull requests and local merge, saved as the delivery `direct-pr` plus one flag per project (`docs/saved-data/story-requests.md`).
+When an approved plan has two or more change parts going into one branch of such a project,
+the plan's start makes one local feature branch for them, `feat/story-<plan key>`, from that branch, and pushes nothing (`makeStoryBranches`, `src/core/orchestrator/taskInto.ts`).
+`withStories` (`src/core/tasks/storyParts.ts`) files each part as a local-only sub-task that merges into the feature branch,
+so its merge card follows the project's ask-before-merging setting and names that branch,
+and adds one last task that merges the feature branch into its own, checks the whole and offers the one request.
+A wait inside the story is met by that local merge.
+A captain's step stays on the part the plan puts it on.
+A need from outside the story on a sub-task, and "ask before merging" or careful review said about one, move to the last task;
+work that needs the story on the project's branch itself belongs after the story's request.
+Stories that would wait on each other are refused.
+A story's sub-tasks run on the computer where the first mate lives, which holds the feature branch;
+`start_plan` refuses another computer named for a sub-task, and files the last task there whatever was picked.
+Every other task of the project stays as filed.
+A new request waits for the person's click in `open_change`,
+in the task's own project and in another one alike (`src/core/orchestrator/storyOpening.ts`);
+an already open request is updated without a second click.
+A push asking GitLab for a merge request with `merge_request.*` or `mr.*` options is refused by the app's git endpoint.
+A computer that runs work refuses it from the choice noted with its working copy, so it learns a changed choice when the home next prepares that copy.
 
 ## Contributing through an owned fork
 

@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "id": "one-pull-request-per-story",
+      "kind": "feature",
+      "title": "One pull request per story",
+      "body": "A project can now merge an approved plan's sub-tasks into one local feature branch, whose name starts with feat/story-, and open one pull request for all of them after your click. The branch stays in the project's folder. Choose it under Where changes go, when you add a project or in Settings.",
+      "area": "projects",
+      "noPicture": "It adds one choice to an existing row of the setup card and Settings.",
+      "docsSite": ["projects"],
+      "provenance": { "origin": "change" }
+    },
+    {
+      "id": "local-merge-without-a-git-name",
+      "kind": "fix",
+      "title": "Local merges work where Git has no saved name",
+      "body": "A merge that needed its own commit failed on a computer with no saved Git name. It now goes in under Infinitary's name.",
+      "area": "projects",
+      "noPicture": "Nothing on screen changes; a merge that failed now succeeds.",
+      "provenance": { "origin": "change" }
+    }
+  ]
+}

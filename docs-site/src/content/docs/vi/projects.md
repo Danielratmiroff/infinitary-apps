@@ -250,6 +250,9 @@ Phần chi tiết của tác vụ ghi tên nhánh đó, và mọi thẻ gộp đ
 
 - **Pull request**: mỗi thay đổi được đề xuất dưới dạng một pull request trên GitHub, GitLab hoặc Bitbucket.
 - **Pull request theo lô**: các thay đổi bạn đã duyệt được kết hợp vào một pull request theo lô, mỗi thay đổi một commit, và được gộp khi các kiểm tra của nó đạt.
+- **Một pull request cho mỗi story**: các tác vụ con của một kế hoạch đã duyệt ở lại trên máy tính của bạn, và sau khi bạn bấm, một pull request cho tất cả được mở.
+  Mỗi tác vụ con được gộp vào một nhánh tính năng cục bộ, có hỏi trước ở dự án hỏi trước khi gộp, và nhánh đó vẫn nằm trong thư mục của dự án sau khi pull request được gộp.
+  Tác vụ không có tác vụ con cũng chờ cú bấm đó.
 - **Gộp cục bộ**: thay đổi được gộp vào dự án trên máy tính nơi thuyền phó của bạn sống, không có pull request.
 
 Một dự án chỉ nằm trên máy tính nơi thuyền phó của bạn sống chỉ có lựa chọn **Gộp cục bộ**.

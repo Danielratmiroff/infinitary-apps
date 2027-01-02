@@ -1,0 +1,7 @@
+{
+  "storyIntoBranch": "do místní větve funkce příběhu {branch}",
+  "storyNeedMerged": "část {part} je sloučena do {branch}",
+  "storyRequestsChoice": "jeden pull request na příběh",
+  "storyRequestsDescription": "Dílčí úkoly se slučují do jedné místní větve funkce. Po vašem kliknutí se otevře jeden pull request pro celý příběh.",
+  "storyRequestsTitle": "Jeden pull request na příběh"
+}

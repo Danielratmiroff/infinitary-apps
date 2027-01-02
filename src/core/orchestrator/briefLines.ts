@@ -1,4 +1,5 @@
-import type { RepoDelivery } from "@shared/repos";
+import type { RepoDelivery, RepoView } from "@shared/repos";
+import type { DeliveryPick } from "@shared/storyRequests";
 import { appTool } from "../axi/appToolWords";
 import type { RetiredConstraintKind, SpawnConstraint, SpawnConstraintKind } from "./intentBrief";
 
@@ -18,8 +19,10 @@ export const AFTER_MERGE_DELIVERY_RULE =
  * requests (docs/forge.md, "Batches of your own") the pushed branch is the
  * change, with no pull request of its own.
  */
-export function deliveryText(delivery: RepoDelivery): string {
+export function deliveryText(delivery: DeliveryPick): string {
   switch (delivery) {
+    case "story-pr":
+      return `direct-pr, one request per story - a new pull request opens only on the captain's click: before your first push, call ${appTool("open_change")}, which holds and names the card to show; push and open only after that click. An already open request is pushed to as usual. ${AFTER_MERGE_DELIVERY_RULE}`;
     case "direct-pr":
       return `direct-pr - finished work is pushed and opened as a pull request where the project lives (git push, then ${appTool("show_merge_card")}, or ${appTool("open_change")} where ${appTool("show_merge_card")} is not served). ${AFTER_MERGE_DELIVERY_RULE}`;
     case "queue-pr":
@@ -27,6 +30,14 @@ export function deliveryText(delivery: RepoDelivery): string {
     case "local-only":
       return "local-only - work merges on a local branch and never leaves the machine";
   }
+}
+
+/** The delivery a brief states: its project's choice of one request per story goes with direct-pr. */
+export function briefDelivery(
+  delivery: RepoDelivery,
+  repo: Pick<RepoView, "storyRequests"> | undefined,
+): DeliveryPick {
+  return delivery === "direct-pr" && repo?.storyRequests ? "story-pr" : delivery;
 }
 
 // i18n-exempt: served to the crewmate in its brief, stays English.

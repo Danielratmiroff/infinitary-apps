@@ -32,17 +32,22 @@ import * as m from "@shared/i18n/messages.generated";
 import type { IntegrationsView } from "@shared/integrations";
 import { catalogEntry, isOneActiveProvider, type ProviderView } from "@shared/providers";
 import type { AccountSpend, QuotaSnapshotView } from "@shared/quota";
-import { hostTakesBatches, projectDeliveryChoices, type RepoView } from "@shared/repos";
+import { hostTakesBatches, type RepoView } from "@shared/repos";
 import type { ProjectRunbookView, RunbookView } from "@shared/runbooks";
 import { runbookName, runbooksSummary } from "@shared/runbookWords";
 import { type DeviceSignIns, signInPlace, wordedPlace } from "@shared/signIns";
+import {
+  deliveryDescription,
+  deliveryPickOf,
+  deliveryPicks,
+  deliveryPickWords,
+} from "@shared/storyRequests";
 import type { ProjectView } from "@shared/tasks";
 import { DEFAULT_USAGE_QUERY, type UsageSummary, type UsageUnit, usageValue } from "@shared/usage";
 import type { UsagePeriod } from "@shared/usageReadArgs";
 import {
   AUTONOMY_SWITCH_NAME,
   AUTONOMY_WORDS,
-  PROJECT_DELIVERY_WORDS,
   RIGOR_LABELS,
   RIGOR_WORDS,
 } from "@shared/vocabulary";
@@ -1062,16 +1067,19 @@ export function projectsPage(input: {
         title: PROJECT_POLICY_WORDS.deliveryTitle(personal),
         description: personal
           ? PROJECT_POLICY_WORDS.workspace
-          : PROJECT_POLICY_WORDS.delivery(
-              repo.batchesOffered !== false || repo.delivery === "queue-pr",
+          : deliveryDescription(
+              repo,
+              PROJECT_POLICY_WORDS.delivery(
+                repo.batchesOffered !== false || repo.delivery === "queue-pr",
+              ),
             ),
         ...(personal ? { fixed: PROJECT_ROW_WORDS.personal } : {}),
-        value: repo.delivery,
+        value: deliveryPickOf(repo),
         choices: personal
           ? []
-          : projectDeliveryChoices(repo).map((value) => ({
+          : deliveryPicks(repo).map((value) => ({
               value,
-              label: PROJECT_DELIVERY_WORDS[value],
+              label: deliveryPickWords(value),
             })),
       },
       asks: {

@@ -435,6 +435,7 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
     origin: "Where it lives",
     contributionDestination: CONTRIBUTION_WORDS.target,
     delivery: "Where changes go",
+    storyRequests: m.storyRequestsTitle(),
     autonomy: "Ask before merging",
     decisionCards: DECISION_CARDS_WORDS.title,
     mergeNotes: m.settingsProjectsMergeNotes(),
@@ -481,7 +482,12 @@ function changeRows(offer: Offer, devices: readonly DeviceView[]): string {
       if (!target) return m.settingsProjectsContributionNotChosen();
       return `${value === "fork" ? CONTRIBUTION_WORDS.fork : CONTRIBUTION_WORDS.upstream} (${target.fullName})`;
     }
-    if (key === "requireChecks" || key === "reviewGate" || key === "mergeNotes")
+    if (
+      key === "requireChecks" ||
+      key === "reviewGate" ||
+      key === "mergeNotes" ||
+      key === "storyRequests"
+    )
       return value ? "On" : "Off";
     if (key === "runsIn") return runsInLabel(value as string | null | undefined);
     if (key === "batchGap") return BATCH_GAP_WORDS.label(value as number | null | undefined);
