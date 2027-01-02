@@ -1,7 +1,7 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { keepPhoneDiagnostic } from "../scripts/phone-checks";
 import {
   endPhoneHang,
@@ -217,5 +217,35 @@ describe("a part's deadline", () => {
     expect(phonePartBudget("a-new-part", times)).toBe(
       Math.max(2 * median, PHONE_PART_BUDGET_FLOOR_MS),
     );
+  });
+});
+
+// The fork's ask for a phone check on GitHub's free Mac, which was still compiling at the project's own limits
+// (docs/testing/fork-phone-check.md): one setting lengthens them all, and without it they stay the project's.
+describe("a slower Mac's limits", () => {
+  const limits = async (times: string) => {
+    vi.stubEnv("INFINITARY_PHONE_MAC_SLOWDOWN", times);
+    vi.resetModules();
+    try {
+      const deadlines = await import("../scripts/phone-deadlines");
+      const simulator = await import("../scripts/phone-simulator");
+      const recorded = new Map([["rest", 8 * 60_000]]);
+      return [
+        deadlines.phoneCommandBudget("xcodebuild", ["build-for-testing"]),
+        deadlines.phoneCommandBudget("swift", ["test"]),
+        deadlines.phoneCommandBudget("xcrun", ["simctl", "list"]),
+        deadlines.phonePartBudget("rest", recorded),
+        deadlines.phonePartBudget("rest", new Map([["rest", 1_000]])),
+        simulator.PHONE_BOOT_BUDGET_MS,
+        simulator.PHONE_PREWARM_BUDGET_MS,
+      ].map((limit) => limit / 60_000);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  };
+  it("are each the named number of times the project's", async () => {
+    expect(await limits("")).toEqual([10, 5, 4, 16, 3, 5, 10]);
+    expect(await limits("3")).toEqual([30, 15, 12, 48, 9, 15, 30]);
   });
 });

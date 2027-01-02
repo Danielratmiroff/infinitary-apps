@@ -33,7 +33,7 @@ import { checkPhoneBundleLoads } from "./phone-bundle-loads.ts";
 import { endPhoneHang, PHONE_COMMAND_BUDGET_MS, PHONE_WRAP_UP_BUDGET_MS, PhoneDeadlinePassed, phoneCommandBudget, phoneCommandName, phonePartBudget, withinPhoneDeadline } from "./phone-deadlines.ts";
 import { startPhoneGuestObserver } from "./phone-guest-observer.ts";
 import { buildPhoneFaceId, PHONE_BOOT_BUDGET_MS, PHONE_FACE_ID_BUDGET_MS, PHONE_PREWARM_BUDGET_MS, phoneFaceIdStarted, phonePrewarmFinished, phoneSharedCacheFolder, phoneSimulator, phoneSimulatorBooted, phoneSimulatorInEnglish, phoneXcode, removeEmptyPhoneSharedCache } from "./phone-simulator.ts";
-import { devicePartNames, PHONE_APP, PHONE_STORE_TEST, devicePhotos, endPhoneGate, firstPhoneLanes, macTestFilter, packageTestFilter, packageTestsRunning, packageTestsStarted, partHinge, PHONE_DEVICES, PHONE_PARTS, partOnMac, partPlanEdits, partPlanPath, type PhoneWork, phoneWork, phoneWorkPast, runSideBySide, type PhoneDevice, type PhoneJob, type PhonePassEnd, phonePassName, phoneCasesEnded, phoneSelectedCases, phoneSelectionRunsJourney, phoneTestSelection, phoneTestsStarted, phoneAnimationWaits, phoneExecutionArguments, phoneLimitUses, phoneLanePlan, phoneLanes, phonePasses, phoneStopsEarly, PHONE_PART_TIMES, partTimes, runDeviceLanes } from "./phone-test-plan.ts";
+import { devicePartNames, PHONE_APP, PHONE_STORE_TEST, devicePhotos, endPhoneGate, firstPhoneLanes, macTestFilter, packageTestFilter, packageTestPace, packageTestsRunning, packageTestsStarted, partHinge, PHONE_DEVICES, PHONE_PARTS, partOnMac, partPlanEdits, partPlanPath, type PhoneWork, phoneWork, phoneWorkPast, runSideBySide, type PhoneDevice, type PhoneJob, type PhonePassEnd, phonePassName, phoneCasesEnded, phoneSelectedCases, phoneSelectionRunsJourney, phoneTestSelection, phoneTestsStarted, phoneAnimationWaits, phoneExecutionArguments, phoneLimitUses, phoneLanePlan, phoneLanes, phonePasses, phoneStopsEarly, PHONE_PART_TIMES, partTimes, runDeviceLanes } from "./phone-test-plan.ts";
 
 // INF-800: with CI mode on, the phone check runs only through CI (docs/testing.md).
 const refusal = ciModeRefusal("phone");
@@ -971,7 +971,7 @@ try {
     const testing = Date.now();
     await resolveSwiftPackages();
     const output = await run("swift", ["test", "--package-path", "ios/Infinitary/InfinitaryKit", "--scratch-path", join(root, "swift-build"),
-      "--cache-path", packageCache, ...packageTestFilter(packageTests)]);
+      "--cache-path", packageCache, ...packageTestPace(), ...packageTestFilter(packageTests)]);
     console.log(`Ran ${packageTests.join(", ")} in ${((Date.now() - testing) / 60_000).toFixed(1)} minutes`);
     if (!packageTestsStarted(packageTests, output)) throw new Error(`swift test started none of ${packageTests.join(", ")}: its filter found no such suite`);
   }
@@ -984,7 +984,7 @@ try {
       async () => {
         await resolveSwiftPackages();
         await run("swift", ["test", "--package-path", "ios/Infinitary/InfinitaryKit", "--scratch-path", join(root, "swift-build"),
-          "--cache-path", packageCache]);
+          "--cache-path", packageCache, ...packageTestPace()]);
       },
     ], () => interrupted);
     console.log(`Ran the Swift package tests in ${((Date.now() - testing) / 60_000).toFixed(1)} minutes`);

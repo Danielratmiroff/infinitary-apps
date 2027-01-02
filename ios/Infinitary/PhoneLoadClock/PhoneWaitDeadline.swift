@@ -6,6 +6,10 @@ import Foundation
 /// INF-1083: the launcher writes the shared budget reading into every test target's plan.
 let gradesBudgets = ProcessInfo.processInfo.environment["INFINITARY_PERF_BUDGETS"] == "1"
 
+/// How many times slower than the phone Macs this Mac is taken to be, as the launcher writes it
+/// (`PHONE_MAC_SLOWDOWN` in scripts/phone-deadlines.ts).
+let phoneMacSlowdown = ProcessInfo.processInfo.environment["INFINITARY_PHONE_MAC_SLOWDOWN"].flatMap(Double.init) ?? 1
+
 /// Mirrors tests/helpers/budgets.ts: the load clock samples every 25 ms, counts at most
 /// two ticks across a stall, and slows when the one-minute load exceeds the processor count.
 /// Each observation still ends at min(20 × budget, 10 minutes) on the monotonic wall clock,

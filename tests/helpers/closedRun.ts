@@ -164,6 +164,7 @@ export const CLOSED_STAND_INS: { [K in keyof StandIns]-?: Closed } = {
   ssh: { open: "the system's ssh, whose every address the fence and proxy hold to loopback" },
   integrationDir: { open: "a folder a journey names" },
   liveVoiceQuietMs: { open: "a period; reaches nothing" },
+  liveVoiceSlowdown: { open: "a multiple of two waits; reaches nothing" },
   releaseNotesDir: { open: "a folder a journey names" },
   taskChannelRefused: { open: "a switch on one failure; reaches nothing" },
 };

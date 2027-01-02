@@ -199,8 +199,16 @@ const TAILSCALE_BUILD_STEPS = [
 ];
 // Outside request #1382: the browser part's Google Chrome, which a phone Mac starts without.
 const CHROME_STEP = "Install Google Chrome for the browser part";
+// Only a fork's job selects an Xcode and fetches a simulator: the project's phone Macs hold the pinned ones alone.
+const SELECT_XCODE = "Select the pinned Xcode on GitHub's Mac";
+const FETCH_SIMULATOR = "Fetch the pinned iOS simulator again on GitHub's Mac";
 // The steps a plain branch request skips when neither the tailscale nor the browser part is selected.
-const SKIPPED_STEPS: string[] = [...TAILSCALE_BUILD_STEPS, CHROME_STEP];
+const SKIPPED_STEPS: string[] = [
+  ...TAILSCALE_BUILD_STEPS,
+  CHROME_STEP,
+  SELECT_XCODE,
+  FETCH_SIMULATOR,
+];
 const names = (steps: Step[]) => steps.map((step) => step.name ?? step.uses ?? "");
 const isGate = (step: Step) => step.name === BOTH;
 
@@ -502,7 +510,7 @@ describe("the native gate on an affected request", () => {
     for (const job of FULL_JOBS)
       expect(limits(job, { "job-total": FULL_JOBS.length })).toEqual([
         30,
-        job.key === "job-1" ? 34 + build["timeout-minutes"] : 34,
+        job.key === "job-1" ? 34 + Number(workflowValue(String(build["timeout-minutes"]), {})) : 34,
       ]);
     // A check dealt into one job builds in its gate, so its job keeps 34.
     expect(limits({ ...FULL_JOBS[0], key: "job-1" })).toEqual([30, 34]);
@@ -619,6 +627,85 @@ describe("the native gate on an affected request", () => {
         for (const mapping of ["{}", '{"phone":""}']) expect(resolve(mapping)).toBeFalsy();
         for (const mapping of ["", "not json"]) expect(() => resolve(mapping)).toThrow();
       }
+  });
+  // The fork's ask for an unsigned iPhone and iPad runner that costs nothing (docs/testing/fork-phone-check.md): a fork
+  // has none of the project's Macs, and the project itself, or a fork that names its own queues, keeps its routing.
+  it("sends a fork's phone check to GitHub's Xcode 27 Mac only when the fork names no Mac queue", () => {
+    const own = { MAC_QUEUES: JSON.stringify({ phone: "fork-phone", light: "fork-light" }) };
+    const placed = (fork: boolean, vars: Record<string, string>) => {
+      const github = { event: { repository: { fork } } };
+      const hosted_mac = workflowString(workflow.jobs.request.outputs.hosted_mac, { github, vars });
+      return ["true", "false"].map((small) =>
+        workflowValue(workflow.jobs[NATIVE_JOB]["runs-on"], {
+          github,
+          vars,
+          inputs: { release: false, priority: "normal" },
+          needs: { request: { outputs: { small, hosted_mac } } },
+        }),
+      );
+    };
+    const exported = (fork: boolean, vars: Record<string, string>) =>
+      workflowValue(workflow.jobs["scene-evidence"]["runs-on"], {
+        github: { event: { repository: { fork } } },
+        vars,
+      });
+    expect(placed(true, {})).toEqual(["xcode-27", "xcode-27"]);
+    expect(placed(true, own)).toEqual(["fork-phone", "fork-phone"]);
+    expect(placed(false, own)).toEqual(["fork-phone", "fork-phone"]);
+    expect(() => placed(false, {})).toThrow();
+    expect(exported(true, {})).toBe("xcode-27");
+    expect(exported(true, own)).toBe("fork-light");
+    expect(exported(false, {})).toBe("mini-mac");
+    // The gate refuses any Xcode but the pinned one, and GitHub's default moves on.
+    const selects = (hosted_mac: string) =>
+      holds(
+        condition(workflow.jobs[NATIVE_JOB].steps.find((step: Step) => step.name === SELECT_XCODE)),
+        {
+          needs: { request: { outputs: { hosted_mac } } },
+          steps: { scope: { outputs: { gate: "true" } } },
+        },
+      );
+    expect([selects("true"), selects("false")]).toEqual([true, false]);
+  });
+  // GitHub's Mac was still compiling when the project's limits ended the app build and the package tests, with a booted
+  // simulator taking its memory (docs/testing/fork-phone-check.md).
+  it("builds before any simulator starts and lengthens the gate's limits on GitHub's Mac alone", () => {
+    const steps = workflow.jobs[NATIVE_JOB].steps as Step[];
+    const build = steps.find((step) => step.name === BUILD_ONCE)!;
+    const gate = steps.find(isGate)!;
+    expect(steps.indexOf(build)).toBeLessThan(steps.indexOf(gate));
+    const job = (hosted_mac: string, key = "job-1", jobs = 1) => {
+      const contexts = {
+        matrix: { key, passes: [{ device: "iphone", part: "rest", round: 1 }] },
+        strategy: { "job-total": jobs },
+        needs: { request: { outputs: { hosted_mac } } },
+        steps: { scope: { outputs: { gate: "true" } } },
+      };
+      const read = (value: unknown) => workflowValue(String(value), contexts);
+      return {
+        builds: SHARED_BUILD_STEPS.filter((name) =>
+          holds(condition(steps.find((step) => step.name === name)!), contexts),
+        ),
+        usesBuild: read(gate.env?.PHONE_SHARED),
+        times: read(gate.env?.INFINITARY_PHONE_MAC_SLOWDOWN),
+        inside:
+          Number(read(build["timeout-minutes"])) + Number(read(gate["timeout-minutes"])) <
+          Number(read(workflow.jobs[NATIVE_JOB]["timeout-minutes"])),
+      };
+    };
+    // Each job builds for itself: GitHub may give the check's first job no Mac.
+    for (const [key, jobs] of [
+      ["job-1", 1],
+      ["job-1", 2],
+      ["job-2", 2],
+    ] as const)
+      expect(job("true", key, jobs)).toEqual({
+        builds: [BUILD_ONCE],
+        usesBuild: true,
+        times: "8",
+        inside: true,
+      });
+    expect(job("false")).toMatchObject({ builds: [], usesBuild: false, times: "1" });
   });
   it("never starts or deletes a fixed clone, failed checks included (INF-2202)", () => {
     for (const mode of [OFF, IN_TURN, TOGETHER])

@@ -633,6 +633,9 @@ extension PhoneJourney {
     /// moves far in the second or so a drag takes. One wholly in view but covered waits for its orbit
     /// to carry it out from under the first mate's square, or out of view. Its waits since the last drag last at most one
     /// turn of the slowest orbit together: watched that long with the scene unmoved, it passes every place on its orbit.
+    /// A drag that left one out of view waits the same way, up to a turn, for its orbit to bring it back before the next:
+    /// where a drag takes several seconds (GitHub's Mac, run 53157766362) each began at one end of its orbit and ended as
+    /// it passed behind the first mate, all eight of them, and every second one put the scene back where it began.
     /// Every look at an orbiting crewmate follows its own wait for pace, a tap's last look included, so `tapOrbitingCrew`
     /// taps where the latest look found it whole in view: see that function for the run that read it before the wait.
     private func revealCrew(_ element: XCUIElement, in scene: XCUIElement, orbits: CrewOrbits? = nil) {
@@ -640,7 +643,7 @@ extension PhoneJourney {
             let viewport = scene.frame, target = element.frame
             return (crewRevealStep(element.isHittable, frame: target, in: viewport, orbits: orbits != nil), viewport, target)
         }
-        var tries = 0, watched: TimeInterval = 0
+        var tries = 0, watched: TimeInterval = 0, awaited: TimeInterval = 0
         while tries < 8 {
             if let orbits { awaitOrbitPace(element, in: scene, orbits: orbits, before: "look at") }
             let seen = look()
@@ -670,10 +673,18 @@ extension PhoneJourney {
                                    + "at \(element.frame) in \(scene.frame): a drag moves the first mate along with it")
                 }
             case .drag(let by):
+                if let orbits, tries > 0, awaited < orbits.turn {
+                    let began = ProcessInfo.processInfo.systemUptime
+                    _ = waitForPhonePredicate(NSPredicate { _, _ in
+                        self.crewReadyToTap(element.isHittable, frame: element.frame, in: scene.frame)
+                    }, object: nil, timeout: orbits.turn - awaited)
+                    awaited += ProcessInfo.processInfo.systemUptime - began
+                    continue
+                }
                 let start = scene.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                 start.press(forDuration: 0.05, thenDragTo: start.withOffset(by), withVelocity: .slow, thenHoldForDuration: 0.3)
                 tries += 1
-                watched = 0
+                watched = 0; awaited = 0
             }
         }
         XCTAssertTrue(crewReadyToTap(element.isHittable, frame: element.frame, in: scene.frame), "Continuous panning must bring the whole crewmate inside the scene before tapping")
@@ -720,7 +731,24 @@ extension PhoneJourney {
     /// point nearer "Read the harbour soundings", whose sheet opened. The same run aimed the checks crewmate's tap near
     /// its top-right corner. The coordinate reads the crewmate's frame as the touch is synthesized, so it aims where the
     /// crewmate is then.
+    /// On a slower Mac the touch lands long after the look: on GitHub's the tap went out four seconds after it and opened
+    /// nothing (run 53183107133). So there, and only there, a tap that opened no sheet or another crewmate's is made again
+    /// twice, each after a look of its own.
     private func tapOrbitingCrew(_ crewmate: XCUIElement, in scene: XCUIElement, orbits: CrewOrbits) {
+        // Each crewmate's label is its key, then its title.
+        let title = crewmate.label.components(separatedBy: ", ").dropFirst().joined(separator: ", ")
+        let preview = app.otherElements["crew-preview"], task = preview.staticTexts["crew-summary-task"]
+        for _ in 0..<(phoneMacSlowdown > 1 ? 2 : 0) {
+            tapOrbitingCrewOnce(crewmate, in: scene, orbits: orbits)
+            // A second on the load clock lasts up to twenty there.
+            if preview.waitForPresence(timeout: 1), waitForPhonePredicate(NSPredicate(format: "label == %@", title), object: task, timeout: 1) == .completed { return }
+            print("The tap on \(crewmate.identifier) opened \(preview.exists ? task.label : "nothing"); tapping again")
+            if preview.exists { closeCrewSummary() }
+        }
+        tapOrbitingCrewOnce(crewmate, in: scene, orbits: orbits)
+    }
+
+    private func tapOrbitingCrewOnce(_ crewmate: XCUIElement, in scene: XCUIElement, orbits: CrewOrbits) {
         revealCrew(crewmate, in: scene, orbits: orbits)
         tapOnPhone(crewmate.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), orbiting: true)
     }

@@ -140,7 +140,10 @@ export class CallTurns {
   private quietAt = 0;
 
   /** `prefix` makes every key unique past the call, as the record keeps them. */
-  constructor(private readonly prefix: string) {}
+  constructor(
+    private readonly prefix: string,
+    private readonly quietMs = QUIET_TURN_MS,
+  ) {}
 
   /** Every turn as it stands, oldest first. */
   get all(): CallTurn[] {
@@ -156,7 +159,7 @@ export class CallTurns {
   get deadline(): number | undefined {
     const times: number[] = [];
     const open = this.open();
-    if (open && !open.hearing) times.push(open.lastCaptainAt + QUIET_TURN_MS);
+    if (open && !open.hearing) times.push(open.lastCaptainAt + this.quietMs);
     const reply = this.reply;
     if (reply?.held && !this.hearing) times.push(this.quietAt + CUT_WAIT_MS);
     if (reply && !reply.held && (reply.ended || this.voiceMayAnswer()))
@@ -318,7 +321,7 @@ export class CallTurns {
       if (reply.ended) delete this.reply;
     }
     const open = this.open();
-    if (open && !open.hearing && at - open.lastCaptainAt >= QUIET_TURN_MS)
+    if (open && !open.hearing && at - open.lastCaptainAt >= this.quietMs)
       this.close(open, "quiet", at);
   }
 

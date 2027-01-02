@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-phone-check",
+      "reason": "Internal: a fork's phone check runs on GitHub's free Xcode 27 Mac, with limits that Mac can keep; the project's own checks and the app are unchanged."
+    }
+  ]
+}

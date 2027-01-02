@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { budgetTimer, type DeadlineTimer } from "../tests/helpers/budgets.ts";
 import { logTime } from "../tests/helpers/phonePhotos.ts";
+import { PHONE_MAC_SLOWDOWN } from "./phone-deadlines.ts";
 import type { PhoneDevice } from "./phone-test-plan.ts";
 
 type DeviceType = { name: string; identifier: string };
@@ -122,7 +123,7 @@ export async function removeEmptyPhoneSharedCache(folder: string, remove: () => 
  * sat silent until its job's 90-minute limit. The wait runs on the load clock, so a busy Mac stretches it, up to the
  * clock's wall cap.
  */
-export const PHONE_BOOT_BUDGET_MS = 5 * 60_000;
+export const PHONE_BOOT_BUDGET_MS = 5 * 60_000 * PHONE_MAC_SLOWDOWN;
 
 // A `simctl bootstatus` heading, which starts each step of the boot it prints.
 const BOOT_STEP = /^\[[^\]]+\] Status=/;
@@ -180,7 +181,7 @@ export async function phoneSimulatorBooted({
  * finished, and the prewarm then ran for 9 to 37 seconds there and 45 seconds on a phone Mac. The wait runs on the
  * load clock, so a busy Mac stretches it, up to the clock's wall cap.
  */
-export const PHONE_PREWARM_BUDGET_MS = 10 * 60_000;
+export const PHONE_PREWARM_BUDGET_MS = 10 * 60_000 * PHONE_MAC_SLOWDOWN;
 
 /** SpringBoard's own lines about its wallpaper prewarm: its submission, the scheduler's run request, its launch and
  * its end. */
@@ -294,7 +295,7 @@ export async function phonePrewarmFinished({
  * How long the gate waits for a simulator's Face ID interface to start (INF-7013). On the phone Macs its start took 1
  * to 10 seconds. The wait runs on the load clock, so a busy Mac stretches it, up to the clock's wall cap.
  */
-export const PHONE_FACE_ID_BUDGET_MS = 2 * 60_000;
+export const PHONE_FACE_ID_BUDGET_MS = 2 * 60_000 * PHONE_MAC_SLOWDOWN;
 
 /** The system service that draws iOS's Face ID prompt. */
 export const FACE_ID_INTERFACE = "com.apple.LocalAuthenticationUIService";

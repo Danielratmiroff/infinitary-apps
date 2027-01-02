@@ -57,6 +57,8 @@ const INPUTS = [
   "tests/helpers/removeFolder.ts", "tests/helpers/runScratchFolders.ts", "scripts/moduleRunner.ts", "scripts/migration-list.ts", "scripts/checks-mode.ts", "scripts/heavy-run-place.ts",
   "scripts/phone-hinge.ts", "scripts/phone-hinge.m", "scripts/phone-face-id.m", "scripts/phone-work.json",
   "release-notes/pictures/activity-settles-setting-runs-light.png",
+  // The stand-in first mate's answer and the turn it holds, which the Home checks read its character by.
+  "tests/helpers/phoneCharacter.ts",
   // INF-4241 piece 3: the recorded part times the gate shares a device's parts out by.
   "scripts/phone-part-times.json",
   // INF-2625: the phone check's test home answers the phone's crewmates and first mate through the journey stand-in,

@@ -34,6 +34,7 @@ import {
   type PhonePassWork,
   type PhoneWork,
   packageTestFilter,
+  packageTestPace,
   packageTestsRunning,
   packageTestsStarted,
   partDevices,
@@ -100,6 +101,7 @@ describe("the phone check's built test plan", () => {
       ["InfinitaryUITests", "InfinitaryTests"].flatMap((target) => [
         [`${target}.EnvironmentVariables.PHONE_TEST_HOME`, home],
         [`${target}.EnvironmentVariables.INFINITARY_PERF_BUDGETS`, "1"],
+        [`${target}.EnvironmentVariables.INFINITARY_PHONE_MAC_SLOWDOWN`, "1"],
         [`${target}.EnvironmentVariables.INFINITARY_PHONE_SITE_VISIT`, "0"],
         [`${target}.SystemAttachmentLifetime`, "keepNever"],
       ]),
@@ -1752,6 +1754,12 @@ it("repeats exact tests on iPhone and requires each selected test to have starte
   ).toBe(false);
   expect(phoneSelectionRunsJourney("rest", tests)).toBe(false);
   expect(phoneSelectionRunsJourney("rest")).toBe(true);
+});
+
+// Phone run 53157766362: on GitHub's free Mac ten package tests reached their own 20 seconds while all 626 ran at once.
+it("runs the package's tests one at a time only on a Mac slower than the phone Macs", () => {
+  expect(packageTestPace(6)).toEqual(["--no-parallel"]);
+  expect(packageTestPace(1)).toEqual([]);
 });
 
 // INF-16773's fix 2 (the captain's "a change to the words fixture runs the Swift word test alone, with no app build or

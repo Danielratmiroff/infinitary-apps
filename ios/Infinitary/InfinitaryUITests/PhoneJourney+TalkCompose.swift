@@ -551,6 +551,9 @@ extension PhoneJourney {
         XCTAssertTrue(app.webViews.matching(identifier: "card-body").firstMatch.waitForPresence(timeout: 10), app.debugDescription)
         waitForShownBodyRevealed()
         waitForSteadyTarget(app.staticTexts["last-turn-you"])
+        // The icon leaves each message a minute after its send, which GitHub's Mac spent on both pictures of one message
+        // (run 53183107133). So each of the two messages gives one picture, and the display changes between them.
+        try drawn("last-turn-revert", dark: false)
         app.staticTexts["last-turn-you"].press(forDuration: 1.2)
         let edit = app.buttons["last-turn-menu-edit"]
         XCTAssertTrue(edit.waitForPresence(timeout: 10), "A long press offers Edit: \(app.debugDescription)")
@@ -561,6 +564,9 @@ extension PhoneJourney {
         XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "hasKeyboardFocus == true"), object: input, timeout: 10), .completed)
         input.typeText(added)
         picture("last-turn-replacing")
+        // The Edit mark holds past the minute, so the slow part of going dark comes before the replacement's own begins.
+        try await takeBackDisplay(dark: true, input)
+        XCTAssertTrue(app.staticTexts["replacing-mark"].exists, "The box still replaces the first message")
         tapOnPhone(app.buttons["send-message"])
         _ = try await ask(words, takenBack: true)
         let state = try await ask(words + added, takenBack: false)
@@ -573,7 +579,7 @@ extension PhoneJourney {
 
         let revert = app.buttons["last-turn-revert"]
         XCTAssertTrue(revert.waitForPresence(timeout: 15), "The replacement can be taken back too: \(app.debugDescription)")
-        try await appearances("last-turn-revert", showing: revert, typing: boxShowingLastTurn)
+        try drawn("last-turn-revert-dark", dark: true)
         tapOnPhone(revert)
         XCTAssertTrue(app.staticTexts["last-turn-reverted"].waitForPresence(timeout: 10), "The message reads Reverted at the tap: \(app.debugDescription)")
         XCTAssertTrue(revert.waitForAbsence(timeout: 10), "Once taken back the icon leaves")
@@ -582,7 +588,8 @@ extension PhoneJourney {
         let revertWrites = try XCTUnwrap(reverted["writes"] as? [[String: Any]])
             .filter { $0["channel"] as? String == "inf:conversation:take-back" }
         XCTAssertEqual(revertWrites.count, 1, "The icon sent one take back; the replacement took the first back itself")
-        picture("last-turn-reverted")
+        try await takeBackDisplay(dark: false, input)
+        try drawn("last-turn-reverted", dark: false)
 
         tapOnPhone(app.staticTexts["last-turn-you"])
         let marks = app.staticTexts.matching(identifier: "conversation-reverted")
@@ -598,6 +605,13 @@ extension PhoneJourney {
         picture("conversation-take-back")
         tapOnPhone(app.buttons["close-conversation"])
         XCTAssertTrue(app.buttons["close-conversation"].waitForAbsence(timeout: 10))
+    }
+
+    /// Changes the display with `box`'s keyboard, which keeps the look it came up with, and with the last turn in sight.
+    private func takeBackDisplay(dark: Bool, _ box: XCUIElement) async throws {
+        _ = try await home(dark ? "display-dark" : "display-light", budget: displayBudget)
+        app.activate()
+        if app.keyboards.firstMatch.exists || boxShowingLastTurn != nil { try await focusAfresh(box) }
     }
 
     /// Waits on the test home until the message with these words, not taken back, has its answer judged and any notice it

@@ -11,8 +11,9 @@ import type { ModelRuntime } from "../pi/types";
 import type { SessionBinding } from "../session/session";
 import type { StandIns } from "../standIns";
 import type { SettingsStore } from "../storage/settingsStore";
-import { type CallFirstMate, Calls, type CallsOptions } from "./calls";
+import { type CallFirstMate, Calls, type CallsOptions, MOVE_WAIT_MS } from "./calls";
 import { buildCallTraces, pruneCallTraces } from "./callTrace";
+import { QUIET_TURN_MS } from "./callTurns";
 import { GEMINI_API_URL, liveVoiceKeys } from "./liveVoiceKeys";
 import { LiveVoiceModels, type LiveVoiceModelsOptions } from "./liveVoiceModels";
 import { openAiVoiceKey } from "./openAiVoiceKey";
@@ -60,6 +61,7 @@ export function openHomeCalls(input: {
     | "liveVoiceOpenAiUrl"
     | "bedrockUrl"
     | "liveVoiceQuietMs"
+    | "liveVoiceSlowdown"
   >;
 }): { liveVoice: LiveVoiceModels; voiceSamples: VoiceSamples; calls: Calls } {
   const stand = input.standIns;
@@ -159,6 +161,12 @@ export function openHomeCalls(input: {
     traces: buildCallTraces(tracesDir, input.build.version),
     deviceName: input.deviceName,
     tellViews: input.tellViews,
+    ...(stand.liveVoiceSlowdown
+      ? {
+          quietTurnMs: QUIET_TURN_MS * stand.liveVoiceSlowdown,
+          moveWaitMs: MOVE_WAIT_MS * stand.liveVoiceSlowdown,
+        }
+      : {}),
   });
   return { liveVoice, voiceSamples, calls };
 }

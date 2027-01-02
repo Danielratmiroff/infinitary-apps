@@ -260,6 +260,8 @@ const GROUPS: { parts: readonly string[]; files: readonly string[] }[] = [
   { parts: ["sent-rows"], files: ["tests/helpers/phoneSentRows.ts"] },
   // INF-2820 pieces 2 and 3: the project-filter parts' three projects on the test home, and south-pier's later cards.
   { parts: ["project-filter", "project-filter-cards", "cards-end"], files: ["tests/helpers/phoneProjectFilter.ts"] },
+  // The stand-in first mate's answer and the turn it holds on the test home, asked for only by these parts' journeys.
+  { parts: ["rest", "talk-compose", "call"], files: ["tests/helpers/phoneCharacter.ts"] },
   // INF-7282's plan: the cards-secret-bring part's brings on the test home, and the rest part's Secrets approvals
   // journey's bring that gives a kept key to its program (part 2).
   { parts: ["cards-secret-bring", "rest"], files: ["tests/helpers/phoneSecretBrings.ts"] },

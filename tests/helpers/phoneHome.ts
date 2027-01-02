@@ -44,13 +44,7 @@ import { REQUIRED_ACTIONS_LEAD } from "../../src/renderer/src/cards/requiredActi
 import { contributorWords, THREAD_WHO_LABELS } from "../../src/renderer/src/cards/threadWords";
 import { CLAUDE_STEER_MARKER, MOCK_CLAUDE_STEERED_REPORT } from "../e2e/crewScripts";
 import { MOCK_PROVIDER_ID, mockModelsJson } from "../e2e/mockModels";
-import {
-  ANSWER_PROMPT_MARKER,
-  FM_SEAT_HOLD_MARKER,
-  FM_SEAT_STEER_WORD,
-  MOCK_FM_CHAT_TEXT,
-  startMockProvider,
-} from "../e2e/mockProvider";
+import { ANSWER_PROMPT_MARKER, MOCK_FM_CHAT_TEXT, startMockProvider } from "../e2e/mockProvider";
 import { encodePng } from "../e2e/pictureFixtures";
 import { startStunStandIn } from "../e2e/stunStandIn";
 import { fillMapPart, MAP_DATA } from "./architectureMap";
@@ -67,6 +61,7 @@ import { keepHarbourCardFiles } from "./phoneCardFiles";
 import { phoneCardReadControls } from "./phoneCardReads";
 import { carriedHeard, raiseCarriedCard, raiseLateCard, showCarriedPast } from "./phoneCarried";
 import { phoneCatchUpCommands } from "./phoneCatchUp";
+import { phoneCharacterControls } from "./phoneCharacter";
 import { keepChoiceEngine, phoneChoiceBody, STALL_SCRIPT } from "./phoneChoiceCard";
 import {
   type ControlAnswer,
@@ -290,6 +285,7 @@ export async function startPhoneHome(
     });
   };
   const talk = phoneTalkControls(core, writes, until, (seen) => observations.push(seen));
+  const character = phoneCharacterControls(core, provider, until, () => firstmateBusy);
   const runCard = phoneRunCardControls(core, until, () => provider.requestBodies());
   const sentRows = phoneSentRowControls(core);
   const taskBrowser = chrome.controls(core, until, () => provider.requestBodies());
@@ -2816,29 +2812,10 @@ export async function startPhoneHome(
           result = { ok: true };
           break;
         }
-        case "POST character-fixture": {
-          // INF-82: the actual first mate holds a turn; never emit a synthetic busy event.
-          await until(() => !firstmateBusy);
-          // The previous journey's crew note is obsolete for this fixture. Its author withdraws it:
-          // reading this ordinary note would wake that crew and produce another Rivet count card.
-          for (const card of await core.dispatch("inf:cards:list", [])) {
-            const crew = card.author === "crewmate" ? card.taskId : undefined;
-            if (card.author === "firstmate" || crew)
-              core.services.supervisor.closeCard(
-                card.id,
-                crew ? { kind: "crewmate", taskId: crew } : { kind: "firstmate" },
-                "Character fixture",
-              );
-          }
-          // A card the phone saw stays ended on the stage (INF-3071); closing it tells nobody.
-          for (const card of await core.dispatch("inf:cards:list", []))
-            if (card.ended) await core.dispatch("inf:cards:close", [card.id]);
-          const remaining = (await core.dispatch("inf:cards:list", [])).map((card) => card.author);
-          if (remaining.length) throw new Error(`The stage keeps cards by ${remaining.join(", ")}`);
-          result = { text: FM_SEAT_HOLD_MARKER, cards: remaining.length, busy: firstmateBusy };
+        case "POST character-fixture":
+          result = await character.fixture();
           observations.push({ check: "character-fixture", result });
           break;
-        }
         // INF-1066: an older home, on the last major before the scene reads came without a name,
         // advertises no named additions and refuses unsupported scene reads.
         case "POST scene-older-home":
@@ -2855,24 +2832,10 @@ export async function startPhoneHome(
         case "POST scene-observations":
           result = { reads: sceneObservationReads, busy: firstmateBusy };
           break;
-        case "POST character-finished": {
-          if (!firstmateBusy || provider.heldFirstmate() !== 1)
-            throw new Error("The character was not showing a real held conversational turn");
-          await core.dispatch("inf:converse", [FM_SEAT_STEER_WORD]);
-          provider.releaseHeldFirstmate();
-          await until(() => !firstmateBusy);
-          // A note leaves through its own Got it; the corner only puts a card aside (INF-2794).
-          for (const card of await core.dispatch("inf:cards:list", []))
-            await core.dispatch(
-              card.noteDone && !card.noteDone.closesTask
-                ? "inf:cards:note-done"
-                : "inf:cards:close",
-              [card.id],
-            );
-          result = { busy: firstmateBusy, held: provider.heldFirstmate() };
+        case "POST character-finished":
+          result = await character.finished();
           observations.push({ check: "character-finished", result });
           break;
-        }
         case "POST context-fixture":
           cardIDs.context = core.services.supervisor.addFirstmateCard({
             id: "phone-context",
