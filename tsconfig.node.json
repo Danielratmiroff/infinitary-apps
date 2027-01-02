@@ -158,6 +158,7 @@
     "src/renderer/src/character/warp.ts",
     "src/renderer/src/character/crew/warp.ts",
     "src/renderer/src/character/supernova.ts",
+    "src/renderer/src/character/crew/riders.ts",
     "src/renderer/src/character/crew/supernova.ts",
     "src/renderer/src/character/meteors.ts",
     "src/renderer/src/character/crew/meteors.ts",
