@@ -39,6 +39,21 @@ export type CommandAnsweredFacts = {
   pictures?: number;
 };
 
+/**
+ * Changes the first mate asked for on a line that did not run, still unsent as
+ * its turn ended (`UnrunCalls`): its closing words may have said they were done.
+ */
+export type CallsNeverRanFacts = {
+  kind: "calls-never-ran";
+  /** Each call as its refusal named it. */
+  calls: string[];
+};
+
+export type CommandFacts = CommandAnsweredFacts | CallsNeverRanFacts;
+
+/** The inbox ref a turn's unrun calls ride. */
+export const CALLS_NEVER_RAN_REF = "calls-never-ran";
+
 /** The inbox ref a late command's answer rides. */
 export const COMMAND_ANSWERED_REF = "command-answered";
 
@@ -50,7 +65,10 @@ export function picturesLine({ pictures }: CommandAnsweredFacts): string {
     : "";
 }
 
-export const COMMAND_WORDS: KindWords<CommandAnsweredFacts> = {
+export const COMMAND_WORDS: KindWords<CommandFacts> = {
+  "calls-never-ran": ({ calls }) =>
+    // i18n-exempt: a wake served to the first mate, never shown to a person
+    `[fm-op] Your last turn ended with these never run, since the line each was on did not run: ${calls.join(", ")}. Run each one you still want now. If you told the captain that one was done and it will not be, correct that where you said it. Otherwise nothing is needed.`,
   "command-answered": (facts) => {
     // i18n-exempt: a wake served to the first mate, never shown to a person
     const named = `your command ${facts.command}, called with ${facts.given},`;

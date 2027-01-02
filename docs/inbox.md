@@ -1090,6 +1090,7 @@ the store's side is `InboxStore`).
   The answer of a command that outlived its turn (`command-answered`,
   `docs/firstmate-runaway-hardening.md`,
   "A command that does not answer") is served alone the same way while a captain's message still waits on it.
+  A turn that ended with a requested change still unrun, since its line was refused, queues `calls-never-ran` ([a call that never ran](axi-commands/call-that-never-ran.md)).
   A captain's message sent while such a turn runs is parked for a turn of its own, as during the retry, and parked captain words are served ahead of such an answer, with the answers left out of their batch.
   The seams a wake reaches the first mate's lane by (`FirstmateAgent.notifyOp`, `FirstmateHooks.notifyOp`, the ladder's `notifyOp` and `steer`) take only a typed wake.
 - **What stays prose** is what an agent wrote, never a sentence the host composed: the first mate's steer and a dispatch brief - and the recorded job result the replay hands `deliverJobResult`, the one seam left wide for it.

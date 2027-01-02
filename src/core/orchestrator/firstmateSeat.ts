@@ -12,7 +12,7 @@ import { saidLine } from "@shared/i18n/said";
 import { commandWaitedOn, isRunawayProviderError } from "@shared/plainProblem";
 import { backendForProvider, catalogEntry } from "@shared/providers";
 import type { QuotaSnapshotView } from "@shared/quota";
-import { type SeatToolHeard, seatServing } from "../axi/seatCommands";
+import { type SeatServing, type SeatToolHeard, seatServing } from "../axi/seatCommands";
 import { FIRSTMATE_CONTRACT_VERSION, firstmatePromptSha } from "../pi/piResources";
 import { createPiSessionFactory } from "../pi/sessionFactory";
 import { removePastRefusals } from "../removePastRefusals";
@@ -121,8 +121,8 @@ export class FirstmateSeat {
   get openingStops(): number {
     return this.opening.stops;
   }
-  /** The attached session's calls; `over` once the captain stopped its turn. */
-  private calls = { over: false };
+  /** The attached session's calls: `over` once the captain stopped its turn, and the changes that never ran. */
+  private calls: { over: boolean; unrun?: SeatServing["unrun"] } = { over: false };
   /** The purge under way, which stops the attach in flight and holds back the next (`forget`). */
   private purging: Promise<void> | undefined;
   /** The late turn's cut in flight, so a second asker shares it and no pass writes the files meanwhile. */
@@ -272,6 +272,9 @@ export class FirstmateSeat {
     if (this.host.running() || this.session?.isStreaming()) return;
     this.detach();
   }
+
+  /** The changes the ended turn asked for that never ran, named, each told once. */
+  takeUnrunCalls = (): string[] => this.calls.unrun?.take() ?? [];
 
   /** The captain stopped the attached session's turn: a call it still makes runs nothing. */
   refuseCalls(): void {
@@ -524,8 +527,8 @@ export class FirstmateSeat {
         : this.recordedResume(binding.backend);
     // Bind each tool set to its own attachment, not the seat a later pick will open.
     let writer: ModelSession | undefined;
-    const calls = { over: false };
-    const { tools, commands } = seatServing(
+    const calls: FirstmateSeat["calls"] = { over: false };
+    const { tools, commands, unrun } = seatServing(
       this.host.tools(
         () => writer?.writingModel?.(),
         () => calls.over,
@@ -596,6 +599,7 @@ export class FirstmateSeat {
     // With no wait since the look above, so a purge finds this attach still to
     // stop or its session to let go of.
     this.session = session;
+    calls.unrun = unrun;
     this.calls = calls;
     return session;
   }

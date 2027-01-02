@@ -1,0 +1,16 @@
+{
+  "entries": [
+    {
+      "id": "request-never-sent-caught",
+      "kind": "fix",
+      "area": "firstmate",
+      "title": "The app catches a request your first mate thinks it sent but never did",
+      "body": "When one bad command made the app refuse several at once, your first mate could miss that a message to a crewmate was among them and tell you it had been sent. The app now names every request that did not go out, stops the next card that leaves one out, and reminds your first mate if its turn ends with one still unsent.",
+      "noPicture": "Nothing on screen looks different; what changed is what the app tells your first mate before it writes to you.",
+      "provenance": {
+        "origin": "change"
+      }
+    }
+  ],
+  "exclusions": []
+}

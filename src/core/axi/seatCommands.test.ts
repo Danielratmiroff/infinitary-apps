@@ -844,3 +844,61 @@ describe("a line", () => {
     }
   });
 });
+
+// Intent: the app catches, before the captain does, a request the first mate believes it sent. A
+// line held a message to a builder and a card command that does not exist. All of it was refused,
+// only the card command was sent again, and that card said the builder had been asked.
+describe("a request on a line that did not run", () => {
+  const STEER = "infinitary-crew-axi steer --task-id INF-12 --message 'Which build has the fix?'";
+  const ASKED =
+    "infinitary-card-axi emit --id build-question --reply 'I asked the builder which build has it.'";
+  const NEVER_RAN = "infinitary-crew-axi steer for INF-12 never ran";
+  const refusal = (ran: Promise<unknown>) =>
+    ran.then(
+      () => "ran",
+      (error: Error) => error.message,
+    );
+
+  /** The incident's first line, refused, with what ran since. */
+  async function refusedLine(refuses?: (tool: string) => boolean) {
+    const { ran, run } = await recording(refuses);
+    const refused = await refusal(run(`${STEER}; infinitary-card-axi reply --help`));
+    return { refused, run, tools: () => ran.map(({ tool }) => tool) };
+  }
+
+  it("stops the card that says it was sent, until it is", async () => {
+    const { refused, run, tools } = await refusedLine();
+    await run("infinitary-card-axi emit --help");
+    const card = await refusal(run(ASKED));
+    expect(tools(), "the card went out and the message never did").toEqual([]);
+    expect(card).toContain(NEVER_RAN);
+    expect(refused).toMatch(
+      /Nothing on this line ran\.\nRun again .*: infinitary-crew-axi steer for INF-12\.$/,
+    );
+    await run(`${STEER}; ${ASKED}`);
+    await run(ASKED);
+    expect(tools()).toEqual(["steer_crewmate", "emit_card", "emit_card"]);
+  });
+
+  it("is the first mate's to drop: told once, the same card passes", async () => {
+    const { run, tools } = await refusedLine();
+    expect(await refusal(run(ASKED))).toContain(NEVER_RAN);
+    await run(ASKED);
+    expect(tools()).toEqual(["emit_card"]);
+  });
+
+  it("is still missing when only another task was messaged", async () => {
+    const { run } = await refusedLine();
+    await run(STEER.replace("INF-12", "INF-13"));
+    expect(await refusal(run(ASKED))).toContain(NEVER_RAN);
+  });
+
+  it("is named and kept the same way when && left it out", async () => {
+    const { run } = await recording((tool) => tool === "close_card");
+    const line = `infinitary-task-axi tasks; infinitary-card-axi close --card-id c1 && ${STEER}`;
+    expect((await run(line)).text).toContain(
+      "Not run, since && waits on the one before: infinitary-crew-axi steer for INF-12.",
+    );
+    expect(await refusal(run(ASKED))).toContain(NEVER_RAN);
+  });
+});
