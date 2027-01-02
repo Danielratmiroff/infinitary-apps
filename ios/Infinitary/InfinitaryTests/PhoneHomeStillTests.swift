@@ -368,14 +368,16 @@ import XCTest
 
     /// Home has drawn nothing for a second, so what draws next draws for what arrives next. On a slower Mac the computer
     /// beside it stops for longer than that: GitHub's stood still for 2.6 seconds, and its answer to the cards just read
-    /// then drew Home while the next arrival was counted (run 53157766362).
+    /// then drew Home while the next arrival was counted (run 53157766362). So there the calm also lasts that many times
+    /// longer on the clock, and not as many more looks: each look there takes longer than its tick, and one test took 450 s.
     private func still() async throws {
-        var seen = -1, calm = 0
+        var seen = -1, calm = 0, since = ProcessInfo.processInfo.systemUptime
         try await until("Home coming to rest") {
             let now = self.drawn.values.reduce(0, +)
-            calm = now == seen ? calm + 1 : 0
+            if now == seen { calm += 1 } else { calm = 0; since = ProcessInfo.processInfo.systemUptime }
             seen = now
-            return Double(calm) * PhoneWaitDeadline.tick >= phoneMacSlowdown
+            return Double(calm) * PhoneWaitDeadline.tick >= 1
+                && (phoneMacSlowdown <= 1 || ProcessInfo.processInfo.systemUptime - since >= phoneMacSlowdown)
         }
     }
 

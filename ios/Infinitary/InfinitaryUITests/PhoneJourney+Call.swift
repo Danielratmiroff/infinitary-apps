@@ -105,7 +105,8 @@ extension PhoneJourney {
         try await appearances("call-turn-arriving", showing: app.staticTexts["card-title"])
         try await callWrites(long, item: "turn-3", settled: true)
         let reply = "All calm here. Three tasks are running, two are done since breakfast, and nothing waits on you but the release card."
-        _ = try await home("call-say", body: callJSON(["words": reply, "seconds": 8]))
+        // A slower Mac takes longer to cut in, yet the words must still move on within the second between two looks below.
+        _ = try await home("call-say", body: callJSON(["words": reply, "seconds": phoneMacSlowdown > 1 ? 12 : 8]))
         let line = app.descendants(matching: .any).matching(identifier: "last-turn-reply").firstMatch
         XCTAssertEqual(waitForPhonePredicate(NSPredicate(format: "label BEGINSWITH %@", "All calm here."), object: line, timeout: 10), .completed, app.debugDescription)
         _ = try await home("call-talk-over")
@@ -135,7 +136,7 @@ extension PhoneJourney {
     /// Two requests said before the first was answered stand in one bubble, which becomes the recorded message as it is.
     private func callAsksTwice() async throws {
         // Words said while the pressed turn is open join its bubble, and only the home knows when it closed.
-        let open = try await readPhoneUntil(20, interval: 1, read: { try await self.home("call-state", method: "GET")["turnOpen"] as? Bool }, until: { $0 == false })
+        let open = try await readPhoneUntil(20 * phoneMacSlowdown, interval: 1, read: { try await self.home("call-state", method: "GET")["turnOpen"] as? Bool }, until: { $0 == false })
         XCTAssertEqual(open, false, "The pressed turn still takes words")
         try await callWrites("Name it North Harbour", item: "turn-5", settled: true)
         _ = try await home("call-ask", body: "Name it North Harbour")

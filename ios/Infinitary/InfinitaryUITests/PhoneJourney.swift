@@ -121,7 +121,7 @@ import XCTest
     }
 
     /// Puts the keyboard away and brings it up again on `field`, so it draws in the appearance the screen has now.
-    private func focusAfresh(_ field: XCUIElement) async throws {
+    func focusAfresh(_ field: XCUIElement) async throws {
         if app.keyboards.firstMatch.exists { try await dismissKeyboardForProbe() }
         focusForPhoneTyping(field, in: app)
     }

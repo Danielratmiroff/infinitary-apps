@@ -731,7 +731,24 @@ extension PhoneJourney {
     /// point nearer "Read the harbour soundings", whose sheet opened. The same run aimed the checks crewmate's tap near
     /// its top-right corner. The coordinate reads the crewmate's frame as the touch is synthesized, so it aims where the
     /// crewmate is then.
+    /// On a slower Mac the touch lands long after the look: on GitHub's the tap went out four seconds after it and opened
+    /// nothing (run 53183107133). So there, and only there, a tap that opened no sheet or another crewmate's is made again
+    /// twice, each after a look of its own.
     private func tapOrbitingCrew(_ crewmate: XCUIElement, in scene: XCUIElement, orbits: CrewOrbits) {
+        // Each crewmate's label is its key, then its title.
+        let title = crewmate.label.components(separatedBy: ", ").dropFirst().joined(separator: ", ")
+        let preview = app.otherElements["crew-preview"], task = preview.staticTexts["crew-summary-task"]
+        for _ in 0..<(phoneMacSlowdown > 1 ? 2 : 0) {
+            tapOrbitingCrewOnce(crewmate, in: scene, orbits: orbits)
+            // A second on the load clock lasts up to twenty there.
+            if preview.waitForPresence(timeout: 1), waitForPhonePredicate(NSPredicate(format: "label == %@", title), object: task, timeout: 1) == .completed { return }
+            print("The tap on \(crewmate.identifier) opened \(preview.exists ? task.label : "nothing"); tapping again")
+            if preview.exists { closeCrewSummary() }
+        }
+        tapOrbitingCrewOnce(crewmate, in: scene, orbits: orbits)
+    }
+
+    private func tapOrbitingCrewOnce(_ crewmate: XCUIElement, in scene: XCUIElement, orbits: CrewOrbits) {
         revealCrew(crewmate, in: scene, orbits: orbits)
         tapOnPhone(crewmate.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), orbiting: true)
     }
