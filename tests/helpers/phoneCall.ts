@@ -9,6 +9,7 @@ import {
   GROK_VOICE_MODEL,
   LIVE_VOICE_APPROVAL_VERSION,
 } from "@shared/liveVoice";
+import { PHONE_MAC_SLOWDOWN } from "../../scripts/phone-deadlines.ts";
 import type { MockProviderServer } from "../e2e/mockProvider";
 import { callFinished, callNamed } from "../e2e/scenarios/callFinished";
 import { cardHandle, resultOf, seedGrokVoicePicked } from "./liveVoiceHome";
@@ -33,7 +34,18 @@ export const BEFORE_CALLS = [
 export async function startPhoneCall(userData: string, firstMate: MockProviderServer) {
   seedGrokVoicePicked(userData);
   const voice = new VoiceStandIn();
-  process.env.INFINITARY_LIVE_VOICE_GROK_URL = await voice.start();
+  const standIns: Record<string, string> = {
+    INFINITARY_LIVE_VOICE_GROK_URL: await voice.start(),
+    // GitHub's Mac took 7.7 seconds between two runs of words of one request, which the call's own 5 seconds then split
+    // into two bubbles (run 53183107133). The pauses between its steps also come near the 30 that close a quiet session.
+    ...(PHONE_MAC_SLOWDOWN > 1
+      ? {
+          INFINITARY_LIVE_VOICE_SLOWDOWN: String(PHONE_MAC_SLOWDOWN),
+          INFINITARY_LIVE_VOICE_QUIET_MS: "3600000",
+        }
+      : {}),
+  };
+  Object.assign(process.env, standIns);
   let controls: ReturnType<typeof phoneCallControls> | undefined;
   return {
     command: (core: Core, command: string, body: () => Promise<string>) => {
@@ -41,7 +53,7 @@ export async function startPhoneCall(userData: string, firstMate: MockProviderSe
       return controls(command, body);
     },
     stop: () => {
-      delete process.env.INFINITARY_LIVE_VOICE_GROK_URL;
+      for (const name of Object.keys(standIns)) delete process.env[name];
       return voice.stop();
     },
   };

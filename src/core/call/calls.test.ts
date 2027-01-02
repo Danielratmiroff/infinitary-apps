@@ -1582,6 +1582,18 @@ describe("a call's turns", () => {
     calls.end(started.callId);
   });
 
+  // A phone check on a slower Mac says the next words of a request later than the call's own quiet (run 53183107133).
+  it("closes a turn after the quiet its home names", async () => {
+    calls = new Calls({ ...callsOptions, quietTurnMs: 20 });
+    pickGrok();
+    const started = await calls.start({}, turnsListener);
+    if (!started.started) throw new Error(`call did not start: ${started.reason}`);
+    standIn.hears("Show me the next", "item-1");
+    await until(() => turnsHeard().find((turn) => turn.closed), "the turn closing");
+    expect(turnsHeard().at(-1)?.closed).toBe("quiet");
+    calls.end(started.callId);
+  });
+
   // The project's call replay, Grok Voice call 7: the voice's two responses read
   // "Going to card four.No card is titled card four." on every window and phone.
   it("spaces a second response's words from the first in one reply, in its turn and its words pushes", async () => {

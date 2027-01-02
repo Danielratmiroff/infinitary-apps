@@ -130,6 +130,8 @@ export type StandIns = {
   grokVideoUrl?: string;
   /** How long a call stays quiet before its session closes, for a journey's own pace. */
   liveVoiceQuietMs?: number;
+  /** How many times longer a call waits for the person's next words and for its screen, for a journey on a slow computer. */
+  liveVoiceSlowdown?: number;
   openRouterDecisionsBaseUrl?: string;
   /** OpenCode Go's decision address (docs/decision-models.md). */
   openCodeGoDecisionsBaseUrl?: string;
@@ -187,6 +189,7 @@ export function readStandIns(
   const browserDoorPort = count(env, "BROWSER_DOOR_PORT");
   const ownSshPort = count(env, "STAND_IN_OWN_SSH_PORT");
   const liveVoiceQuietMs = count(env, "LIVE_VOICE_QUIET_MS");
+  const liveVoiceSlowdown = count(env, "LIVE_VOICE_SLOWDOWN");
   const addresses = (settingFrom(env, "STAND_IN_ADDRESSES")?.trim() ?? "")
     .split(",")
     .map((entry) => entry.trim())
@@ -251,6 +254,7 @@ export function readStandIns(
     liveVoiceGeminiUrl: text(env, "LIVE_VOICE_GEMINI_URL"),
     liveVoiceOpenAiUrl: text(env, "LIVE_VOICE_OPENAI_URL"),
     ...(liveVoiceQuietMs > 0 ? { liveVoiceQuietMs } : {}),
+    ...(liveVoiceSlowdown > 0 ? { liveVoiceSlowdown } : {}),
     openRouterDecisionsBaseUrl: text(env, "OPENROUTER_DECISIONS_BASE_URL"),
     openCodeGoDecisionsBaseUrl: text(env, "OPENCODE_GO_DECISIONS_BASE_URL"),
     releaseNotesDir: text(env, "RELEASE_NOTES_DIR"),

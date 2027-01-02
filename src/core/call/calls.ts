@@ -174,6 +174,8 @@ export type CallsOptions = {
   cardActs?: VoiceCardHost;
   workWaitMs?: number;
   moveWaitMs?: number;
+  /** `QUIET_TURN_MS` when absent. */
+  quietTurnMs?: number;
   /** Where each call writes its start's trace (`callTrace.ts`); none when absent. */
   traces?: CallTraces;
   /** What the person calls a listener's device, as Settings lists it. */
@@ -338,7 +340,7 @@ export class Calls {
       bridge: new CallBridge(),
       trace: (this.options.traces ?? NO_TRACES).open(id),
       timers: new Map(),
-      turns: new CallTurns(`${id}.`),
+      turns: new CallTurns(`${id}.`, this.options.quietTurnMs),
       replies: new ReplyClock(`${id}.`),
       startedAt: Date.now(),
       ended: false,
