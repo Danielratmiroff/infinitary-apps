@@ -33,7 +33,7 @@ export function forkRequirement() {
  * folder, it also makes the older copy the update check starts from: the same app with an older version,
  * signed with the same certificate.
  */
-export async function sign(configuration, signApp = signLocal) {
+export async function sign(configuration) {
   const requirement = forkRequirement();
   const apps = [configuration];
   const root = process.env.FORK_MAC_OLDER_COPY;
@@ -46,7 +46,7 @@ export async function sign(configuration, signApp = signLocal) {
     apps.push(copySignOptions(configuration, copy));
   }
   for (const each of apps) {
-    await signApp(each);
+    await signLocal(each);
     assertSatisfiesRequirement(each.app, requirement);
   }
 }
