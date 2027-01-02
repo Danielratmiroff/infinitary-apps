@@ -62,9 +62,8 @@ import { wingLift } from "./crewLift";
 import { isSecondSeat, seatedIn } from "./crewMoves";
 import { CrewWeb, type WebMember } from "./crewWeb";
 import { FIXED_STARS, skyPlaces, twinkleOf } from "./fixedStars";
-import { type FlockFrame, gatherCrewmate } from "./flock";
+import type { FlockFrame } from "./flock";
 import { type ArmSeat, armOf, FleetLook } from "./largeFleet";
-import { lightCrewmate, meteorCrewLights } from "./meteors";
 import {
   CROWDED_PLANES,
   interleaveSeats,
@@ -111,9 +110,8 @@ import {
   type Seat,
   takeParts,
 } from "./programs";
+import { carryRiders } from "./riders";
 import { CREW_RUSH, streakArc } from "./rush";
-import { kickCrewmate } from "./supernova";
-import { warpCrewmate } from "./warp";
 
 export type OrbitTuning = {
   /** Ring radius (major axis) in px with five or fewer crewmates. */
@@ -1528,20 +1526,7 @@ export class CrewOrbit {
       if (program?.leaving === "home" && !settled) this.cues.push({ kind: "receive" });
     }
     if (ended.length > 0) this.bump();
-    // The warp's riders: every orbiting crewmate not circling a program's mark.
-    // The supernova lights and kicks the same riders, and meteors light them.
-    if (w || supernova || meteors || flock) {
-      const riders = crewFrames.filter(
-        (f) => f.phase === "orbiting" && !seats.has(f.id) && (f.star ?? 0) < 0.5,
-      );
-      const lights = meteors ? meteorCrewLights(meteors) : [];
-      for (const [i, f] of riders.entries()) {
-        if (flock) gatherCrewmate(f, i, riders.length, flock);
-        if (w) warpCrewmate(f, i, riders.length, w);
-        if (supernova) kickCrewmate(f, supernova);
-        if (meteors) lightCrewmate(f, meteors, lights);
-      }
-    }
+    carryRiders(crewFrames, seats, { flock, warp: w, supernova, meteors });
     // Packets ride the line to where the crewmate is drawn, circle included.
     for (const frame of crewFrames) {
       const anchor = anchors.get(frame.id);
