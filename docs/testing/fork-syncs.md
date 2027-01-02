@@ -14,6 +14,7 @@ its earlier changes and the branch's own repairs alike,
 so each of them is checked again over upstream's new code.
 A test or journey that only upstream edited, and that none of the fork's files reach, is not selected, since upstream's own batch run passed it at that version.
 The typecheck and `pnpm check` read the whole branch.
+The check of work nothing can wait for passes on the branch that first brings it in, since the fork's `main` has no list yet (`docs/background-work.md`, "A new start").
 The browser tests, the build and the critical path run when the fork's own files call for them, as on any branch.
 
 The trade: a test only upstream edited that fails on the fork's machines alone shows after the merge,

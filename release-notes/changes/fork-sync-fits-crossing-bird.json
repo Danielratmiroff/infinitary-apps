@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-sync-fits-crossing-bird",
+      "reason": "Fits changes that already have their notes onto each other: a task that crosses between computers is drawn as the crew's bird, a closed task's whole GitLab description is replaced only while nobody edited it, and the check of work nothing can wait for passes on the branch that first brings it into a fork."
+    }
+  ]
+}

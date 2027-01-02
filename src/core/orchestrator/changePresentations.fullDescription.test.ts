@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { arrange, BRANCH, HEAD, TASK } from "../../../tests/helpers/changePresentationsHarness";
 import type { Forge } from "../forge";
 import { stageChangePresentation } from "../pi/changePresentation";
+import type { PriorPublishedStory } from "./priorStory";
 
 const description = `## Why
 
@@ -48,7 +49,7 @@ async function gitLabStory() {
     );
     return at.service.prepare(TASK, staged, forge);
   };
-  const publish = (revision: number, reviewedBody?: string) =>
+  const publish = (revision: number, reviewedBody?: string, prior?: PriorPublishedStory) =>
     at.service.publish(
       TASK,
       revision,
@@ -57,6 +58,8 @@ async function gitLabStory() {
       at.draft.title,
       "passed",
       reviewedBody === undefined ? undefined : { replaceRegion: reviewedBody },
+      undefined,
+      prior && { prior },
     );
   return { at, forge, prepare, publish };
 }
@@ -116,4 +119,26 @@ it("recovers an uncertain full-description write only from an exact GitLab readi
   await expect(at.service.assertPublished(TASK, recovered, forge)).resolves.toMatchObject({
     squashMessage: squash.body,
   });
+});
+
+it("takes over a closed task's whole GitLab text only while nobody edited it", async () => {
+  const { at, prepare, publish } = await gitLabStory();
+  const region = "## Why\n\nThe earlier task wrote all of this.";
+  const prior: PriorPublishedStory = {
+    taskId: "closed-task",
+    number: 24,
+    region,
+    written: [],
+    wholeDescription: true,
+  };
+  const open = { branch: BRANCH, headSha: HEAD, number: 24, url: "https://gitlab.com/24" };
+  const adopt = async (fullDescription?: string) =>
+    publish(await prepare(fullDescription), undefined, prior);
+
+  at.change = { ...open, title: at.draft.title, body: `${region}\n\nA person's note.` };
+  await expect(adopt(description)).rejects.toThrow("differs from the last full description");
+  at.change = { ...open, title: at.draft.title, body: region };
+  await expect(adopt()).rejects.toThrow("no generated region to replace");
+  expect(at.update).not.toHaveBeenCalled();
+  expect((await adopt(description)).body).toBe(description);
 });

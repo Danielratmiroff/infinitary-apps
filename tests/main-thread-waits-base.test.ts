@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { expect, it } from "vitest";
+import { holdsCheck } from "../scripts/background-starts";
 import { baseReferences, fileProblems, scan } from "../scripts/main-thread-waits";
 import { scratchDir } from "./helpers/scratchDirs";
 
@@ -114,4 +115,16 @@ it("passes a change counted before main split its file, once combined with the s
   expect(fileProblems(grown, baseReferences(root, main, grown))).toEqual([
     `the change adds synchronous file references, 3 at its base and 4 now; moving references between files, as a split does, adds none, so use asynchronous I/O or a worker for the new ones. Check ${copies} from 2 to 3 (2:mkdirSync, 11:rmSync, 12:rmSync)`,
   ]);
+});
+
+// A fork's branch that brought the check in was refused for 62 starts upstream added before it.
+it("holds the background starts to a base only from the version that brought their check in", () => {
+  const { root, git, write } = project();
+  git("commit", "-q", "--allow-empty", "-m", "before the check");
+  write("scripts/background-starts.ts", "");
+  git("add", "--all");
+  git("commit", "-q", "-m", "the check");
+  expect(holdsCheck(root, "HEAD^")).toBe(false);
+  expect(holdsCheck(root, "HEAD")).toBe(true);
+  expect(() => holdsCheck(root, "missing")).toThrow();
 });

@@ -33,6 +33,7 @@ import { noise1, TAU } from "../face";
 import { FLICKER_TUNING, filamentWaver } from "../flicker";
 import { GLASSWING, HOLE, SHELL } from "../glasswing";
 import { CONSTELLATION } from "./constellation";
+import { hopAt, hopCool, hoppedWire, SOLID_RADIUS } from "./crewMoveWires";
 import { FIXED_STARS } from "./fixedStars";
 import type { DustMote } from "./largeFleet";
 import type { CrewmateFrame, DependencyLink, PacketFrame, ProgramFrame } from "./orbit";
@@ -473,6 +474,38 @@ export function drawStarJoin(
   ctx.restore();
 }
 
+/** What a crewmate's seat says of it, around the solid: its star's glint, the beacon and the wait ring. */
+export function drawCrewmateRings(
+  ctx: CanvasRenderingContext2D,
+  f: CrewmateFrame,
+  px: number,
+  py: number,
+  colors: CrewColors,
+): void {
+  drawGlint(ctx, f, px, py, colors);
+  drawCaptainRing(ctx, f, px, py, colors);
+  drawWaitRing(ctx, f, px, py, colors);
+}
+
+/** The little light a working crewmate carries of its own. */
+export function drawCrewmateHalo(
+  ctx: CanvasRenderingContext2D,
+  color: Rgb,
+  alpha: number,
+  radius: number,
+  px: number,
+  py: number,
+): void {
+  if (alpha <= 0.005) return;
+  const g = ctx.createRadialGradient(px, py, 0, px, py, radius);
+  g.addColorStop(0, rgba(color, alpha));
+  g.addColorStop(1, rgba(color, 0));
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(px, py, radius, 0, TAU);
+  ctx.fill();
+}
+
 /** The light a spark or a packet carries: the Firstmate's accent lifted toward white. */
 function sparkColor(colors: CrewColors): Rgb {
   return mixRgb(colors.accent, WHITE_HOT, 0.4);
@@ -557,9 +590,7 @@ export function drawCrewmate(
   }
   if (f.unfold <= 0.01) return;
 
-  drawGlint(ctx, f, px, py, colors);
-  drawCaptainRing(ctx, f, px, py, colors);
-  drawWaitRing(ctx, f, px, py, colors);
+  drawCrewmateRings(ctx, f, px, py, colors);
   const work = f.work;
   const flick = f.flicker;
   const light = crewmateLight(colors, work, f.wait, f.captain, f.job);
@@ -568,16 +599,7 @@ export function drawCrewmate(
   // whisper of it spills here (../flicker `glowSpill`).
   const spill = flick * FLICKER_TUNING.glowSpill;
   const haloA = (0.14 * work + 0.5 * spill) * f.alpha * f.unfold;
-  const haloR = s * (0.95 + 0.2 * spill);
-  if (haloA > 0.005) {
-    const g = ctx.createRadialGradient(px, py, 0, px, py, haloR);
-    g.addColorStop(0, rgba(light.color, haloA));
-    g.addColorStop(1, rgba(light.color, 0));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(px, py, haloR, 0, TAU);
-    ctx.fill();
-  }
+  drawCrewmateHalo(ctx, light.color, haloA, s * (0.95 + 0.2 * spill), px, py);
 
   drawCrewBird(ctx, f, px, py, colors, now, focused);
 }
@@ -604,6 +626,57 @@ const BIRD = {
 const BIRD_INK: Rgb = [255, 255, 255];
 const BIRD_INK_LIGHT: Rgb = [34, 71, 97];
 const BIRD_HOT_LIGHT: Rgb = [165, 80, 19];
+
+/** The bird's inks on this stage: at rest, at work and waiting on checks. */
+export function birdInk(colors: CrewColors): { onLight: boolean; plain: Rgb; hot: Rgb; cool: Rgb } {
+  const bg = colors.bg ?? [5, 7, 13];
+  const onLight = (bg[0] + bg[1] + bg[2]) / 3 > 128;
+  return {
+    onLight,
+    plain: onLight ? BIRD_INK_LIGHT : BIRD_INK,
+    hot: onLight ? BIRD_HOT_LIGHT : colors.hot,
+    cool: colors.accent,
+  };
+}
+
+/** Inside the opening the wires are the stage's ink, so they read against the empty wing. */
+export const wingInk = (ink: { onLight: boolean }, base: Rgb): Rgb =>
+  ink.onLight ? base : mixRgb(base, WHITE_HOT, 0.2);
+
+/** Screen pixels to an art unit for a glyph of `size`, as far as it has unfolded. */
+const birdScale = (f: Pick<CrewmateFrame, "size" | "unfold">): number =>
+  (f.size * BIRD.radius * f.unfold) / GLASSWING.radius;
+
+/** Where a bird at rest carries its tier's solid: the middle of its wing, and the solid's radius there. */
+export function wingSolidAt(f: Pick<CrewmateFrame, "x" | "y" | "size" | "unfold">): {
+  x: number;
+  y: number;
+  r: number;
+} {
+  const k = birdScale(f);
+  const [cx, cy] = GLASSWING.center;
+  const [wx, wy] = GLASSWING.wingCenter;
+  return {
+    x: f.x + (wx - cx) * k,
+    y: f.y + (wy - cy) * k,
+    r: GLASSWING.wingSolid * (0.4 + 0.6 * f.unfold) * k,
+  };
+}
+
+/** A wire out of the wing opens from the small solid there to a glyph's own length, so its way still reads. */
+const WIRE_OPEN = SOLID_RADIUS / wingSolidAt({ x: 0, y: 0, size: 1, unfold: 1 }).r;
+
+/** A wire `out` of the wing, 0..1, opened about its middle. */
+export function openedWire<P extends { x: number; y: number }>(
+  wire: { a: P; b: P },
+  out: number,
+): { a: { x: number; y: number }; b: { x: number; y: number } } {
+  const { a, b } = wire;
+  const by = ((WIRE_OPEN - 1) * out) / 2;
+  const dx = (b.x - a.x) * by;
+  const dy = (b.y - a.y) * by;
+  return { a: { x: a.x - dx, y: a.y - dy }, b: { x: b.x + dx, y: b.y + dy } };
+}
 
 // On focus open the crescent up from its lower rim (y=340), leaving room for the
 // tier's full projection. The taller opening has half the travel before it would
@@ -634,7 +707,8 @@ function traceContour(
 /** How much larger the tier solid draws on the crewmate the pointer or keyboard is on. */
 const FOCUS_SOLID = 1.9;
 
-function drawCrewBird(
+/** `wired` false leaves the wing empty, for a crossing whose wires are on their way (./crewMovePaint.ts). */
+export function drawCrewBird(
   ctx: CanvasRenderingContext2D,
   f: CrewmateFrame,
   px: number,
@@ -642,14 +716,12 @@ function drawCrewBird(
   colors: CrewColors,
   now: number,
   focused: boolean,
+  wired = true,
 ): void {
   const u = f.unfold;
   const s = f.size;
-  const bg = colors.bg ?? [5, 7, 13];
-  const onLight = (bg[0] + bg[1] + bg[2]) / 3 > 128;
-  const plain = onLight ? BIRD_INK_LIGHT : BIRD_INK;
-  const hot = onLight ? BIRD_HOT_LIGHT : colors.hot;
-  const cool = colors.accent;
+  const ink = birdInk(colors);
+  const { onLight, plain, hot, cool } = ink;
   const work = f.work;
   const lift = f.lift ?? 0;
   // Work and wait are separate, already eased shares of the same frame. Blending
@@ -665,7 +737,7 @@ function drawCrewBird(
   const fw = flick > 0 ? flick * filamentWaver(seedOff, now) : 0;
   const alpha =
     Math.min(1, BIRD.rest + (1 - BIRD.rest) * work + 0.45 * fw) * f.alpha * (0.4 + 0.6 * u);
-  const k = (s * BIRD.radius * u) / GLASSWING.radius;
+  const k = birdScale(f);
   if (k <= 0.0005) return;
 
   const [cx, cy] = GLASSWING.center;
@@ -699,6 +771,12 @@ function drawCrewBird(
     ctx.stroke();
   }
 
+  if (!wired) {
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    return;
+  }
+
   // The tier's solid, turning in the opening and carried with the wing. Its wires keep a pixel
   // width at any size, so a fleet's small birds still show the shape.
   const solid = solidFor(f.tier);
@@ -717,11 +795,18 @@ function drawCrewBird(
     const d = 3 / (3 - z2);
     return [atX + x1 * d * r, atY + y1 * d * r, d] as const;
   });
-  // Inside the opening the wires are the stage's ink, so they read against the empty wing.
-  const wire = onLight ? base : mixRgb(base, WHITE_HOT, 0.2);
+  const wire = wingInk(ink, base);
   ctx.lineWidth = (BIRD.wire * inkLine * (focused ? 1.4 : 1)) / k;
   ctx.lineCap = "round";
   ctx.strokeStyle = rgba(wire, 1);
+  // A wire that hops toward the destination of a move that waits, out of the wing and cooling as it goes.
+  const hopping = (n: number, P: readonly number[], Q: readonly number[]) => {
+    const out = f.hop ? hopAt(f.hop, n, solid.e.length) : 0;
+    if (!f.hop || out <= 0.002) return undefined;
+    const from = { x: P[0] as number, y: P[1] as number };
+    const to = { x: Q[0] as number, y: Q[1] as number };
+    return { ...openedWire(hoppedWire(from, to, f.hop, out, s / k), out), cool: hopCool(out) };
+  };
   for (const [ei, [p, q]] of solid.e.entries()) {
     const P = pts[p];
     const Q = pts[q];
@@ -738,10 +823,13 @@ function drawCrewBird(
       wireAlpha *= 1 + 0.9 * w;
     }
     ctx.globalAlpha = Math.min(1, wireAlpha) * f.alpha * (0.4 + 0.6 * u);
+    const hop = hopping(ei, P, Q);
+    if (hop) ctx.strokeStyle = rgba(mixRgb(wire, wingInk(ink, ink.plain), hop.cool), 1);
     ctx.beginPath();
-    ctx.moveTo(P[0], P[1]);
-    ctx.lineTo(Q[0], Q[1]);
+    ctx.moveTo(hop?.a.x ?? P[0], hop?.a.y ?? P[1]);
+    ctx.lineTo(hop?.b.x ?? Q[0], hop?.b.y ?? Q[1]);
     ctx.stroke();
+    if (hop) ctx.strokeStyle = rgba(wire, 1);
   }
   // The filament tick: one edge at a time lights white-hot, walking the solid, the working
   // crewmate's "hands busy" cue. Its pen is the wire's, thinner, in art units.
@@ -749,17 +837,19 @@ function drawCrewBird(
     const cycle = now / TICK_PERIOD_MS + f.seed;
     const ph = cycle - Math.floor(cycle);
     if (ph < TICK_ON) {
-      const lit = Math.sin((ph / TICK_ON) * Math.PI) * work * f.alpha;
-      const edge = solid.e[Math.floor(cycle) % solid.e.length];
+      const glow = Math.sin((ph / TICK_ON) * Math.PI) * work * f.alpha;
+      const lit = Math.floor(cycle) % solid.e.length;
+      const edge = solid.e[lit];
       const P = edge ? pts[edge[0]] : undefined;
       const Q = edge ? pts[edge[1]] : undefined;
       if (P && Q) {
-        ctx.globalAlpha = lit;
+        ctx.globalAlpha = glow;
         ctx.strokeStyle = rgba(mixRgb(base, WHITE_HOT, 0.75), 1);
         ctx.lineWidth = ((BIRD.wire * inkLine) / k) * 0.6;
+        const hop = hopping(lit, P, Q);
         ctx.beginPath();
-        ctx.moveTo(P[0], P[1]);
-        ctx.lineTo(Q[0], Q[1]);
+        ctx.moveTo(hop?.a.x ?? P[0], hop?.a.y ?? P[1]);
+        ctx.lineTo(hop?.b.x ?? Q[0], hop?.b.y ?? Q[1]);
         ctx.stroke();
       }
     }

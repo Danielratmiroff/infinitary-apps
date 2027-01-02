@@ -18,6 +18,12 @@ import {
 } from "../forge";
 import type { StoryRequest } from "../storage/changeProjection";
 import type { PresentationLedger } from "./changePresentations";
+import {
+  ownRegion,
+  type PriorPublishedStory,
+  type PublishedText,
+  reconcilePriorContext,
+} from "./priorStory";
 import { hostWords } from "./storyHostWords";
 
 /** An earlier publication whose outcome is unknown, settled by reading the change where the project lives. */
@@ -49,30 +55,32 @@ export class StoryReconciliation {
     which: WhichChange | undefined,
     recovery?: PresentationRecovery,
     observed?: ForgeChange,
+    prior?: PriorPublishedStory,
   ): Promise<ForgeChange | undefined> {
     const found = observed ?? (await forge.changeFor(branch, which));
     const ledger = this.host.ledgerAt(story.taskId, branch, at);
     const words = hostWords(forge);
-    const written = [publication, ledger.published].map((entry) =>
-      entry?.wholeDescription ? undefined : entry?.region,
+    const { priorHere, regionTaskId, written } = reconcilePriorContext(
+      story.taskId,
+      ledger,
+      ownRegion(publication),
+      prior,
+      found?.number,
     );
     if (found && (publication.number === undefined || publication.number === found.number)) {
       const body = presentationLines(found.body ?? "");
-      const readRegion = () => readPresentationRegion(body, story.taskId, written);
+      const readRegion = () => readPresentationRegion(body, regionTaskId, written);
       const region = publication.wholeDescription ? body : readRegion();
-      const lastPublished = ledger.published;
-      const restored =
-        lastPublished &&
-        (lastPublished.wholeDescription ? body : readRegion()) ===
-          presentationLines(lastPublished.region);
+      const stands = (last: PublishedText | undefined) =>
+        last !== undefined &&
+        (last.wholeDescription ? body : readRegion()) === presentationLines(last.region);
+      const reviewed =
+        ledger.reconciled !== undefined && region === presentationLines(ledger.reconciled.region);
       if (region === presentationLines(publication.region)) {
         await this.host.confirm(story.taskId, branch, { ...publication, number: found.number }, at);
         return found;
       }
-      if (
-        restored ||
-        (ledger.reconciled && region === presentationLines(ledger.reconciled.region))
-      ) {
+      if (reviewed || stands(ledger.published) || stands(priorHere)) {
         this.host.tasks.delivery.updateChangePresentation(
           story.taskId,
           (record) => ({
@@ -82,7 +90,7 @@ export class StoryReconciliation {
           branch,
           at,
         );
-        const text = restored ? "The last confirmed story" : "The reviewed edit";
+        const text = reviewed ? "The reviewed edit" : "The last confirmed story";
         throw new Error(
           `${text} is still on ${words.place}. Its state is restored; call ${appTool("open_change")} deliberately to retry the replacement.`,
         );
@@ -102,7 +110,7 @@ export class StoryReconciliation {
               number: found.number as number,
               region,
               story:
-                (!publication.wholeDescription && storyAlone(region, story.taskId, written)) ||
+                (!publication.wholeDescription && storyAlone(region, regionTaskId, written)) ||
                 undefined,
             },
           }),
@@ -119,7 +127,7 @@ export class StoryReconciliation {
         found.body ?? "",
         publication.region,
         publication.region,
-        story.taskId,
+        regionTaskId,
         written,
       );
     }
@@ -158,13 +166,14 @@ export function renameFor(
   current: ForgeChange | null,
   forge: Forge,
   title: string,
+  prior?: PriorPublishedStory,
 ): string | undefined {
   if (story.version !== 2 || !current) return undefined;
   const hosted = changeTitle(forge.kind, current);
   if (hosted === undefined || hosted === title) return undefined;
   if (forge.storyInComment) return undefined;
   const published = record.published;
-  const left = published?.title;
+  const left = published?.title ?? prior?.title;
   if (hosted === left) return title;
   // A publication before INF-717 kept no title, and the app set one only on opening. Its own
   // version-2 story's title is the app's; the record no longer keeps any older one.

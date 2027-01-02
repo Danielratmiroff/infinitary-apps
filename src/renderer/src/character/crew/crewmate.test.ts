@@ -1,5 +1,7 @@
 import { BATCH_GATE } from "@shared/batchGate";
 import { describe, expect, it } from "vitest";
+import { drawCrewMove } from "./crewMovePaint";
+import { CREW_MOVE, type CrewMove } from "./crewMoves";
 import {
   type CrewColors,
   crewmateLight,
@@ -481,4 +483,56 @@ it("draws the approved paired gate arcs at the frame's turn, never the checks ri
     ).toBe(true);
     expect(rec.strokes.some((stroke) => whiteHot(stroke.style))).toBe(false);
   }
+});
+
+describe("a crewmate whose work crosses to another computer", () => {
+  const crossing: CrewMove = {
+    id: "a",
+    from: "home",
+    to: "studio",
+    phase: "crossing",
+    askedAt: null,
+    crossAt: 0,
+    endAt: 0,
+    ending: null,
+  };
+  /** How lit the bird is at the old seat and the new one, 0 for none. */
+  const birds = (now: number, change: Partial<CrewMove> = {}) => {
+    const near = recordingContext();
+    const far = recordingContext();
+    const draw = {
+      move: { ...crossing, ...change },
+      way: { shared: 0, thin: 0 },
+      spin: 0.7,
+      from: { x: 0, y: 0, home: true },
+      to: { x: 400, y: 0, home: false },
+      now,
+      still: false,
+    };
+    // The far layer holds the seat behind the first mate, so each seat's bird is told apart.
+    const move = { id: "a", src: settled, dst: { ...settled, x: 400, depth: 0 }, draw };
+    drawCrewMove(near.ctx, far.ctx, move, 0, 0, colors);
+    const lit = ({ fills }: typeof near) =>
+      Math.max(0, ...fills.filter((f) => f.style === "rgba(255,255,255,1)").map((f) => f.alpha));
+    return [lit(near), lit(far)];
+  };
+
+  it("leaves its bird half lit at each seat, and whole only where its work is", () => {
+    const whole = recordingContext();
+    drawCrewmate(whole.ctx, settled, 0, 0, colors, 0);
+    const full = whole.fills[0]?.alpha ?? 0;
+    const [left = 0, none] = birds(0);
+    expect(left).toBeCloseTo(full, 5);
+    expect(none).toBe(0);
+    const [here = 0, there = 0] = birds(20_000);
+    expect(here).toBeCloseTo(there, 5);
+    expect(here).toBeLessThan(full / 2);
+    expect(here).toBeGreaterThan(0.2);
+    const [gone, landed = 0] = birds(20_000 + CREW_MOVE.landMs, {
+      phase: "landing",
+      endAt: 20_000,
+    });
+    expect(gone).toBe(0);
+    expect(landed).toBeCloseTo(full, 5);
+  });
 });
