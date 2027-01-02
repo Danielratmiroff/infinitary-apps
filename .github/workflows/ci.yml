@@ -379,6 +379,9 @@ jobs:
       # install.
       - name: Size headroom
         if: ${{ steps.base.outputs.reused == '' && (github.event_name != 'workflow_dispatch' || inputs.branch_check) && steps.base.outputs.batch == '' }}
+        # A fork's sync answers only for the lines it adds to upstream's files.
+        env:
+          SIZE_BASE: ${{ steps.base.outputs.upstream || env.SIZE_BASE }}
         run: node scripts/file-sizes.ts --headroom --base "$SIZE_BASE"
       # A change that moves the contract's major or view floor is flagged
       # with the phone build the next alpha waits for (docs/testing.md, "What

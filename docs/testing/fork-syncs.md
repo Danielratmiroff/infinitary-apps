@@ -34,7 +34,8 @@ the jobs that choose tests and journeys read it as `CHANGE_BASE`,
 and the journeys request repeats only the journeys edited since it.
 The code checks keep `CHANGE_BASE` where the branch left the fork's `main`,
 since the release notes, the migration order and `pnpm check` read the fork's own records,
-and take only their count of test parts from the version, the step's `upstream` output.
+and take only their count of test parts and the size headroom's base from the version, the step's `upstream` output.
+A file upstream grew past the warning line passes, and one the fork's own lines take past it still fails.
 A pull request's checkout holds two commits,
 so the step fetches upstream's version alone and links it to the merge commit there (`git replace --graft`).
 
