@@ -1,0 +1,9 @@
+{
+  "entries": [],
+  "exclusions": [
+    {
+      "id": "fork-mac-app-updates",
+      "reason": "Internal: how this fork builds, signs and publishes its own Mac app, and the address that app's existing update button reads. The button, its panel and its words are unchanged, and the original project's releases are untouched."
+    }
+  ]
+}

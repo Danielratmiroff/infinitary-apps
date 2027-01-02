@@ -32,6 +32,7 @@ import {
   linuxUpdateCommand,
   readLinuxInstallation,
 } from "./linuxInstall";
+import { macUpdateSource } from "./macUpdateSource";
 import { createMacUpdateChecker, type MacUpdateDriver } from "./macUpdates";
 import { type NixProfile, readNixProfile } from "./nixProfile";
 import {
@@ -41,7 +42,7 @@ import {
   parseBuilds,
   WINDOWS_INSTALLER,
 } from "./releaseBuilds";
-import { PUBLIC_RELEASE_NAMES, publicBuildsUrl, releaseSource } from "./releaseSource";
+import { PUBLIC_RELEASE_NAMES, publicBuildsUrl } from "./releaseSource";
 import { createRootUpdater, type RootUpdater } from "./rootUpdater";
 import { createSourceUpdateChecker } from "./sourceUpdates";
 import {
@@ -1115,7 +1116,7 @@ export function createInstalledUpdateChecker(
         channel: channel(),
         latestVersion: null,
         updateAvailable: false,
-        releaseUrl: releaseSource.releasesUrl,
+        releaseUrl: macUpdateSource.releasesUrl,
         upgradeCommand: "",
         problem: cannotUpdate,
         ...(lock ? { channelLock: lock.lock } : {}),
@@ -1126,7 +1127,7 @@ export function createInstalledUpdateChecker(
       getStatus: status,
       checkNow: status,
       openReleasePage: async () => {
-        await options.openExternal(releaseSource.releasesUrl);
+        await options.openExternal(macUpdateSource.releasesUrl);
       },
       install: async () => ({ ok: false, problem: cannotUpdate }),
       // A copy whose installation is unconfirmed does not replace itself; its own words say why.
@@ -1139,7 +1140,7 @@ export function createInstalledUpdateChecker(
       currentVersion,
       dataRoot: app.userDataDir,
       driver: options.macDriver,
-      releasesUrl: releaseSource.releasesUrl,
+      releasesUrl: macUpdateSource.releasesUrl,
       openExternal: options.openExternal,
       saving,
       ...(policy ? { policy } : {}),

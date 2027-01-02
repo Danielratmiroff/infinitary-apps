@@ -4,6 +4,7 @@ import { release } from "node:os";
 import { dirname, join } from "node:path";
 import { ACTIVE_MARK_HEADER } from "@core/update/activeMark";
 import { MacUpdateNotStaged, macUpdateFailure } from "@core/update/macUpdateFailures";
+import { macUpdateSource } from "@core/update/macUpdateSource";
 import {
   type MacUpdateDriver,
   type MacUpdateOffer,
@@ -11,7 +12,6 @@ import {
   MacUpdateReadyProblem,
 } from "@core/update/macUpdates";
 import { versionFeed, versionManifestUrl } from "@core/update/releaseFeeds";
-import { releaseSource } from "@core/update/releaseSource";
 import { type DownloadFailure, downloadFromSources } from "@core/update/updateSource";
 import { UPDATE_PROBLEMS } from "@shared/updateWords";
 import { app, autoUpdater, type ClientRequest, session } from "electron";
@@ -41,7 +41,7 @@ export const UPDATER_ID_FILE = ".updaterId";
 /** The release feed the library reads a channel from. */
 const CHANNEL_FEED = {
   provider: "generic",
-  url: releaseSource.feedUrl,
+  url: macUpdateSource.feedUrl,
   useMultipleRangeRequest: false,
 } as const;
 
@@ -60,7 +60,7 @@ function versionProvider(base: typeof Provider) {
       super(runtimeOptions);
     }
     async getLatestVersion(): Promise<UpdateInfo> {
-      const url = versionManifestUrl(releaseSource.feedUrl, this.feed.version);
+      const url = versionManifestUrl(macUpdateSource.feedUrl, this.feed.version);
       const text = await this.httpRequest(url);
       if (text === null) throw new Error("The published manifest was empty.");
       return versionFeed(text, this.feed.version) as UpdateInfo;
@@ -164,7 +164,7 @@ export function createMacUpdateDriver(restart: UpdateRestart): MacUpdateDriver {
         return checked
           ? {
               version: checked.updateInfo.version,
-              releaseUrl: releaseSource.releaseUrl(checked.updateInfo.version),
+              releaseUrl: macUpdateSource.releaseUrl(checked.updateInfo.version),
             }
           : null;
       }),
@@ -190,7 +190,7 @@ export function createMacUpdateDriver(restart: UpdateRestart): MacUpdateDriver {
         return checked
           ? {
               version: checked.updateInfo.version,
-              releaseUrl: releaseSource.releaseUrl(checked.updateInfo.version),
+              releaseUrl: macUpdateSource.releaseUrl(checked.updateInfo.version),
             }
           : null;
       }),

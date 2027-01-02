@@ -811,6 +811,8 @@ it("sends every Linux job to LINUX_RUNNER, and hosted Ubuntu when it is unset, u
     // builds, and its publishing job's token alone may write.
     "android-publish.yml:build",
     "android-publish.yml:publish",
+    // A fork's own Mac app (docs/fork-mac-app.md): its publishing job's token alone may write.
+    "fork-mac-release.yml:publish",
     "batch-checks.yml:android-paths",
     "batch-checks.yml:desktop-paths",
     // The deletion of the Gradle cache a failed Android cache fill, or its second try, saved, which holds an Actions

@@ -1,0 +1,16 @@
+# The fork's own Mac app (docs/fork-mac-app.md): the release's app under its
+# own name and data folder, signed with the fork's self-made certificate.
+# .github/workflows/fork-mac-release.yml is its only builder.
+extends: ./electron-builder.yml
+# The signing requirement names this id with the certificate
+# (LOCAL_SIGNING_IDENTIFIER in scripts/local-codesign.mjs), and an installed
+# copy takes only an update that meets it, so it never changes.
+appId: com.getinfinitary.infinitary.dev
+mac:
+  # A placeholder: electron-builder finds only trusted certificates, and the
+  # hook below signs with the fork's own (electron-builder.dev.yml says more).
+  identity: "-"
+  sign: ./scripts/sign-fork-mac.mjs
+  # The hardened runtime loads only libraries signed by the app's Apple team,
+  # and a self-made certificate has none.
+  hardenedRuntime: false

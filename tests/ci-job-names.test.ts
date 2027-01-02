@@ -338,6 +338,21 @@ const SCENARIOS: { file: string; trigger: string; scenario: Scenario }[] = [
       needs: { build: { result: "success" }, launch: { result: "success" } },
     },
   })),
+  // A fork's own Mac app (fork-mac-release.yml), after a merge, by hand and on a change to it.
+  ...(
+    [
+      ["Main push", "push", "refs/heads/main"],
+      ["Manual request", "workflow_dispatch", "refs/heads/main"],
+      ["Pull request", "pull_request", "refs/pull/7/merge"],
+    ] as const
+  ).map(([trigger, event_name, ref]) => ({
+    file: "fork-mac-release.yml",
+    trigger,
+    scenario: {
+      github: { event_name, ref, repository: "someone/infinitary-apps" },
+      needs: { build: { result: "success" } },
+    },
+  })),
   // The Android app's Play release (android-release.yml, docs/android.md "Releases on Google Play"): an upload, whose
   // call of android.yml runs every journey part, a move, and the store listing.
   {

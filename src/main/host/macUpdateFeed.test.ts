@@ -6,9 +6,10 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import * as electron from "electron";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { forkMacFeed } from "../../../scripts/fork-mac-feed";
 import { scratchDir } from "../../../tests/helpers/scratchDirs";
 import { ACTIVE_MARK_HEADER } from "../../core/update/activeMark";
-import { releaseSource } from "../../core/update/releaseSource";
+import { macUpdateSource } from "../../core/update/macUpdateSource";
 import { createMacUpdateDriver } from "./macUpdates";
 
 /** These read and download only; nothing here restarts the app. */
@@ -175,6 +176,30 @@ function packagedCopy(): void {
   vi.stubEnv("XDG_CACHE_HOME", join(home, ".cache"));
 }
 
+// The fork's own app updates from the fork's releases (docs/fork-mac-app.md): the update file its build
+// writes, read and downloaded by the same library an installed copy uses.
+describe("the update file the fork's build writes", () => {
+  it("offers the build and downloads its ZIP from the fork's own release", async () => {
+    packagedCopy();
+    const zip = join(scratchDir("fork-mac-feed-"), "Infinitary-1.0.7-universal.zip");
+    feed.zip = Buffer.from("PK\u0003\u0004 the fork's build ".repeat(512));
+    writeFileSync(zip, feed.zip);
+    feed.body = await forkMacFeed("1.0.7", zip);
+    const driver = createMacUpdateDriver(NO_RESTART);
+    const offer = await driver.check("stable");
+    const releases = "https://github.com/Danielratmiroff/infinitary-apps/releases";
+    expect(offer).toEqual({ version: "1.0.7", releaseUrl: `${releases}/tag/mac-v1.0.7` });
+    if (!offer) throw new Error("the build must be offered");
+    await driver.download(offer, () => {}, new AbortController().signal);
+    expect(feed.staged).toHaveLength(1);
+    expect(feed.asked.map((url) => url.split("?")[0])).toEqual([
+      // The library names a Mac's file by the system it runs on, which here may be Linux.
+      expect.stringContaining(`${releases}/download/mac-updates/latest`),
+      `${releases}/download/mac-v1.0.7/Infinitary-1.0.7-universal.zip`,
+    ]);
+  });
+});
+
 // INF-4948: Diagnostics' install ID is the one identifier that leaves for us
 // (docs/sharing.md). electron-updater sent its own per-install ID, kept in the
 // data folder, with every feed read, whatever the Diagnostics switch said.
@@ -183,7 +208,7 @@ describe("the Mac update check's feed read", () => {
     const driver = createMacUpdateDriver(NO_RESTART);
     expect(await driver.check("alpha")).toMatchObject({ version: FEED.version });
     // One read of the release feed; the library names its channel file by the system it runs on.
-    expect(feed.asked.map((url) => new URL(".", url).href)).toEqual([releaseSource.feedUrl]);
+    expect(feed.asked.map((url) => new URL(".", url).href)).toEqual([macUpdateSource.feedUrl]);
     expect(feed.received).toHaveLength(1);
     const [headers] = feed.received;
     expect(Object.keys(headers ?? {})).not.toContain("x-user-staging-id");
@@ -205,7 +230,7 @@ describe("the Mac update check's feed read", () => {
   it("removes the per-install identifier an earlier version kept", async () => {
     // The library mints its file the way every earlier version did on its first feed read.
     const { MacUpdater } = await import("electron-updater");
-    const earlier = new MacUpdater({ provider: "generic", url: releaseSource.feedUrl });
+    const earlier = new MacUpdater({ provider: "generic", url: macUpdateSource.feedUrl });
     earlier.logger = null;
     const minted = await (
       earlier as unknown as { stagingUserIdPromise: { value: Promise<string> } }
@@ -285,11 +310,11 @@ describe("reading one exact version", () => {
     expect(await driver.checkVersion?.(MANIFEST.version)).toMatchObject({
       version: MANIFEST.version,
     });
-    expect(feed.asked).toEqual([`${releaseSource.feedUrl}versions/${MANIFEST.version}.json`]);
+    expect(feed.asked).toEqual([`${macUpdateSource.feedUrl}versions/${MANIFEST.version}.json`]);
     feed.body = JSON.stringify(FEED);
     expect(await driver.check("stable")).toMatchObject({ version: FEED.version });
     expect(feed.asked.slice(1).map((url) => new URL(".", url).href)).toEqual([
-      releaseSource.feedUrl,
+      macUpdateSource.feedUrl,
     ]);
   });
 
@@ -322,7 +347,7 @@ describe("reading one exact version", () => {
     expect(progress.length).toBeGreaterThan(0);
     // One manifest read, then that version's own ZIP, and no channel feed.
     expect(feed.asked.map((url) => new URL(url).pathname)).toEqual([
-      new URL(`versions/${MANIFEST.version}.json`, releaseSource.feedUrl).pathname,
+      new URL(`versions/${MANIFEST.version}.json`, macUpdateSource.feedUrl).pathname,
       expect.stringMatching(new RegExp(`/v${MANIFEST.version}/${MANIFEST.zip.asset}$`)),
     ]);
   });

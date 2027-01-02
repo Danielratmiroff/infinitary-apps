@@ -1,7 +1,7 @@
 import { appendFileSync } from "node:fs";
 import { DIRECT_MAC_INSTALLATION, parseMacInstallation } from "@core/update/macInstallation";
+import { macUpdateSource } from "@core/update/macUpdateSource";
 import type { MacUpdateDriver } from "@core/update/macUpdates";
-import { releaseSource } from "@core/update/releaseSource";
 import { settingFrom } from "@shared/envSettings";
 
 /**
@@ -37,11 +37,11 @@ export function macUpdateStandIn(
     settingFrom(env, "MAC_UPDATE_STAND_IN_RECEIPT")?.trim() || DIRECT_MAC_INSTALLATION;
   return {
     installation: parseMacInstallation(receipt),
-    check: async () => ({ version, releaseUrl: releaseSource.releaseUrl(version) }),
+    check: async () => ({ version, releaseUrl: macUpdateSource.releaseUrl(version) }),
     // Every version is published here, so a copy following another computer gets its version.
     checkVersion: async (exact) => ({
       version: exact,
-      releaseUrl: releaseSource.releaseUrl(exact),
+      releaseUrl: macUpdateSource.releaseUrl(exact),
     }),
     download: async (offer, progress) => {
       if (failing > 0) {

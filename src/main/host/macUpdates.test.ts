@@ -2,7 +2,7 @@ import type { EventEmitter } from "node:events";
 import { access } from "node:fs/promises";
 import { app, autoUpdater } from "electron";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { releaseSource } from "../../core/update/releaseSource";
+import { macUpdateSource } from "../../core/update/macUpdateSource";
 import { INFINITARY_TAP } from "../../core/update/updateChannels";
 import { runsReplacedCopy, startInstalledCopy } from "../installedCopy";
 import { readMacInstallation } from "./macInstallation";
@@ -143,7 +143,7 @@ describe("Mac updater native effects", () => {
     const driver = createMacUpdateDriver(restart());
     expect(await driver.check("alpha")).toEqual({
       version: "0.5.0-alpha.10",
-      releaseUrl: releaseSource.releaseUrl("0.5.0-alpha.10"),
+      releaseUrl: macUpdateSource.releaseUrl("0.5.0-alpha.10"),
     });
     expect(state.engine).toMatchObject({
       channel: "alpha",
