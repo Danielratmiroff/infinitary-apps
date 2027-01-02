@@ -186,21 +186,35 @@ function planLine(carrier: Carrier, line: string): PlainCommand[] {
   }
   // i18n-exempt: served to a crewmate's model in English
   if (commands.length === 0) throw new Error("The line is empty, so nothing ran.");
-  for (const { words } of commands) {
+  for (const command of commands) {
+    const { words } = command;
     const [program = ""] = words;
     const refused = TASK_COMMAND_NAME.test(program)
       ? carrier.refuses(words)
       : // i18n-exempt: served to a crewmate's model in English
         `${quoteArgument(program)} is not one of the app's commands, which this tool runs by name alone${carrier.elsewhere}.`;
-    if (refused) throw new Error(ofTheLine(refused, commands));
+    if (refused) throw new Error(ofTheLine(refused, command, commands));
   }
   return commands;
 }
 
-/** A command's refusal as the line's answer: with several, it says the rest did not run either. */
-function ofTheLine(refused: string, commands: readonly PlainCommand[]): string {
+/** A command as an answer heads it: its name and verb. */
+function named({ words }: PlainCommand): string {
+  return taskCommandShown(words.slice(0, 2).join(" "));
+}
+
+/** A command's refusal as the line's answer: with several, it names the app commands that did not run either. */
+function ofTheLine(
+  refused: string,
+  command: PlainCommand,
+  commands: readonly PlainCommand[],
+): string {
+  if (commands.length === 1) return refused;
+  const beside = commands.filter(
+    (each) => each !== command && TASK_COMMAND_NAME.test(each.words[0] ?? ""),
+  );
   // i18n-exempt: served to a crewmate's model in English
-  return commands.length > 1 ? `${refused} Nothing on this line ran.` : refused;
+  return `${refused} Nothing on this line ran.${beside.length > 0 ? ` Run again each of these you still want: ${beside.map(named).join(", ")}.` : ""}`;
 }
 
 /** Whether a command is `infinitary-task-axi program`, read by the name the channel runs it under. */
@@ -226,10 +240,10 @@ function lineOutsideSandbox(line: string): string | undefined {
     throw error;
   }
   if (!commands.some(({ words }) => startsProgram(words))) return undefined;
-  for (const { words } of commands) {
-    if (!TASK_COMMAND_NAME.test(words[0] ?? "")) return undefined;
-    const refused = outsideSandbox(words);
-    if (refused) return ofTheLine(refused, commands);
+  for (const command of commands) {
+    if (!TASK_COMMAND_NAME.test(command.words[0] ?? "")) return undefined;
+    const refused = outsideSandbox(command.words);
+    if (refused) return ofTheLine(refused, command, commands);
   }
   return undefined;
 }
@@ -321,13 +335,18 @@ async function send(
 async function runLine(carrier: Carrier, line: string, signal?: AbortSignal): Promise<ToolOutput> {
   const plan = planLine(carrier, line);
   const answers: { name: string; answer: Answer }[] = [];
+  const skipped: PlainCommand[] = [];
   let failed = false;
-  for (const { words, after } of plan) {
-    if (after === "&&" && failed) continue;
+  for (const command of plan) {
+    const { words, after } = command;
+    if (after === "&&" && failed) {
+      skipped.push(command);
+      continue;
+    }
     signal?.throwIfAborted();
     const answer = await carrier.answer(words, signal);
     failed = answer.exitCode !== 0;
-    answers.push({ name: taskCommandShown(words.slice(0, 2).join(" ")), answer });
+    answers.push({ name: named(command), answer });
   }
   const text =
     plan.length === 1
@@ -339,8 +358,8 @@ async function runLine(carrier: Carrier, line: string, signal?: AbortSignal): Pr
               `[${name}${answer.exitCode === 0 ? "" : `, exit ${answer.exitCode}`}]\n${answer.stdout}`,
           ),
           // i18n-exempt: served to a crewmate's model in English
-          ...(answers.length < plan.length
-            ? [`${plan.length - answers.length} did not run: && waits on the one before.`]
+          ...(skipped.length > 0
+            ? [`Not run, since && waits on the one before: ${skipped.map(named).join(", ")}.`]
             : []),
         ].join("\n");
   if (answers.every(({ answer }) => answer.exitCode !== 0)) throw new Error(text);

@@ -202,4 +202,19 @@ describe("an unsafe data reader's command tool", () => {
       expect(calls, `${line}: ${answer}`).toEqual([]);
     }
   });
+
+  // A first mate took a request on a refused line for sent, since the refusal named only the command
+  // at fault; the crew's tool refuses a line, and passes over a command after &&, the same way.
+  it("names the app commands a refused line and a refused && left unrun", async () => {
+    const calls: Call[] = [];
+    const tool = readerTool(calls);
+    const report = "infinitary-task-axi report --text 'done'";
+    expect(await run(tool, `${report}; git status`)).toMatch(
+      /Nothing on this line ran\. Run again .*: infinitary-task-axi report\.$/,
+    );
+    expect(await run(tool, `infinitary-browser-axi open x && ${report}`)).toContain(
+      "Not run, since && waits on the one before: infinitary-task-axi report.",
+    );
+    expect(calls).toEqual([]);
+  });
 });

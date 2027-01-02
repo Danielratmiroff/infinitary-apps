@@ -29,6 +29,7 @@ import { NotPlainCommand, type PlainCommand, shellCommands } from "./commandLine
 import { APP_COMMAND_TOOL_NAME } from "./names";
 import { SEAT_COMMAND_TABLE, SEAT_COMMANDS, seatCommandWords } from "./seatRegistry";
 import { APP_COMMANDS_HELP_LINE, ruleSentence } from "./servedAppCommands";
+import { callNamed, type LineCall, UnrunCalls } from "./unrunCalls";
 
 /**
  * The first mate's one command tool (docs/axi-commands.md, "The first mate's
@@ -189,8 +190,29 @@ function unclosedQuote(line: string, opened: number, apostrophe: number | undefi
   ].join("\n");
 }
 
-/** The line's commands, each checked whole; throws when any could not run, before any does. */
-function planLine(tools: ReadonlyMap<string, BoundTool>, line: string) {
+type PlannedCall = Extract<Planned, { kind: "call" }>;
+
+function asCall({ tool, command, verb, params }: PlannedCall): LineCall {
+  return { tool: tool.name, command, verb, params };
+}
+
+/** The calls the steps make; help makes none. */
+function lineCalls(steps: readonly Planned[]): LineCall[] {
+  return steps.flatMap((step) => (step.kind === "call" ? [asCall(step)] : []));
+}
+
+/** A command that could not be read, as the call it meant when its verb is one. */
+function unreadCall({ words: [name = "", verb = ""] }: PlainCommand): LineCall[] {
+  const def = appToolCommandSpec(name, SEAT_COMMAND_TABLE);
+  const tool = def?.verbs.find((entry) => entry.verb === verb)?.tool;
+  return def && tool ? [{ tool, command: def.command, verb }] : [];
+}
+
+/**
+ * The line's commands, each checked whole; throws when any could not run, before any does, and
+ * `unrun` then keeps the calls it held.
+ */
+function planLine(tools: ReadonlyMap<string, BoundTool>, line: string, unrun: UnrunCalls) {
   let commands: PlainCommand[];
   try {
     commands = shellCommands(line);
@@ -206,21 +228,32 @@ function planLine(tools: ReadonlyMap<string, BoundTool>, line: string) {
   if (commands.length === 0)
     // i18n-exempt: served to the first mate in English
     throw new SeatCommandRefusal("The line is empty, so nothing ran.");
-  return commands.map((command) => {
+  const faults: { command: PlainCommand; error: unknown }[] = [];
+  const plan = commands.flatMap((command) => {
     try {
-      return { ...(command.after ? { after: command.after } : {}), ...planned(tools, command) };
+      return [{ ...(command.after ? { after: command.after } : {}), ...planned(tools, command) }];
     } catch (error) {
-      const help = error instanceof AxiError ? error.suggestions : [];
-      const lines = [error instanceof Error ? error.message : String(error), ...help];
-      // i18n-exempt: served to the first mate in English
-      if (commands.length > 1) lines.push("Nothing on this line ran.");
-      const [named = "", verb] = command.words;
-      const unread: SeatCommandStep[] = appToolCommandSpec(named, SEAT_COMMAND_TABLE)
-        ? [{ kind: "malformed", command: named, ...(verb ? { verb } : {}) }]
-        : [];
-      throw new SeatCommandRefusal(lines.join("\n").trimEnd(), unread, { cause: error });
+      faults.push({ command, error });
+      return [];
     }
   });
+  const [fault, ...more] = faults;
+  if (!fault) return plan;
+  const { command, error } = fault;
+  const beside = [...lineCalls(plan), ...more.flatMap((each) => unreadCall(each.command))];
+  unrun.keep([...unreadCall(command), ...beside]);
+  const help = error instanceof AxiError ? error.suggestions : [];
+  const lines = [error instanceof Error ? error.message : String(error), ...help];
+  // i18n-exempt: served to the first mate in English
+  if (commands.length > 1) lines.push("Nothing on this line ran.");
+  // i18n-exempt: served to the first mate in English
+  if (beside.length > 0)
+    lines.push(`Run again each of these you still want: ${beside.map(callNamed).join(", ")}.`);
+  const [named = "", verb] = command.words;
+  const unread: SeatCommandStep[] = appToolCommandSpec(named, SEAT_COMMAND_TABLE)
+    ? [{ kind: "malformed", command: named, ...(verb ? { verb } : {}) }]
+    : [];
+  throw new SeatCommandRefusal(lines.join("\n").trimEnd(), unread, { cause: error });
 }
 
 function planned(tools: ReadonlyMap<string, BoundTool>, { words }: PlainCommand): Planned {
@@ -274,7 +307,7 @@ function planned(tools: ReadonlyMap<string, BoundTool>, { words }: PlainCommand)
 }
 
 async function runCall(
-  step: Extract<Planned, { kind: "call" }>,
+  step: PlannedCall,
   signal: AbortSignal | undefined,
   heard: SeatToolHeard | undefined,
 ): Promise<{ output: ToolOutput; refusal?: unknown }> {
@@ -315,13 +348,22 @@ async function runLine(
   line: string,
   signal: AbortSignal | undefined,
   heard: SeatToolHeard | undefined,
+  unrun: UnrunCalls,
 ): Promise<ToolOutput> {
-  const plan = planLine(tools, line);
+  const plan = planLine(tools, line, unrun);
+  const leftOut = unrun.leftOutOf(lineCalls(plan));
+  if (leftOut.length > 0) {
+    unrun.keep(lineCalls(plan));
+    // i18n-exempt: served to the first mate in English
+    throw new SeatCommandRefusal(
+      `${leftOut.join(", ")} never ran: the line you put that on did not run it. This line speaks to the captain without it, so nothing on this line ran. Run what you still want first, or first on this line. To drop it, run this line again with no word that it was done.`,
+    );
+  }
   const steps: SeatCommandStep[] = [];
   const answers: { name: string; output: ToolOutput; refusal?: unknown }[] = [];
   let failed = false;
   let stopped = false;
-  let skipped = 0;
+  const skipped: (typeof plan)[number][] = [];
   const startedAt = Date.now();
   for (const step of plan) {
     // Later commands may need the answer not here yet, and a line of slow ones would hold the turn.
@@ -329,7 +371,7 @@ async function runLine(
     stopped ||= Date.now() - startedAt >= COMMAND_WAIT_MS;
     if (stopped) break;
     if (step.after === "&&" && failed) {
-      skipped += 1;
+      skipped.push(step);
       continue;
     }
     signal?.throwIfAborted();
@@ -341,6 +383,7 @@ async function runLine(
       failed = false;
       continue;
     }
+    unrun.ran(asCall(step));
     const ran = await runCall(step, signal, heard);
     failed = ran.refusal !== undefined;
     steps.push({
@@ -352,6 +395,7 @@ async function runLine(
     });
     answers.push({ name, ...ran });
   }
+  unrun.keep(lineCalls(skipped));
   const text =
     plan.length === 1
       ? (answers[0]?.output.text ?? "")
@@ -366,13 +410,24 @@ async function runLine(
             ? [
                 // i18n-exempt: served to the first mate in English
                 `Not run, since this line has taken long enough: ${plan
-                  .slice(steps.length + skipped)
+                  .slice(steps.length + skipped.length)
                   .map((step) => [step.command, step.verb].filter(Boolean).join(" "))
                   .join(", ")}. Run each again once what it needs has answered.`,
               ]
             : []),
           // i18n-exempt: served to the first mate in English
-          ...(skipped > 0 ? [`${skipped} did not run: && waits on the one before.`] : []),
+          ...(skipped.length > 0
+            ? [
+                // i18n-exempt: served to the first mate in English
+                `Not run, since && waits on the one before: ${skipped
+                  .map((step) =>
+                    step.kind === "call"
+                      ? callNamed(asCall(step))
+                      : [step.command, step.verb, "--help"].filter(Boolean).join(" "),
+                  )
+                  .join(", ")}.`,
+              ]
+            : []),
         ].join("\n\n");
   // A runtime marks a thrown answer as an error, as it did when the tool itself threw.
   if (answers.every((answer) => answer.refusal !== undefined))
@@ -387,9 +442,14 @@ async function runLine(
 
 /**
  * The command tool over the first mate's typed `tools`; `heard` hears each one
- * a line runs. It reaches only the tools a command names.
+ * a line runs, and `unrun` keeps what a line held and did not run. It reaches
+ * only the tools a command names.
  */
-export function seatCommandTool(tools: readonly BoundTool[], heard?: SeatToolHeard): BoundTool {
+export function seatCommandTool(
+  tools: readonly BoundTool[],
+  heard?: SeatToolHeard,
+  unrun = new UnrunCalls(),
+): BoundTool {
   const held = new Map(tools.map((tool) => [tool.name, tool]));
   return boundTool({
     name: SEAT_COMMAND_TOOL_NAME,
@@ -399,7 +459,7 @@ export function seatCommandTool(tools: readonly BoundTool[], heard?: SeatToolHea
     description:
       "Run the app commands your instructions list: one, or several joined by ; or &&. It is no shell: it runs no other program and has no files, pipes or variables. Put text in single quotes, and text that holds them in \"$(cat <<'EOF' ... EOF)\".",
     parameters: Type.Object({ command: Type.String() }),
-    run: ({ command }, signal) => runLine(held, command, signal, heard),
+    run: ({ command }, signal) => runLine(held, command, signal, heard, unrun),
   }) as unknown as BoundTool;
 }
 
@@ -409,6 +469,8 @@ export type SeatServing = {
   tools: readonly BoundTool[];
   /** The typed tools the commands run: a reworded one starts a Claude conversation over. */
   commands: readonly BoundTool[];
+  /** The changes a line held that never ran. */
+  unrun: UnrunCalls;
 };
 
 /**
@@ -420,11 +482,12 @@ export function seatServing(
   heard?: SeatToolHeard,
 ): SeatServing {
   const commands = tools.filter((tool) => seatCommandWords(tool.name) !== undefined);
+  const unrun = new UnrunCalls();
   const paged: readonly BoundTool[] = pageToolAnswers(
-    [seatCommandTool(commands, heard)],
+    [seatCommandTool(commands, heard, unrun)],
     answerWhole,
   );
-  return { tools: paged, commands };
+  return { tools: paged, commands, unrun };
 }
 
 /**

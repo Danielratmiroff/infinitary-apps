@@ -228,6 +228,19 @@ const CASES: WordsCases<FirstmateOtherWakeKind> = {
         '[fm-op] Infinitary closed before your command infinitary-app-axi change project-batch-control, called with {"action":"project-batch-control"}, answered, so its answer is lost. It may have taken effect whole, in part or not at all: check what took effect before you run it again.',
     },
   ],
+  "calls-never-ran": [
+    {
+      name: "two requests a refused line held",
+      wake: {
+        facts: {
+          kind: "calls-never-ran",
+          calls: ["infinitary-crew-axi steer for INF-12", "infinitary-task-axi create"],
+        },
+      },
+      words:
+        "[fm-op] Your last turn ended with these never run, since the line each was on did not run: infinitary-crew-axi steer for INF-12, infinitary-task-axi create. Run each one you still want now. If you told the captain that one was done and it will not be, correct that where you said it. Otherwise nothing is needed.",
+    },
+  ],
 };
 
 pinWakeWords("the first mate's other wakes, byte for byte", CASES);

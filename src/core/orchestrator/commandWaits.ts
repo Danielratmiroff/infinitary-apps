@@ -9,6 +9,7 @@ import { FIRSTMATE_RECIPIENT, type InboxStore } from "../storage/inboxStore";
 import type { SettingsStore } from "../storage/settingsStore";
 import { holdOf } from "./commandHolds";
 import {
+  CALLS_NEVER_RAN_REF,
   COMMAND_ANSWERED_REF,
   type CommandAnsweredFacts,
   type LeftCommand,
@@ -58,6 +59,13 @@ export function commandStore(settings: SettingsStore, inbox: InboxStore): Comman
     takeBack: (row) => inbox.withdraw([row]).length > 0,
     unread: () => inbox.allOfKind("command-answered").map(({ id, facts }) => ({ row: id, facts })),
   };
+}
+
+/** Tells the first mate which changes its ended turn asked for and never ran (`UnrunCalls`). */
+export function queueUnrunCalls(inbox: InboxStore, calls: string[]): void {
+  if (calls.length === 0) return;
+  const facts = { kind: "calls-never-ran", calls } as const;
+  inbox.enqueueWake(FIRSTMATE_RECIPIENT, { facts }, "agent", CALLS_NEVER_RAN_REF);
 }
 
 export type CommandWaitsHost<Turn> = {

@@ -28,7 +28,7 @@ import type { DeliveryNote } from "./answerDelivery";
 import { AnswerDeliveryCheck, cardLookups } from "./answerDeliveryCheck";
 import { callSource } from "./askAttribution";
 import { AskCapture } from "./askCapture";
-import { CommandWaits, commandStore } from "./commandWaits";
+import { CommandWaits, commandStore, queueUnrunCalls } from "./commandWaits";
 import { DecisionCapture, type ServedInput } from "./decisionCapture";
 import { feedbackStuck, startFeedbackTask } from "./feedbackStart";
 import { FirstmateContext } from "./firstmateContext";
@@ -1700,6 +1700,8 @@ export class FirstmateAgent {
     this.turn.pendingReads = [];
     this.turn.read.clear();
     this.sourceRead.turnEnded();
+    // The closing words may have said a request went out that no line ran (`UnrunCalls`).
+    if (!failed) queueUnrunCalls(this.options.inbox, this.seat.takeUnrunCalls());
     // A cut-off pauses the seat now, not when the next row falls due.
     if (pausing) void this.admitAfterCutOff();
     else void this.drainInbox();
