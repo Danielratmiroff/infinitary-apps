@@ -1,0 +1,211 @@
+name: Fork Mac app
+
+# A fork's own Mac app and its updates (docs/fork-mac-app.md): every push to the fork's main is built, signed with the
+# fork's certificate, updated to on this very machine, and published as a release installed copies update to.
+# The original project publishes through release.yml alone, so no job here runs there.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  # A change to how the fork's app is packaged, signed or updated proves the update before it merges, with a
+  # certificate made for that run alone.
+  pull_request:
+    paths:
+      - ".github/workflows/fork-mac-release.yml"
+      - "electron-builder.fork.yml"
+      - "packaging/mac-update-source.json"
+      - "scripts/check-fork-update.mjs"
+      - "scripts/fork-mac-*"
+      - "scripts/sign-fork-mac.mjs"
+      - "src/core/update/macUpdateSource.ts"
+      - "src/main/host/macUpdates.ts"
+
+permissions:
+  contents: read
+
+# One run on main at a time, and while one runs only the newest push waits: its build holds every push before it.
+concurrency:
+  group: fork-mac-release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    if: ${{ github.repository != 'infinitary-labs/infinitary-apps' }}
+    name: ${{ github.event_name == 'push' && 'Main push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request' }} · Build, sign and update the fork's app (Mac)
+    runs-on: ${{ fromJSON(vars.MAC_QUEUES || '{}').build || 'macos-15' }}
+    timeout-minutes: 120
+    env:
+      VERSION: 1.0.${{ github.run_number }}
+      APP: dist/mac-universal/Infinitary.app
+    steps:
+      # A checkout GitHub refuses or leaves hanging ends here, waits until
+      # GitHub takes the job's token, then runs once more (docs/testing.md,
+      # "A checkout GitHub refuses or leaves hanging").
+      - id: checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        continue-on-error: true
+        timeout-minutes: 5
+        with: &build-checkout
+          persist-credentials: false
+      - name: Wait until GitHub takes the job's token
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          # A checkout stopped at its time limit leaves its git running on Linux and
+          # a Mac, where the runner ends only the program it started. End that git
+          # first, or it writes into the folder the next checkout fills.
+          for pid in $(pgrep '^git' 2> /dev/null || true); do
+            folder="$({ readlink "/proc/$pid/cwd" || lsof -a -p "$pid" -d cwd -Fn | sed -n 's/^n//p'; } 2> /dev/null || true)"
+            if [[ "$folder/" == "$(cd "$GITHUB_WORKSPACE" && pwd -P)/"* ]]; then
+              echo "Ending git process $pid, which the stopped checkout left running"
+              kill "$pid" 2> /dev/null || true
+            fi
+          done
+          # Asks the address the checkout's fetch reads, with the job's token
+          # as the checkout sends it, every 15 seconds for up to 10 minutes,
+          # then lets the checkout try once more. A failure GitHub's token did
+          # not cause, such as a hung fetch or a missing commit, is tried again
+          # at once.
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/info/refs?service=git-upload-pack"
+          patience="${CHECKOUT_PATIENCE_SECONDS:-600}"
+          pause="${CHECKOUT_PAUSE_SECONDS:-15}"
+          started=$SECONDS
+          while :; do
+            # The token reaches curl on its input, never on its command line.
+            answer="$(printf 'user = "x-access-token:%s"\n' "$TOKEN" |
+              curl --silent --location --output /dev/null --write-out '%{http_code}' \
+                --connect-timeout 30 --max-time 60 --config - --url "$url")" || true
+            if [[ "$answer" == 2?? ]]; then exit 0; fi
+            waited=$((SECONDS - started))
+            if ((waited >= patience)); then
+              echo "::warning title=GitHub still refuses the job's token::It answered $answer after ${waited}s; the checkout tries once more."
+              exit 0
+            fi
+            echo "GitHub answered $answer to the job's token after ${waited}s; asking again in ${pause}s"
+            sleep "$pause"
+          done
+      - name: Check out again
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        timeout-minutes: 5
+        with: *build-checkout
+      - uses: ./.github/actions/pnpm
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - uses: ./.github/actions/electron-download
+        with:
+          zips: darwin-arm64 darwin-x64
+      - run: pnpm install --frozen-lockfile
+      # First of the steps that take long, so a missing certificate says so within minutes.
+      - name: Restore the signing certificate
+        env:
+          INFINITARY_LOCAL_CODESIGN_DIR: ${{ runner.temp }}/fork-signing
+          THROWAWAY: ${{ github.event_name == 'pull_request' && '--throwaway' || '' }}
+          FORK_MAC_CERT_P12: ${{ github.event_name != 'pull_request' && secrets.FORK_MAC_CERT_P12 || '' }}
+          FORK_MAC_CERT_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.FORK_MAC_CERT_PASSWORD || '' }}
+        run: node scripts/fork-mac-signing.ts restore $THROWAWAY
+      - name: Build
+        env:
+          INFINITARY_RELEASE_VERSION: ${{ env.VERSION }}
+        run: pnpm build
+      - name: Set up Go for built-in Tailscale helper
+        uses: actions/setup-go@0aaccfd150d50ccaeb58ebd88d36e91967a5f35b
+        with:
+          go-version-file: tailscale-helper/go.mod
+          cache: false
+      - name: Build built-in Tailscale helper
+        run: node scripts/build-tailscale.ts
+      # The zips' reader lays both Electron zips in electron-builder's cache, as in release.yml.
+      - name: Package and sign the universal app
+        env:
+          INFINITARY_LOCAL_CODESIGN_DIR: ${{ runner.temp }}/fork-signing
+          FORK_MAC_OLDER_COPY: ${{ runner.temp }}/older-copy
+          # electron-builder signs no pull request's build unless told to; one's certificate here is a throwaway.
+          CSC_FOR_PULL_REQUEST: "true"
+        run: |
+          node .github/actions/electron-download/zips.mjs darwin arm64 x64
+          pnpm exec electron-builder --mac dir --universal --publish never --config electron-builder.fork.yml \
+            -c.extraMetadata.version="$VERSION" \
+            -c.mac.bundleShortVersion="$VERSION" \
+            -c.mac.bundleVersion="$VERSION" \
+            -c.electronDownload.cache="$electron_config_cache" -c.electronDownload.isVerifyChecksum=false
+      # ditto's sequestered resources keep the installation receipt, an extended attribute the updater reads.
+      - name: Pack the zip and the update file
+        run: |
+          mkdir -p "$RUNNER_TEMP/mac-app"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "$RUNNER_TEMP/mac-app/Infinitary-$VERSION-universal.zip"
+          node scripts/fork-mac-feed.ts "$VERSION" "$RUNNER_TEMP/mac-app/Infinitary-$VERSION-universal.zip" "$RUNNER_TEMP/mac-app/latest-mac.yml"
+      - name: Update an installed older copy to this zip
+        run: >-
+          node scripts/check-fork-update.mjs "$RUNNER_TEMP/older-copy/1.0.0/mac-universal/Infinitary.app"
+          "$RUNNER_TEMP/mac-app/latest-mac.yml" "$RUNNER_TEMP/mac-app/Infinitary-$VERSION-universal.zip" "$RUNNER_TEMP/update-evidence"
+      - name: Keep what the update check saw
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fork-update-evidence-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/update-evidence
+          if-no-files-found: ignore
+      - name: Keep the checked app
+        if: ${{ github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: fork-mac-app
+          path: ${{ runner.temp }}/mac-app/
+          retention-days: 3
+          compression-level: 0
+          overwrite: true
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: ${{ github.ref == 'refs/heads/main' }}
+    name: ${{ github.event_name == 'push' && 'Main push' || 'Manual request' }} · Publish the fork's Mac app as an update
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # The one job whose token may write, and it runs no project code.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: fork-mac-app
+          path: ${{ runner.temp }}/mac-app
+      # The zip is public before the update file names it. Neither release is marked latest: the Android app's
+      # download address follows that mark (docs/android-build.md, "A fork's own app file").
+      - name: Publish the release, then offer it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: 1.0.${{ github.run_number }}
+        run: |
+          cd "$RUNNER_TEMP/mac-app"
+          zip="Infinitary-$VERSION-universal.zip"
+          if gh release view "mac-v$VERSION" > /dev/null; then
+            # A rerun of this run: its rebuilt zip and the update file below belong together.
+            gh release upload "mac-v$VERSION" "$zip" --clobber
+          else
+            publish() {
+              gh release create "mac-v$VERSION" "$zip" --target "$1" --latest=false --title "Mac app $VERSION" \
+                --notes "Built from $GITHUB_SHA. An installed copy offers this version by itself. For a first installation, see docs/fork-mac-app.md."
+            }
+            # GitHub refuses this token a release at a commit whose workflow files differ from main's.
+            publish "$GITHUB_SHA" || publish main
+          fi
+          # A Mac on the Alpha channel reads the other name; both offer the same build.
+          cp latest-mac.yml alpha-mac.yml
+          if ! held="$(gh release view mac-updates --json assets --jq '.assets[].name')"; then
+            gh release create mac-updates latest-mac.yml alpha-mac.yml --target main --latest=false --title "Mac update file" \
+              --notes "What installed copies read to find the newest version. Each version's app is in its own release."
+            exit 0
+          fi
+          if grep -qx latest-mac.yml <<< "$held"; then
+            offered="$(gh release download mac-updates --pattern latest-mac.yml --output - | jq -r .version)"
+            if [[ "$(printf '%s\n' "$offered" "$VERSION" | sort -V | tail -n 1)" != "$VERSION" ]]; then
+              echo "::notice title=Update file left as it is::It already offers $offered, newer than $VERSION."
+              exit 0
+            fi
+          fi
+          gh release upload mac-updates latest-mac.yml alpha-mac.yml --clobber

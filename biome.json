@@ -1081,6 +1081,7 @@
         "!tests/android-gradle-retries.test.ts",
         "!tests/android-play-listing-job.test.ts",
         "!tests/android-publish-workflow.test.ts",
+        "!tests/fork-mac-app.test.ts",
         "!tests/android-emulator-stop.test.ts",
         "!tests/android-sdk-install.test.ts",
         "!tests/android-tools.test.ts",
