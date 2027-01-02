@@ -32,7 +32,9 @@ jobs:
   build:
     if: ${{ github.repository != 'infinitary-labs/infinitary-apps' }}
     name: ${{ github.event_name == 'push' && 'Main push' || github.event_name == 'pull_request' && 'Pull request' || 'Manual request' }} · Build, sign and update the fork's app (Mac)
-    runs-on: ${{ fromJSON(vars.MAC_QUEUES || '{}').build || 'macos-15' }}
+    # GitHub's Intel Macs: a fork rarely gets one with an Apple chip, and the universal app is the same from either
+    # (docs/fork-mac-app.md, "The Mac that builds it").
+    runs-on: ${{ fromJSON(vars.MAC_QUEUES || '{}').build || 'macos-15-intel' }}
     timeout-minutes: 120
     env:
       VERSION: 1.0.${{ github.run_number }}

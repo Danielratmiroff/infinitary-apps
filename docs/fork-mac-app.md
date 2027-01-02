@@ -20,6 +20,14 @@ The Stable and Alpha channels both offer the same build.
 
 `packaging/mac-update-source.json` names the repository and the tags, and `src/core/update/macUpdateSource.ts` is their one reader.
 
+## The Mac that builds it
+
+The workflow asks for GitHub's Intel Mac, `macos-15-intel`.
+GitHub gives a fork's owner one with an Apple chip only now and then, and cancels the job unstarted otherwise (`docs/testing/fork-main-check.md`, "The Macs GitHub never gave it").
+The app is universal, so both kinds of Mac build the same one, but the update check starts its Intel half.
+GitHub ends its Intel Macs [in fall 2027](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/);
+the label in `.github/workflows/fork-mac-release.yml` is the one thing to change then.
+
 ## The certificate
 
 macOS replaces an installed copy only with an app that meets the copy's own signing requirement.
@@ -70,5 +78,6 @@ It reads no secret and publishes nothing.
 
 ## Limits
 
+- A build GitHub never found a Mac for publishes nothing: run it again from the Actions page, or let the next push hold it.
 - Other computers paired with this one find no build of a `1.0.<run number>` version: only the official releases publish those.
 - Each version stays in its own release until someone deletes it.
