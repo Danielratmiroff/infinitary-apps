@@ -702,7 +702,7 @@ describe("the native gate on an affected request", () => {
       expect(job("true", key, jobs)).toEqual({
         builds: [BUILD_ONCE],
         usesBuild: true,
-        times: "6",
+        times: "8",
         inside: true,
       });
     expect(job("false")).toMatchObject({ builds: [], usesBuild: false, times: "1" });

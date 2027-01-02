@@ -22,11 +22,14 @@ At those limits its app build and its package tests were ended while they were s
 So on that Mac alone:
 
 - each job builds the app for itself, in a step of its own before any simulator starts;
-- `INFINITARY_PHONE_MAC_SLOWDOWN` in `phone.yml` makes each limit in `scripts/phone-deadlines.ts` and `scripts/phone-simulator.ts` six times as long,
+- `INFINITARY_PHONE_MAC_SLOWDOWN` in `phone.yml` makes each limit in `scripts/phone-deadlines.ts` and `scripts/phone-simulator.ts` eight times as long,
   and the steps' own limits are longer too,
   so raise it there when that Mac still ends a command that was working;
 - the same number makes the Swift package's tests run one at a time, since all at once each waited behind the others past its own 20 seconds,
-  and makes the checks that count what Home draws wait six seconds, not one, for it to come to rest;
+  makes the checks that count what Home draws wait eight seconds, not one, for it to come to rest,
+  makes a call on the test home wait that much longer for the next words (`QUIET_TURN_MS`) and for the phone to say what a move came to (`MOVE_WAIT_MS`),
+  through `INFINITARY_LIVE_VOICE_SLOWDOWN` (`src/core/standIns.ts`),
+  and lets a tap on an orbiting crewmate be made again, since that Mac's touch can land where the crewmate no longer is;
 - a step selects the Xcode `scripts/phone-pin.json` names, since the image's default moves on with each new Xcode;
 - a step fetches the pinned iOS 27.0 simulator again, since image `20261216.0451` [hangs the one it came with](https://github.com/actions/runner-images/issues/15609).
 

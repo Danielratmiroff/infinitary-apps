@@ -792,7 +792,7 @@ jobs:
       # and GitHub may give the check's first job no Mac at all.
       - name: Build the app once for this check's jobs
         if: ${{ steps.scope.outputs.gate == 'true' && matrix.passes && (needs.request.outputs.hosted_mac == 'true' || matrix.key == 'job-1' && strategy.job-total > 1) }}
-        timeout-minutes: ${{ needs.request.outputs.hosted_mac == 'true' && 75 || 12 }}
+        timeout-minutes: ${{ needs.request.outputs.hosted_mac == 'true' && 85 || 12 }}
         run: node scripts/phone-build.ts --out "$RUNNER_TEMP/phone-build" --evidence "$RUNNER_TEMP/phone"
         env:
           INFINITARY_PHONE_PACKAGE_CACHE: ${{ runner.temp }}/swift-packages
@@ -851,7 +851,7 @@ jobs:
           PHONE_PACKAGE_TESTS: ${{ matrix.packageTests && join(matrix.packageTests, ' ') || '' }}
           PHONE_FIRST_JOB: ${{ matrix.key == 'job-1' }}
           PHONE_SHARED: ${{ strategy.job-total > 1 || needs.request.outputs.hosted_mac == 'true' }}
-          INFINITARY_PHONE_MAC_SLOWDOWN: ${{ needs.request.outputs.hosted_mac == 'true' && '6' || '1' }}
+          INFINITARY_PHONE_MAC_SLOWDOWN: ${{ needs.request.outputs.hosted_mac == 'true' && '8' || '1' }}
           PHONE_PASSES: ${{ runner.temp }}/phone-passes/passes.json
           INFINITARY_PHONE_WAITS_ONLY: ${{ inputs.waits && '1' || '0' }}
           INFINITARY_PHONE_TOOLS_ONLY: ${{ inputs.tools && '1' || '0' }}
