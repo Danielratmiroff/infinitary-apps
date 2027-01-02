@@ -70,6 +70,7 @@ It installs a copy of the same build stamped `1.0.0` and signed with the same ce
 presses the window's update button and **Update and restart**,
 and requires the new version to be installed,
 started on its own and able to take the next update.
+The window runs beside its background first mate, as on a person's Mac (`docs/run.md`, "The window starts it").
 The app is sent to a local server in GitHub's place, so the check reads nothing that is published.
 Its pictures, logs and observations are kept as the run's `fork-update-evidence` artifact.
 
