@@ -118,7 +118,8 @@ export function repoHandlers(services: CoreServices): RepoHandlers {
     "inf:repos:batch-control": (repoId, control, wake?: boolean) =>
       services.batches.controlOrThrow(repoId, control, wake),
     "inf:batches:list": () => batchesViewOf(services),
-    "inf:repos:configure": async (repoId, changes) => {
+    "inf:repos:configure": async (repoId, sent) => {
+      let changes = sent;
       if (changes.contributionDestination !== undefined) {
         const { contributionDestination, ...rest } = changes;
         const updated = await services.projectContributions.choose(

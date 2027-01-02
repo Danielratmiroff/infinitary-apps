@@ -57,6 +57,7 @@ export type GitRouteHandle = {
   /** What the endpoint reads of the app's tasks and projects, once the stack that holds them is built. */
   attach: (reads: {
     ownedBranches: (taskId: string) => readonly string[] | Promise<readonly string[]>;
+    pushRefusal?: GitEndpointOptions["pushRefusal"];
     workingBranches?: (
       host: string,
       repository: string,
@@ -100,6 +101,7 @@ export async function openGitRoute(options: {
       signInServing(signIns, (...asked) => reads.accountFor?.(...asked), owner, host, repository),
     ownedBranches: (taskId) => reads.ownedBranches(taskId),
     workingBranches: (host, repository) => reads.workingBranches?.(host, repository) ?? [],
+    pushRefusal: (host, repository, pushed) => reads.pushRefusal?.(host, repository, pushed),
     log: (line) => signIns.noteGit(line),
     onRejected: (host) => signIns.rejected(host),
     upstream: options.upstream ?? ((host) => standInUpstream(options.packaged, host)),

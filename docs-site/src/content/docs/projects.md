@@ -263,6 +263,9 @@ The task's details name that branch, and every merge card names the branch its c
 - **pull requests**: each change is offered as a pull request on GitHub, GitLab or Bitbucket.
 - **batched pull requests**: your approved changes are combined into one batch pull request, one commit for each change, and merged once its checks pass.
   On GitHub, an open pull request your crew reviewed joins the batch when you approve it, its own commits unchanged, where the project's rules allow merge commits.
+- **one pull request per story**: an approved plan's sub-tasks stay on your computer, and one pull request for all of them opens after your click.
+  Each sub-task merges into one local feature branch, asking first where the project asks before merging, and that branch stays in the project's folder after the pull request is merged.
+  A task without sub-tasks waits for the same click.
 - **local merge**: the change is merged into the project on the computer where your first mate lives, with no pull request.
 
 A project that lives only on the computer where your first mate lives offers **local merge** alone.

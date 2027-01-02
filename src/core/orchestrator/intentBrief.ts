@@ -1,6 +1,5 @@
 import { servedDateTime } from "@shared/i18n/format";
 import { fencedListReminder } from "@shared/outsideData";
-import type { RepoDelivery } from "@shared/repos";
 import type { Rigor } from "@shared/rigor";
 import {
   type Deliverable,
@@ -8,6 +7,7 @@ import {
   isQuickAnswer,
   type WorkKind,
 } from "@shared/routingPolicy";
+import type { DeliveryPick } from "@shared/storyRequests";
 import type { TaskClosedReason, TaskStatus } from "@shared/tasks";
 import { RIGOR_WORDS } from "@shared/vocabulary";
 import { appTool } from "../axi/appToolWords";
@@ -219,7 +219,7 @@ export function amendBriefGoal(
 
 export function renderIntentBrief(
   intent: SpawnIntent,
-  delivery: RepoDelivery | undefined,
+  delivery: DeliveryPick | undefined,
   personal?: PersonalBriefFacts,
   folder?: FolderBriefFacts,
 ): string {
@@ -325,7 +325,7 @@ export function previousWorkLine(ref: string): string {
  */
 export function renderEscalationBrief(
   intent: SpawnIntent,
-  delivery: RepoDelivery | undefined,
+  delivery: DeliveryPick | undefined,
   escalation: EscalationBriefFacts,
   personal?: PersonalBriefFacts,
   folder?: FolderBriefFacts,
@@ -373,7 +373,7 @@ export function renderFollowupBrief(
     /** For a step the app filed when its merge card's change merged (INF-4574): what the app knows of that merge. */
     merged?: AfterMergeBriefFacts;
   },
-  delivery: RepoDelivery | undefined,
+  delivery: DeliveryPick | undefined,
   personal?: PersonalBriefFacts,
 ): string {
   return [
@@ -415,7 +415,7 @@ export function withoutDeliveryLine(brief: string): string {
  * its own trailing line for that posture, or drops it for an answer
  * (`withoutDeliveryLine`), so the brief matches the merge it gets.
  */
-export function withDeliveryLine(brief: string, delivery: RepoDelivery | undefined): string {
+export function withDeliveryLine(brief: string, delivery: DeliveryPick | undefined): string {
   const rest = withoutDeliveryLine(brief);
   return delivery ? `${rest.trimEnd()}\n\nDelivery: ${deliveryText(delivery)}.` : rest;
 }

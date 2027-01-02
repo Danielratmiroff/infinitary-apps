@@ -30,6 +30,7 @@ import {
 } from "./changeContext";
 import { keepsNoDescription, sameDescription } from "./changePublicationWords";
 import { asSentence, openLimitWords, refusedOpenWords } from "./openRefusalWords";
+import { spendStoryYes, storyOpeningHold } from "./storyOpening";
 
 /**
  * The steps open_change names as it goes (`noteStep`), beside a media upload's and a batch
@@ -175,6 +176,8 @@ export abstract class ChangeRequestPublication {
         ({ change, said: described } = await this.redescribe(forge, branch, existing, input));
       } else {
         if (input.body === undefined) return "The pull request description is missing.";
+        const held = storyOpeningHold(this.options.tasks, repo, record.id, branch, input.title);
+        if (held) return held;
         change = await forge.openChange({
           branch,
           title: input.title,
@@ -182,6 +185,7 @@ export abstract class ChangeRequestPublication {
           base: base ?? (await this.context.workBranch(repo, forge)),
         });
       }
+      spendStoryYes(this.options.tasks, record.id, branch);
       await this.selectOpened(record, forge, change, input.base, repo);
       this.checks.noteChange(record.id, { change, forge });
       const next = `Read its checks with ${appTool("check_change")}; they are read there, and the merge goes there. Show its outcome on the merge card after they pass.`;

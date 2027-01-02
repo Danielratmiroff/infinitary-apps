@@ -263,6 +263,9 @@ Los detalles de la tarea nombran esa rama, y cada tarjeta de fusión nombra la r
 - **solicitudes de incorporación de cambios**: cada cambio se ofrece como una solicitud de incorporación de cambios en GitHub, GitLab o Bitbucket.
 - **solicitudes de incorporación de cambios por lotes**: tus cambios aprobados se combinan en una solicitud de incorporación de cambios del lote, con una confirmación por cada cambio, y se fusionan cuando se superan sus comprobaciones.
   En GitHub, una solicitud de incorporación de cambios abierta que tu tripulación revisó entra en el lote cuando la apruebas, con sus propias confirmaciones sin cambios, si las reglas del proyecto permiten confirmaciones de fusión.
+- **una solicitud de incorporación de cambios por historia**: las subtareas de un plan aprobado se quedan en tu computadora, y tras tu clic se abre una sola solicitud de incorporación de cambios para todas.
+  Cada subtarea se fusiona en una sola rama de funcionalidad local, preguntando antes cuando el proyecto pregunta antes de fusionar, y esa rama sigue en la carpeta del proyecto después de fusionar la solicitud de incorporación de cambios.
+  Una tarea sin subtareas espera el mismo clic.
 - **fusión local**: el cambio se fusiona en el proyecto en la computadora donde vive tu primer oficial, sin solicitud de incorporación de cambios.
 
 Un proyecto que solo se aloja en la computadora donde vive tu primer oficial ofrece solo **fusión local**.

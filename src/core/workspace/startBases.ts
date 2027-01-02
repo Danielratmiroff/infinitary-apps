@@ -6,6 +6,7 @@ import * as m from "@shared/i18n/messages.generated";
 import { defaultBranchName, isAncestor, resolveCommit } from "./changeReading";
 import { forgeAuthRequired } from "./forgeAuth";
 import { git, gitFailure, REMOTE_TIMEOUT_MS } from "./git";
+import { GIT_SAYS_ENGLISH } from "./mergeUndo";
 import { ProjectFilesHeads } from "./projectFilesHeads";
 import type { WorkspaceServiceOptions } from "./workspaceService";
 
@@ -187,6 +188,13 @@ export class StartBases {
     }
     const local = await resolveCommit(repo, `refs/heads/${name}`);
     const remote = await resolveCommit(repo, `refs/remotes/${remoteName}/${name}`);
+    // A branch only the folder ever had, such as a story's feature branch, has nothing to refresh.
+    // i18n-exempt: git's own words, matched and never shown
+    const neverThere = "couldn't find remote ref";
+    if (local && !remote && fetchError?.includes(neverThere)) {
+      fetch = "none";
+      fetchError = undefined;
+    }
     const failure = fetchError ? { fetchError } : {};
     // The local branch wins only when it is strictly ahead of origin's.
     const pushOrigin = await git(repo, ["config", "--get", `remote.${remoteName}.pushurl`]).catch(
@@ -307,7 +315,7 @@ export class StartBases {
           ["fetch", "--quiet", "--no-tags", remoteName, `+refs/heads/${branch}:${tracking}`],
           {
             timeoutMs: this.options.fetchTimeoutMs ?? REMOTE_TIMEOUT_MS,
-            env: { GIT_TERMINAL_PROMPT: "0" },
+            env: { GIT_TERMINAL_PROMPT: "0", ...GIT_SAYS_ENGLISH },
           },
         );
         return;

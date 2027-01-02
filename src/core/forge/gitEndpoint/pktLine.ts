@@ -81,6 +81,8 @@ export function isZeroOid(oid: string): boolean {
 export type PushOpening = {
   commands: RefCommand[];
   capabilities: string[];
+  /** The push options the client sent, absent with none. */
+  options?: string[];
   /** Bytes of the request this opening took; the pack (if any) starts here. */
   used: number;
 };
@@ -124,15 +126,18 @@ export function readPushOpening(buffer: Buffer): PushOpening | undefined {
     commands.push({ old, new: next, ref });
   }
   // Push options follow in a list of their own when the client asked for them.
+  const options: string[] = [];
   if (commands.length > 0 && capabilities.includes("push-options")) {
     const { pkts, used } = readPkts(buffer.subarray(at), 1);
     if (pkts.at(-1)?.kind !== "flush") return undefined;
     for (const packet of pkts)
       if (packet.kind === "delim" || packet.kind === "end")
         throw new PktError("push options are data packets");
+    for (const packet of pkts)
+      if (packet.kind === "data") options.push(packet.data.toString("utf8").replace(/\n$/, ""));
     at += used;
   }
-  return { commands, capabilities, used: at };
+  return { commands, capabilities, ...(options.length ? { options } : {}), used: at };
 }
 
 /**

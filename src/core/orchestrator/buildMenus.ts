@@ -14,6 +14,7 @@ import { wordedPlace } from "@shared/signIns";
 import { hostPlatform } from "../platform";
 import type { TaskRecord } from "../storage/taskRecords";
 import { partPolicies, partRepoId } from "../tasks/planChain";
+import { storyGroups, storyPlace } from "../tasks/storyParts";
 import { TaskService } from "../tasks/taskService";
 import type { CrewCore } from "./crewCore";
 
@@ -39,8 +40,15 @@ export class BuildMenus {
     if (!offer) return { ok: false, reason: "no-menu" };
     const { plan, parts } = offer;
     const repos = this.reposOf(plan, parts);
-    const computers = this.computers(repos);
-    const places = picked && computers.includes(picked) ? [picked] : this.places(repos, computers);
+    // A story's local feature branch is on the home computer, so its builds have no
+    // other, and the home's sign-ins decide which models can take them.
+    const story = this.makesStory(plan, parts);
+    const computers = story ? [] : this.computers(repos);
+    const places = story
+      ? [RUNS_ON_THIS_MAC]
+      : picked && computers.includes(picked)
+        ? [picked]
+        : this.places(repos, computers);
     return {
       ok: true,
       computers: computers.map((id) => ({
@@ -54,6 +62,18 @@ export class BuildMenus {
     };
   }
 
+  private makesStory(plan: TaskRecord, parts: readonly PlanPart[]): boolean {
+    const { repos } = this.core.options;
+    const placeOf = (part: PlanPart) =>
+      storyPlace(
+        part,
+        partRepoId(repos, part, plan.repoId ?? undefined),
+        part.into,
+        (repoId) => repos.get(repoId)?.storyRequests === true,
+      );
+    return storyGroups({ parts }, plan.key, placeOf).size > 0;
+  }
+
   /**
    * How many heavy runs wait where the builds may run and where the plan ran
    * (`buildWaitsSchema`), from what the home already holds: no computer is
@@ -62,18 +82,22 @@ export class BuildMenus {
   waits(cardId: string, actionId: string, home: string): BuildWaits {
     const offer = this.offer(cardId, actionId);
     if (!offer) return { ok: false, reason: "no-menu" };
-    const { plan } = offer;
+    const { plan, parts } = offer;
     const { options, placement } = this.core;
-    const repos = this.reposOf(plan, offer.parts);
+    const repos = this.reposOf(plan, parts);
+    const story = this.makesStory(plan, parts);
     const ran = !plan.startedAt
       ? undefined
       : plan.runsIn === CLOUD
         ? CLOUD
         : (plan.deviceId ?? RUNS_ON_THIS_MAC);
-    const builds = [
-      ...new Set(repos.map((repoId) => placement.startPlace({ repoId }) ?? RUNS_ON_THIS_MAC)),
-    ].filter((place) => place !== AUTOMATIC_COMPUTER);
-    const places = [...new Set([...this.computers(repos), ...builds, ...(ran ? [ran] : [])])];
+    const builds = story
+      ? [RUNS_ON_THIS_MAC]
+      : [
+          ...new Set(repos.map((repoId) => placement.startPlace({ repoId }) ?? RUNS_ON_THIS_MAC)),
+        ].filter((place) => place !== AUTOMATIC_COMPUTER);
+    const offered = story ? [] : this.computers(repos);
+    const places = [...new Set([...offered, ...builds, ...(ran ? [ran] : [])])];
     const computers = places.map((id) => {
       // A cloud sandbox has no line: nothing waits there (docs/heavy-runs.md).
       const waiting = id === CLOUD ? 0 : options.lineWait?.(id);

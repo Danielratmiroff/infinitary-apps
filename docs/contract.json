@@ -4821,6 +4821,9 @@
                 "local-only"
               ]
             },
+            "storyRequests": {
+              "type": "boolean"
+            },
             "autonomy": {
               "type": "boolean"
             },
@@ -8955,6 +8958,9 @@
                   "queue-pr",
                   "local-only"
                 ]
+              },
+              "storyRequests": {
+                "type": "boolean"
               },
               "autonomy": {
                 "type": "boolean"
@@ -13145,6 +13151,9 @@
                   "local-only"
                 ]
               },
+              "storyRequests": {
+                "type": "boolean"
+              },
               "autonomy": {
                 "type": "boolean"
               },
@@ -13520,6 +13529,9 @@
               "queue-pr",
               "local-only"
             ]
+          },
+          "storyRequests": {
+            "type": "boolean"
           },
           "autonomy": {
             "type": "boolean"
@@ -17609,6 +17621,9 @@
               "queue-pr",
               "local-only"
             ]
+          },
+          "storyRequests": {
+            "type": "boolean"
           },
           "autonomy": {
             "type": "boolean"
@@ -35105,6 +35120,9 @@
               "queue-pr",
               "local-only"
             ]
+          },
+          "storyRequests": {
+            "type": "boolean"
           },
           "autonomy": {
             "type": "boolean"
@@ -259521,6 +259539,9 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 100
+                    },
+                    "storyRequests": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -261315,6 +261336,9 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 100
+                        },
+                        "storyRequests": {
+                          "type": "boolean"
                         }
                       },
                       "required": [

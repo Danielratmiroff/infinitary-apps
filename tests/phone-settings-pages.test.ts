@@ -190,6 +190,7 @@ test("the phone's Settings pages say what the computer holds, in the computer's 
       const now = Date.now();
       const list = await read<AutomationList>("inf:automation:list");
       const projects = await read("inf:projects:list");
+      const repos = await read<Record<string, unknown>[]>("inf:repos:list");
       const books = await read<RunbookView[]>("inf:settings:runbooks:get");
       const usage = await read("inf:usage:summary", [{ period: "30d", scope: "all" }]);
       const rules: Record<string, PhoneRule> = {};
@@ -321,7 +322,14 @@ test("the phone's Settings pages say what the computer holds, in the computer's 
         tokens: page<PhoneUsage>("usage", { summary: usage, unit: "tokens", home: HOME }),
         dollars: page<PhoneUsage>("usage", { summary: usage, unit: "usd", home: HOME }),
         projects: page<PhoneProjects>("projects", {
-          repos: await read("inf:repos:list"),
+          repos,
+          projects,
+          folder: (await read<{ path: string }>("inf:repos:folder")).path,
+          devices: null,
+          home: HOME,
+        }),
+        olderHome: page<PhoneProjects>("projects", {
+          repos: repos.map(({ storyRequests: _, ...repo }) => repo),
           projects,
           folder: (await read<{ path: string }>("inf:repos:folder")).path,
           devices: null,
@@ -448,6 +456,12 @@ test("the phone's Settings pages say what the computer holds, in the computer's 
     ).toEqual(["Ask me", "Recommend defaults", "Decide automatically"]);
     expect(
       project(PHONE_SETTINGS_PROJECTS.website)?.delivery.choices.map((choice) => choice.value),
+    ).toEqual(["local-only", "direct-pr", "story-pr"]);
+    // A home older than the third choice sends no switch, so its page does not offer it.
+    expect(
+      pages.olderHome.projects
+        .find((one) => one.id === PHONE_SETTINGS_PROJECTS.website)
+        ?.delivery.choices.map((choice) => choice.value),
     ).toEqual(["local-only", "direct-pr"]);
     expect(
       project(PHONE_SETTINGS_PROJECTS.app)?.delivery.choices.map((choice) => choice.value),

@@ -220,6 +220,8 @@ const branchNoteSchema = z.object({
   workingBranch: z.string().min(1).optional(),
   /** The host's number for the account the project uses (`forge-accounts`). */
   account: z.string().min(1).optional(),
+  /** The project opens one request per story, so a push here asks for none. */
+  storyRequests: z.boolean().optional(),
 });
 type BranchNote = z.infer<typeof branchNoteSchema>;
 
@@ -415,6 +417,16 @@ export class WorkingCopies {
     );
   }
 
+  /** Whether a task here works on a project at this repository that opens one request per story. */
+  async storyRequestsAt(host: string, repository: string): Promise<boolean> {
+    const names = await readdir(this.branchesDir).catch(() => [] as string[]);
+    for (const name of names) {
+      const note = await this.branchNote(name.replace(/\.json$/, ""));
+      if (note?.storyRequests && isRepository(note.origin, host, repository)) return true;
+    }
+    return false;
+  }
+
   /** The organization that stops this computer's git from a project, asked with the account that git used. */
   private async blockOf(origin: string): Promise<ProjectBlock | undefined> {
     const { host, owner, name } = forgeOf(origin, this.knownHosts());
@@ -545,7 +557,9 @@ export class WorkingCopies {
    */
   prepare(
     task: string,
-    project: { origin: string; pushOrigin?: string; account?: string } | undefined,
+    project:
+      | { origin: string; pushOrigin?: string; account?: string; storyRequests?: boolean }
+      | undefined,
     seed?: string,
     base?: WorkingCopyBase,
     branch?: string,
@@ -607,6 +621,7 @@ export class WorkingCopies {
               origin: project.origin,
               ...(workingBranch ? { workingBranch } : {}),
               ...(project.account ? { account: project.account } : {}),
+              ...(project.storyRequests ? { storyRequests: true } : {}),
             });
           return { dir: existing.cwd, branch: existing.branch, cloned: false };
         }
@@ -646,6 +661,7 @@ export class WorkingCopies {
           ...(project ? { origin: project.origin } : {}),
           ...(workingBranch ? { workingBranch } : {}),
           ...(project?.account ? { account: project.account } : {}),
+          ...(project?.storyRequests ? { storyRequests: true } : {}),
         });
       return {
         dir: made.cwd,
@@ -1382,6 +1398,7 @@ export class WorkingCopies {
         branch,
         ...(project && "origin" in project ? { origin: project.origin } : {}),
         ...(project && "origin" in project && project.account ? { account: project.account } : {}),
+        ...(project && "origin" in project && project.storyRequests ? { storyRequests: true } : {}),
       });
       if (files.bundle) await rm(files.bundle, { force: true });
       await rm(pack, { force: true });

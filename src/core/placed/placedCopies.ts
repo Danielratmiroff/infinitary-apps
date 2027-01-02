@@ -89,6 +89,7 @@ import {
   takesWorkingBranch,
   workingCopyAccount,
   workingCopyRunsIn,
+  workingCopyStoryRequests,
 } from "./workingCopyAccount";
 
 /**
@@ -144,6 +145,8 @@ export type PlacedCopiesOptions = {
   projectName: (repoId: string) => string | undefined;
   /** A project's code-host account by its number (docs/forge.md, "Several accounts on one host"). */
   projectAccount?: (repoId: string) => string | undefined;
+  /** Whether a project opens one request per story (docs/forge.md, "One pull request per story"). */
+  storyRequests?: (repoId: string) => boolean;
   broadcastEvent: (event: FmEvent) => void;
   now: () => number;
   log: (line: string) => void;
@@ -340,6 +343,7 @@ export class PlacedCopies {
                   origin: project.origin,
                   ...(project.pushOrigin ? { pushOrigin: project.pushOrigin } : {}),
                   ...account,
+                  ...workingCopyStoryRequests(this.options, repoId),
                 },
               }
             : {}),
@@ -438,7 +442,10 @@ export class PlacedCopies {
       {
         task: taskId,
         orderId: followProjectOrder(randomUUID()),
-        project: { origin: withoutSignIn(origin) },
+        project: {
+          origin: withoutSignIn(origin),
+          ...workingCopyStoryRequests(this.options, record.repoId),
+        },
         branch: record.branch,
         ...(from ? { workingBranch: from } : {}),
       },

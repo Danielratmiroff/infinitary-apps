@@ -380,6 +380,11 @@ test("batch project-setup card adds ticked rows with chosen settings, skips unti
       `input[name="${batchSetupField(alphaToken, SETUP_CARD_FIELDS.delivery)}"][value="direct-pr"]`,
     );
     await pressKey(alphaDelivery, "ArrowRight");
+    const alphaStory = frame.locator(
+      `input[name="${batchSetupField(alphaToken, SETUP_CARD_FIELDS.delivery)}"][value="story-pr"]`,
+    );
+    await expect(alphaStory).toBeChecked();
+    await pressKey(alphaStory, "ArrowRight");
     await expect(
       frame.locator(
         `input[name="${batchSetupField(alphaToken, SETUP_CARD_FIELDS.delivery)}"][value="local-only"]`,

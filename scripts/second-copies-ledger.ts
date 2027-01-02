@@ -234,6 +234,9 @@ export const LEDGER: Ledger = {
       stands("one record", "a task that has not started may name no computer yet, which only its record tells", 1),
     ],
     "src/core/tasks/seedTask.ts": [stands("one record", RECORD_FIELD, 1)],
+    "src/core/tasks/storyParts.ts": [
+      stands("owns", "a story's local feature branch is on the home, so its parts run there and another computer named for one is refused", 1),
+    ],
     "src/core/tasks/taskRunsOn.ts": [stands("one record", "a task's Runs on keeps null for this Mac, so a selector naming this Mac is turned into the record's null", 2)],
     "src/core/tasks/taskService.ts": [stands("one record", "a task on another computer is resumable from the home's record, since that computer keeps its session", 1), stands("one record", RECORD_FIELD, 2)],
     "src/core/tasks/taskStarts.ts": [stands("owns", "a task on a computer that runs work has its working copy there, none here", 1)],

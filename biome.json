@@ -602,6 +602,8 @@
         "!src/core/orchestrator/intake.git.test.ts",
         "!src/core/orchestrator/ownBatches.fixWait.git.test.ts",
         "!src/core/orchestrator/repositoryMoves.git.test.ts",
+        "!src/core/orchestrator/storyChain.git.test.ts",
+        "!src/core/orchestrator/storyOpening.git.test.ts",
         "!src/core/projectFiles/applyTurns.git.test.ts",
         "!src/core/projectFiles/githubRebaseApproval.git.test.ts",
         "!src/core/projectFiles/localLandApproval.git.test.ts",

@@ -9,7 +9,8 @@ import { isWorkingBranchName } from "@shared/workingBranch";
 import { pushRef } from "../batches/combine";
 import { isBatchBranch } from "../batches/leftovers";
 import type { IntoChecker } from "../pi/crewTools";
-import { type PartBranch, type PlanBranches, partRepoId } from "../tasks/planChain";
+import { type PartBranch, type PlanBranches, partInto, partRepoId } from "../tasks/planChain";
+import type { Stories } from "../tasks/storyParts";
 import type { TaskService } from "../tasks/taskService";
 import {
   branchWhereProjectLives,
@@ -259,6 +260,36 @@ async function makeBranch(repo: RepoView, branch: string, from: string): Promise
   } catch (caught) {
     if (!(await branchWhereProjectLives(path, branch, local).catch(() => false))) throw caught;
   }
+}
+
+/**
+ * Makes each story's local feature branch, from the newest commit of the branch
+ * its request will go into. Local whatever the project's delivery, and one
+ * already there keeps its commits. Answers why a branch could not be made.
+ */
+export async function makeStoryBranches(
+  { tasks, repos, hostDefaultBranch }: PlanRecords,
+  planId: string,
+  stories: Stories,
+  plan: { parts: readonly PlanPart[]; branches: PlanBranches },
+): Promise<string | undefined> {
+  const planRepo = tasks.get(planId)?.repoId ?? undefined;
+  for (const [lastId, branch] of stories.branch) {
+    const last = plan.parts.find((part) => part.id === lastId) as PlanPart;
+    const repo = repos.get(partRepoId(repos, last, planRepo) as string) as RepoView;
+    try {
+      if (await branchWhereProjectLives(repo.path, branch, true)) continue;
+      const from =
+        partInto(plan.branches, last) ??
+        (await branchProjectMergesInto(repo, false, hostDefaultBranch));
+      const source = await commitWhereProjectLives(repo.path, from as string, false);
+      await makeLocalBranch(repo.path, branch, source.commit);
+    } catch (caught) {
+      // i18n-exempt: served to the model that starts the plan, never shown to a person
+      return `the story's local feature branch "${branch}" could not be made in ${repo.name}'s folder: ${gitFailure(caught)}.`;
+    }
+  }
+  return undefined;
 }
 
 /**

@@ -30,7 +30,7 @@ import type { CrewSupervisorOptions, FirstmateHooks } from "./crewSupervisorOpti
 import type { TaskIntake } from "./intake";
 import { carefulAskRefusal } from "./planPartsStrip";
 import { planUnfiledWake } from "./startWakes";
-import { checkPlanBranches } from "./taskInto";
+import { checkPlanBranches, makeStoryBranches } from "./taskInto";
 import type { TaskPlacement } from "./taskPlacement";
 import { choiceOrigin } from "./turnOrigins";
 
@@ -288,9 +288,15 @@ export async function planStartBranches(
     ...(resolution?.buildSettings ? { settings: resolution.buildSettings } : {}),
   });
   if ("refused" in ready) return ready;
-  return checkPlanBranches(host.options, planId, ready.resolved.parts, {
+  const branches = await checkPlanBranches(host.options, planId, ready.resolved.parts, {
     declared: ready.chain.parts,
   });
+  if ("refused" in branches || !ready.stories) return branches;
+  const refused = await makeStoryBranches(host.options, planId, ready.stories, {
+    parts: ready.resolved.parts,
+    branches,
+  });
+  return refused ? { refused } : branches;
 }
 
 /**
@@ -396,7 +402,7 @@ export function startApprovedPlan(
 }
 
 /** The approval's picks as start_plan answers them, so the first mate sets none again by hand. */
-function pressedWords(host: PlanStartHost, settings: PressedBuildSettings): string {
+function pressedWords(host: PlanStartHost, settings: PressedBuildSettings): string | undefined {
   const { machines, router } = host.options;
   const picks = [
     ...(settings.computer
@@ -422,6 +428,7 @@ function pressedWords(host: PlanStartHost, settings: PressedBuildSettings): stri
         [settings.merging === "own" ? "merges on its own" : "asks before merging"]
       : []),
   ];
+  if (!picks.length) return undefined;
   // i18n-exempt: served to the first mate's tool, never shown to a person
   return `The captain's button set every build this filed, already on each: ${picks.join(", ")}. A build your changes set apart keeps its own.`;
 }

@@ -5,6 +5,7 @@ import { homeCopyKeeper } from "./computers/computers";
 import { type GitRouteHandle, isRepository, openGitRoute } from "./forge/gitEndpoint/openGitRoute";
 import type { ForgeSignIns } from "./forge/signIns";
 import type { HostAppInfo } from "./host";
+import { storyPushRefusal } from "./orchestrator/storyOpening";
 import type { AppPaths } from "./paths";
 import { ownedBranches } from "./tasks/ownedBranches";
 import type { TaskService } from "./tasks/taskService";
@@ -64,6 +65,17 @@ export function attachHomeProjectGit(
   // branches it created wait for its close's stops (`takeCreated`).
   gitRoute.attach({
     ownedBranches: (taskId) => ownedBranches(tasks, taskId),
+    pushRefusal: (forgeHost, repository, options) =>
+      storyPushRefusal(
+        repos
+          .list()
+          .some(
+            (repo) =>
+              repo.storyRequests === true &&
+              isRepository(repo.origin ?? undefined, forgeHost, repository),
+          ),
+        options,
+      ),
     workingBranches: (forgeHost, repository) =>
       repos
         .list()

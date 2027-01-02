@@ -4,6 +4,7 @@
  */
 import type { Card } from "@shared/cards";
 import type { RequiredAction } from "@shared/requiredActions";
+import { expect, vi } from "vitest";
 import type { CrewmateSpec } from "../../src/core/orchestrator/crewSession";
 import { EMIT_CARD_TOOL } from "../../src/core/pi/cardTool";
 import { bindTool } from "../../src/core/session/tools";
@@ -148,6 +149,8 @@ export async function plannerWithPlanCard(
     },
   });
   await tick();
+  // A real working copy is made off the loop, so the planner's session opens later.
+  if (extras.realWorkspace) await vi.waitFor(() => expect(h.specs).not.toHaveLength(0), 20_000);
   const emitCard = bindTool(EMIT_CARD_TOOL, h.specs.at(-1) as CrewmateSpec);
   const planCard = (fields: Record<string, unknown>) =>
     emitCard.run({

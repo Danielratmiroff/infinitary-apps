@@ -116,6 +116,64 @@ const LOOK = {
 const PICKS: BuildSettings = { computer: "this-mac", priority: "urgent", merging: "own" };
 
 describe("the settings menu on a plan's approval", () => {
+  // The captain's third delivery choice keeps a story's feature branch "locally".
+  it("offers a story's builds no other computer, and refuses one named when they are filed", async () => {
+    const second = { ...BUILD, id: "meter-reset", title: "Reset the meter's reading" };
+    const h = await planUp([BUILD, second], { machines }, (h) => {
+      h.repos.configure("meter", { storyRequests: true });
+    });
+    const menu = await h.supervisor.cardActions.buildMenus.read(h.plan.id, "approve", null, HOME);
+    expect(menu.ok && menu.computers).toEqual([]);
+
+    h.supervisor.cardActions.act(h.plan.id, "approve");
+    await tick();
+    const started = h.supervisor.startPlan(h.taskId, {
+      changes: [{ id: "meter-reset", runs_on: MINI }],
+    });
+    expect("refused" in started && started.refused).toContain("so it cannot run elsewhere");
+  });
+
+  it("lists the home's models for a story in a project that runs on another computer", async () => {
+    const second = { ...BUILD, id: "meter-reset", title: "Reset the meter's reading" };
+    const h = await planUp([BUILD, second], { machines }, (h) => {
+      h.repos.configure("meter", { storyRequests: true });
+      h.repos.setRunsOn("meter", MINI);
+    });
+    const menu = await h.supervisor.cardActions.buildMenus.read(h.plan.id, "approve", null, HOME);
+    // Grok is spent at home, where the story builds, and serves on the other computer.
+    expect(menu.ok && menu.models).toContainEqual(
+      expect.objectContaining({ key: "xai/grok-5-heavy", miss: "spent" }),
+    );
+    // So the line above the buttons names the home's wait alone.
+    expect(h.supervisor.cardActions.buildMenus.waits(h.plan.id, "approve", HOME)).toEqual({
+      ok: true,
+      computers: [{ id: "this-mac", name: HOME }],
+      plan: "this-mac",
+      builds: ["this-mac"],
+    });
+  });
+
+  // The choice turned on after the approval, so its button had offered another computer, since removed.
+  it("files a story approved with another computer once its sub-tasks say as usual", async () => {
+    const second = { ...BUILD, id: "meter-reset", title: "Reset the meter's reading" };
+    const h = await planUp([BUILD, second]);
+    h.supervisor.cardActions.act(h.plan.id, "approve", "chrome", {
+      answers: [],
+      buildSettings: { computer: "device-gone" },
+    });
+    await tick();
+    h.repos.configure("meter", { storyRequests: true });
+    const started = h.supervisor.startPlan(h.taskId, {
+      changes: [
+        { id: "meter-page", runs_on: null },
+        { id: "meter-reset", runs_on: null },
+      ],
+    });
+    if ("refused" in started) throw new Error(started.refused);
+    expect(started.filed.map((entry) => entry.id)).toContain("story");
+    expect(started.pressed).toBeUndefined();
+  });
+
   it("lists the computers that take the project's work and each placed model once, strongest first, a spent one with why", async () => {
     const h = await planUp([BUILD, ANSWER]);
     const { buildMenus } = h.supervisor.cardActions;

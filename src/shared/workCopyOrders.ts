@@ -104,6 +104,12 @@ export const workingCopyOrders = {
            * requests with its own sign-in to that account alone.
            */
           account: z.string().min(1).max(100).optional(),
+          /**
+           * The project opens one request per story (`story-requests.md`):
+           * that computer's git refuses a push that asks for a request. An
+           * older computer ignores it.
+           */
+          storyRequests: z.boolean().optional(),
         })
         .optional(),
       /** Use another task's local repository at this commit, without cloning or fetching. */
@@ -619,6 +625,8 @@ export const workingCopyOrders = {
             pushOrigin: z.string().min(1).max(4096).optional(),
             /** The account the project uses, as `inf:working-copy:prepare` names it. */
             account: z.string().min(1).max(100).optional(),
+            /** As `inf:working-copy:prepare` names it. */
+            storyRequests: z.boolean().optional(),
           }),
           z.object({
             local: z.string().min(1).max(64),

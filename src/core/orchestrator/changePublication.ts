@@ -63,6 +63,7 @@ import {
 } from "./priorStory";
 import { publicationRepo } from "./publicationRepo";
 import { carryPassedReview, sameFilesOf, taskChangeReader } from "./reviewCarry";
+import { spendStoryYes, storyOpeningHold } from "./storyOpening";
 import { batchSquash } from "./storySquash";
 
 /**
@@ -852,6 +853,16 @@ export class ChangePublication extends ChangeRequestPublication {
         );
       if (!current || !policy || !opensPullRequest(policy.delivery.value))
         return "Cannot open the change: its delivery policy changed. Read the current task record.";
+      const held =
+        !existing &&
+        storyOpeningHold(
+          this.options.tasks,
+          current.repoId ? this.options.repos.get(current.repoId) : undefined,
+          taskId,
+          branch,
+          input.title,
+        );
+      if (held) return held;
       let prerequisite: string | undefined;
       let validationHead: string | undefined;
       if (
@@ -1219,6 +1230,8 @@ export class ChangePublication extends ChangeRequestPublication {
         });
         if (!hasChangeRequests(forge.kind)) described = keepsNoDescription(forge);
       }
+      // The request is open, by this call or an earlier one whose answer was lost.
+      spendStoryYes(this.options.tasks, taskId, branch);
       if (
         prerequisite &&
         ["started", "unknown"].includes(

@@ -9,6 +9,7 @@ import { NotOpenThere } from "../placed/crewMachines";
 import type { TaskRecord } from "../storage/taskRecords";
 import { readsBuilder } from "../tasks/readsBuilder";
 import { TaskService } from "../tasks/taskService";
+import { briefDelivery } from "./briefLines";
 import { currentCarefulApproval, routineRepairReviewDeferred } from "./carefulRepair";
 import type { CrewFacts } from "./crewFacts";
 import type { PlacementRecord, TaskRuntime } from "./crewRuntime";
@@ -293,7 +294,10 @@ export class ReviewReads {
     if (!review.intent) throw new Error("The review has no recorded brief to refresh.");
     return reviewBriefParts(
       review.intent,
-      this.host.taskDelivery(builder.id) ?? "local-only",
+      briefDelivery(
+        this.host.taskDelivery(builder.id) ?? "local-only",
+        builder.repoId ? this.host.options.repos.get(builder.repoId) : undefined,
+      ),
       this.scoped(review, facts),
     );
   }
