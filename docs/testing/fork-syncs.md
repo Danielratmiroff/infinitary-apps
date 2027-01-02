@@ -14,6 +14,7 @@ its earlier changes and the branch's own repairs alike,
 so each of them is checked again over upstream's new code.
 A test or journey that only upstream edited, and that none of the fork's files reach, is not selected, since upstream's own batch run passed it at that version.
 The typecheck and `pnpm check` read the whole branch.
+The check of work nothing can wait for passes on the branch that first brings it in, since the fork's `main` has no list yet (`docs/background-work.md`, "A new start").
 The browser tests, the build and the critical path run when the fork's own files call for them, as on any branch.
 
 The trade: a test only upstream edited that fails on the fork's machines alone shows after the merge,
@@ -33,7 +34,8 @@ the jobs that choose tests and journeys read it as `CHANGE_BASE`,
 and the journeys request repeats only the journeys edited since it.
 The code checks keep `CHANGE_BASE` where the branch left the fork's `main`,
 since the release notes, the migration order and `pnpm check` read the fork's own records,
-and take only their count of test parts from the version, the step's `upstream` output.
+and take only two things from the version: their count of test parts, through the step's `upstream` output, and the size headroom's base, `SIZE_BASE`.
+A file upstream grew past the warning line passes, and one the fork's own lines take past it still fails.
 A pull request's checkout holds two commits,
 so the step fetches upstream's version alone and links it to the merge commit there (`git replace --graft`).
 

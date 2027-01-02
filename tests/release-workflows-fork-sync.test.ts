@@ -288,6 +288,9 @@ describe("a fork's branch that brings upstream in (ci.yml)", () => {
       "tests/repaired.test.ts",
     ]);
 
+    // The size headroom counts only the lines the fork adds to upstream's files.
+    expect(handed.SIZE_BASE).toBe(at.upstream);
+
     // The code checks' part count agrees with the jobs that run the parts.
     const count = jobs["code-checks"]?.steps.find(({ id }) => id === "reach-parts");
     const bin = scratchDir("infinitary-fork-sync-bin-");

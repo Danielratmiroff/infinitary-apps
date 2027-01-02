@@ -63,7 +63,7 @@ it("runs a plan's sub-tasks locally and starts the one request's task from their
   const prompt = h.crewmate.prompt;
   h.crewmate.prompt = (text, ...rest) =>
     Promise.race([prompt(text, ...rest), new Promise<void>((end) => turns.push({ text, end }))]);
-  h.supervisor.cardActions.act(h.plan.id, "build");
+  h.supervisor.cardActions.act(h.plan.id, "approve");
   await tick();
   // Saved without the name, so the approval's menu, the start and the card group alike.
   const saved = h.tasks.get(h.taskId)?.delivery?.requiredActionOffer?.chain?.parts;
